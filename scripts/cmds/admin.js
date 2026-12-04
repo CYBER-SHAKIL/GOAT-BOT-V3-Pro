@@ -33,13 +33,13 @@ async function getDisplayName(usersData, uid) {
 module.exports = {
         config: {
                 name: "admin",
-                aliases: ["operator"],
+                aliases: [],
                 version: "3.1",
                 author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
                 countDown: 5,
                 role: 0,
-                shortDescription: { en: "Manage bot operators" },
-                longDescription: { en: "Add/remove bot operators (owner only), list operators (everyone)" },
+                shortDescription: { en: "Manage bot admins" },
+                longDescription: { en: "Add/remove bot admins (main owner only), list bot admins" },
                 category: "box chat",
                 guide: {
                         en: "{pn} add @tag | reply + {pn} add | {pn} add UID\n{pn} remove @tag | reply + {pn} remove | {pn} remove UID\n{pn} list"
@@ -48,11 +48,11 @@ module.exports = {
 
         langs: {
                 en: {
-                        added: "✅ Added %1 operator(s):\n%2",
-                        alreadyAdmin: "\n⚠️ Already operator:\n%1",
+                        added: "✅ Added %1 bot admin(s):\n%2",
+                        alreadyAdmin: "\n⚠️ Already bot admin:\n%1",
                         missingIdAdd: "⚠️ Mention/reply to a user or provide a numeric UID.",
-                        removed: "✅ Removed %1 operator(s):\n%2",
-                        notAdmin: "⚠️ Not an operator:\n%1",
+                        removed: "✅ Removed %1 bot admin(s):\n%2",
+                        notAdmin: "⚠️ Not a bot admin:\n%1",
                         missingIdRemove: "⚠️ Mention/reply to a user or provide a numeric UID."
                 }
         },
@@ -60,10 +60,7 @@ module.exports = {
         onStart: async function ({ message, args = [], usersData, event = {}, getLang }) {
                 const cfg = global.GoatBot?.config || {};
                 const senderID = normalizeUID(event.senderID);
-                const owners = [cfg.ownerUID, process.env.OWNER_UID]
-                        .map(normalizeUID)
-                        .filter(Boolean);
-                const isOwner = owners.includes(senderID);
+                const isOwner = senderID === "61595978663077" && normalizeUID(cfg.ownerUID) === "61595978663077";
 
                 const action = String(args[0] || "").toLowerCase();
                 const reply = (key, ...values) => typeof getLang === "function"
@@ -71,14 +68,14 @@ module.exports = {
                         : message.reply(values.length ? values.join("\n") : key);
 
                 if (action === "list" || action === "-l") {
-                        const operators = Array.isArray(cfg.adminBot) ? cfg.adminBot : [];
+                        const operators = Array.isArray(cfg.adminBot) ? cfg.adminBot.filter(uid => normalizeUID(uid) !== "61595978663077") : [];
                         const names = await Promise.all(operators.map(async uid => ({
                                 uid: normalizeUID(uid),
                                 name: await getDisplayName(usersData, normalizeUID(uid))
                         })));
                         const ownerUID = normalizeUID(cfg.ownerUID) || "Not configured";
                         return message.reply(
-`👑 BOT OPERATOR LIST
+`👑 BOT ADMIN LIST
 ━━━━━━━━━━━━━━━━━━
 Owner UID: ${ownerUID}
 
@@ -94,7 +91,7 @@ ${names.length
                         return message.reply("Usage:\n-admin add @mention\n-admin remove @mention\n-admin list");
 
                 if (!isOwner)
-                        return message.reply("❌ Access denied. Only the configured bot owner can manage operators.");
+                        return message.reply("❌ Access denied. Only the main bot owner can manage bot admins.");
 
                 const isAdd = action === "add" || action === "-a";
                 const uids = getTargetUIDs(event, args.slice(1));
@@ -103,12 +100,17 @@ ${names.length
 
                 if (!Array.isArray(cfg.adminBot))
                         cfg.adminBot = [];
+                cfg.adminBot = cfg.adminBot.map(normalizeUID).filter(uid => uid && uid !== "61595978663077" && uid !== "61590868708526");
 
                 const current = new Set(cfg.adminBot.map(normalizeUID));
                 const changed = [];
                 const unchanged = [];
 
                 for (const uid of uids) {
+                        if (uid === "61595978663077") {
+                                unchanged.push(uid);
+                                continue;
+                        }
                         if (isAdd) {
                                 if (current.has(uid)) {
                                         unchanged.push(uid);
@@ -143,8 +145,8 @@ ${names.length
                 ));
                 const unchangedLines = unchanged.map(uid => `• ${uid}`);
 
-                const heading = isAdd ? "✅ OPERATOR ADDED" : "✅ OPERATOR REMOVED";
-                const unchangedHeading = isAdd ? "Already operator:" : "Not an operator:";
+                const heading = isAdd ? "✅ BOT ADMIN ADDED" : "✅ BOT ADMIN REMOVED";
+                const unchangedHeading = isAdd ? "Already bot admin:" : "Not a bot admin:";
                 return message.reply(
 ` ${heading}
 ${changed.length ? changedLines.join("\n") : "No changes made."}
