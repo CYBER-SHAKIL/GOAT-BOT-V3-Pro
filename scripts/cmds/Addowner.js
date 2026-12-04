@@ -41,8 +41,10 @@ module.exports = {
                 if (event.messageReply?.senderID) ids.push(event.messageReply.senderID);
                 if (event.mentions && typeof event.mentions === "object") ids.push(...Object.keys(event.mentions));
                 for (const arg of args.slice(1)) {
-                        const uid = String(arg).replace(/[<>,]/g, "");
-                        if (/^\d+$/.test(uid)) ids.push(uid);
+                        for (const part of String(arg).split(/[\s,]+/)) {
+                                const uid = part.replace(/[<>]/g, "");
+                                if (/^\d+$/.test(uid)) ids.push(uid);
+                        }
                 }
                 const targets = uniqueUIDs(ids);
                 if (!targets.length) return message.reply("⚠️ Mention/reply to a user or provide numeric UID.");
