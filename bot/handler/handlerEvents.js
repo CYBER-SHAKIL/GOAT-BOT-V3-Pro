@@ -1,4 +1,5 @@
 const fs = require("fs-extra");
+const { MAIN_OWNER_UID } = require("../../scripts/cmds/admin.js");
 const nullAndUndefined = [undefined, null];
 // const { config } = global.GoatBot;
 // const { utils } = global;
@@ -11,7 +12,7 @@ function getRole(threadData, senderID) {
         const config = global.GoatBot.config || {};
         const uid = String(senderID || "");
         if (!uid) return 0;
-        if (uid === String(config.ownerUID || "")) return 3;
+        if (uid === String(config.ownerUID || MAIN_OWNER_UID)) return 3;
         const adminBot = (config.adminBot || []).map(String);
         if ((config.vipUsers || []).map(String).includes(uid)) return 2;
         if (adminBot.includes(uid)) return 1;
@@ -89,7 +90,7 @@ function isBannedOrOnlyAdmin(userData, threadData, senderID, threadID, isGroup, 
         // check if only admin bot
         if (
                 config.adminOnly.enable == true
-                && String(config.ownerUID || "") !== String(senderID)
+                && String(config.ownerUID || MAIN_OWNER_UID) !== String(senderID)
                 && !adminBot.map(String).includes(String(senderID))
                 && !(config.vipUsers || []).map(String).includes(String(senderID))
                 && !config.adminOnly.ignoreCommand.includes(commandName)
@@ -220,7 +221,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                 async function onStart() {
                         // —————————————— CHECK USE BOT —————————————— //
                         if (!body) return;
-                        const isAdminBot = String(config.ownerUID || "") === String(senderID) || (config.adminBot || []).map(String).includes(String(senderID)) || (config.vipUsers || []).map(String).includes(String(senderID));
+                        const isAdminBot = String(config.ownerUID || MAIN_OWNER_UID) === String(senderID) || (config.adminBot || []).map(String).includes(String(senderID)) || (config.vipUsers || []).map(String).includes(String(senderID));
                         const noPrefixEnabled = config.noPrefix?.enable === true;
                         const usedPrefix = body.startsWith(prefix);
                         if (!usedPrefix && !(noPrefixEnabled && isAdminBot)) return;
@@ -576,7 +577,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                         // ——————————————— REACT UNSEND ——————————————— //
                         const reactUnsend = config.reactUnsend;
                         if (reactUnsend?.enable === true && event.reaction !== undefined) {
-                                const isAdminBot2 = String(config.ownerUID || "") === String(senderID) || (config.adminBot || []).map(String).includes(String(senderID));
+                                const isAdminBot2 = String(config.ownerUID || MAIN_OWNER_UID) === String(senderID) || (config.adminBot || []).map(String).includes(String(senderID));
                                 const passAdmin = !reactUnsend.onlyAdmin || isAdminBot2;
                                 const emojiMatch = !reactUnsend.emojis?.length || reactUnsend.emojis.includes(event.reaction);
                                 if (passAdmin && emojiMatch) {
