@@ -1,85 +1,78 @@
 module.exports = {
   config: {
-    name: "gcadmin",
-    version: "1.1",
-    author: "〲T A N J I L ツ | Edited by ChatGPT",
-    role: 1,
-    shortDescription: {
-      en: "Make or remove someone as admin"
-    },
-    longDescription: {
-      en: "Only the owner, bot admin or group admin can make or remove someone as admin."
-    },
+    name: "groupadmin",
+    aliases: ["gcadmin"],
+    version: "2.0",
+    author: "SHAKIL-HOSSEN",
+    countDown: 5,
+    role: 0,
+    shortDescription: { en: "Manage Facebook group admins" },
+    longDescription: { en: "Promote or demote a group member. The bot account must already be a group admin." },
     category: "Group",
     guide: {
-      en: "/admin add [mention/reply/uid] or /admin remove [mention/reply/uid]"
+      en: "{pn} add @mention | reply + {pn} add | {pn} add UID\n{pn} remove @mention | reply + {pn} remove | {pn} remove UID"
     }
   },
 
-  onStart: async function ({ api, event, args }) {
-    // Multiple owner UIDs
-    const ownerUIDs = ["61582662637419", "100081088184521"];
+  onStart: async function ({ api, event, args = [], message }) {
+    const OWNER_UID = "61595978663077";
+    const cfg = global.GoatBot?.config || {};
+    const senderID = String(event.senderID || "");
+    const botAdmins = (cfg.adminBot || []).map(String);
+    const action = String(args[0] || "").toLowerCase();
 
-    const senderID = event.senderID;
-    const threadID = event.threadID;
+    if (!["add", "remove", "-a", "-r"].includes(action))
+      return message.reply("Usage: -groupadmin add @mention\n-groupadmin remove @mention");
 
-    // Get Thread Info
     let threadInfo;
     try {
-      threadInfo = await api.getThreadInfo(threadID);
-    } catch (e) {
-      return api.sendMessage("❌ Could not fetch thread info.", threadID);
+      threadInfo = await api.getThreadInfo(event.threadID);
+    } catch (error) {
+      return message.reply("❌ Could not read this group's admin list: " + error.message);
     }
 
-    // Check admin roles
-    const isGroupAdmin = threadInfo.adminIDs.some(a => a.id == senderID);
-    const isBotAdmin = threadInfo.adminIDs.some(a => a.id == api.getCurrentUserID());
-    const isOwner = ownerUIDs.includes(senderID);
+    const adminIDs = (threadInfo.adminIDs || []).map(item => String(item?.id ?? item));
+    const isOwner = senderID === OWNER_UID && String(cfg.ownerUID || "") === OWNER_UID;
+    const isBotAdmin = botAdmins.includes(senderID);
+    const isGroupAdmin = adminIDs.includes(senderID);
 
-    // Permission check
-    if (!isOwner && !isGroupAdmin && !isBotAdmin) {
-      return api.sendMessage("❌ You do not have permission to use this command.", threadID);
-    }
+    if (!isOwner && !isBotAdmin && !isGroupAdmin)
+      return message.reply("❌ Only the main owner, a bot admin, or a group admin can use this command.");
 
-    // Command validation
-    const action = args[0];
-    if (!["add", "remove"].includes(action)) {
-      return api.sendMessage("❌ Invalid command.\nUse: /admin add @tag or /admin remove @tag", threadID);
-    }
+    const botID = String(api.getCurrentUserID());
+    if (!adminIDs.includes(botID))
+      return message.reply("❌ The bot account is not a group admin. Promote the bot first, then try again.");
 
-    // Identify target user
-    let uid = null;
+    const mentions = event.mentions && typeof event.mentions === "object" ? Object.keys(event.mentions) : [];
+    const rawUIDs = [
+      event.messageReply?.senderID,
+      ...mentions,
+      ...args.slice(1).map(value => String(value).replace(/[<>,]/g, ""))
+    ].filter(Boolean);
+    const uid = [...new Set(rawUIDs.map(String).filter(value => /^\d+$/.test(value)))][0];
 
-    if (event.messageReply) {
-      uid = event.messageReply.senderID;
-    } 
-    else if (Object.keys(event.mentions).length > 0) {
-      uid = Object.keys(event.mentions)[0];
-    }
-    else if (args[1]) {
-      uid = args[1];
-    }
+    if (!uid)
+      return message.reply("⚠️ Mention a member, reply to their message, or provide a numeric UID.");
 
-    if (!uid) {
-      return api.sendMessage("❌ Please reply/mention or provide a UID.", threadID);
-    }
+    const makeAdmin = action === "add" || action === "-a";
+    const alreadyAdmin = adminIDs.includes(uid);
+    if (makeAdmin && alreadyAdmin)
+      return message.reply("ℹ️ This member is already a group admin.");
+    if (!makeAdmin && !alreadyAdmin)
+      return message.reply("ℹ️ This member is not a group admin.");
 
-    // Apply admin status
     try {
-      const makeAdmin = action === "add";
-
-      await api.changeAdminStatus(threadID, uid, makeAdmin);
-
-      api.sendMessage(
-        makeAdmin ? 
-        "🙂" : 
-        "🙂",
-        threadID
+      await api.changeAdminStatus(event.threadID, uid, makeAdmin);
+      let name = uid;
+      try { name = await global.db.usersData.getName(uid) || uid; } catch {}
+      return message.reply(
+        makeAdmin
+          ? `✅ GROUP ADMIN ADDED\n👤 ${name}\n🆔 ${uid}`
+          : `✅ GROUP ADMIN REMOVED\n👤 ${name}\n🆔 ${uid}`
       );
-
-    } catch (err) {
-      api.sendMessage("❌ Failed. Make sure the bot is an admin in this group.", threadID);
-      console.error(err);
+    } catch (error) {
+      console.error("[groupadmin]", error);
+      return message.reply("❌ Facebook could not change this member's admin status. Check that the bot still has group-admin permission.");
     }
   }
 };
