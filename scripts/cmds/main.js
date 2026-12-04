@@ -25,9 +25,13 @@ module.exports = {
                         ["bot/login/login.js", "Facebook login and session"],
                         ["bot/login/loadScripts.js", "Loads commands and event scripts"],
                         ["bot/handler/handlerEvents.js", "Message/event handler and role checks"],
-                        ["scripts/cmds/admin.js", "Owner, VIP and Bot Admin management"],
+                        ["scripts/cmds/admin.js", "Central Owner, VIP and Bot Admin management"],
+                        ["scripts/cmds/vip.js", "VIP list and VIP permissions command"],
                         ["scripts/cmds/Addowner.js", "Main Owner-only additional Owner manager"],
-                        ["scripts/cmds/Gcadmin.js", "Facebook group admin manager"]
+                        ["scripts/cmds/main.js", "Lists the bot's core files"],
+                        ["scripts/cmds/Gcadmin.js", "Facebook group admin manager"],
+                        ["scripts/events/vip.js", "VIP event and cache handler"],
+                        ["bot/handler/handlerEvents.js", "Command permission and event handler"]
                 ];
                 const rows = files
                         .filter(([file]) => fs.existsSync(path.join(root, file)))
