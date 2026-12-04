@@ -72,15 +72,18 @@ for (const pathDir of [dirConfig, dirConfigCommands]) {
         }
 }
 const config = require(dirConfig);
+const MAIN_OWNER_UID = "61595978663077";
+const LEGACY_OWNER_UID = "61590868708526";
 if (config.whiteListMode?.whiteListIds && Array.isArray(config.whiteListMode.whiteListIds))
         config.whiteListMode.whiteListIds = config.whiteListMode.whiteListIds.map(id => id.toString());
 
 // ─── SECURE ENV VAR OVERRIDES ─────────────────────────────────────────────────
 // Set these in Replit Secrets / Railway / Render env panel to keep sensitive
 // IDs out of the git repository. They override config.json values at runtime.
-if (process.env.OWNER_UID) {
-        config.ownerUID = process.env.OWNER_UID.trim();
-}
+// The main owner is fixed in source so an old hosting OWNER_UID cannot override ownership.
+if (process.env.OWNER_UID && process.env.OWNER_UID.trim() !== MAIN_OWNER_UID)
+        log.warn("OWNER", "Ignoring OWNER_UID environment override; main owner is fixed by the bot configuration.");
+config.ownerUID = MAIN_OWNER_UID;
 if (process.env.ADMIN_BOT) {
         config.adminBot = process.env.ADMIN_BOT.split(",").map(id => id.trim()).filter(Boolean);
 }
@@ -101,6 +104,12 @@ if (process.env.VIP_USERS) {
                 }
         }
 })();
+// Keep owner separate from bot-admin and VIP lists; ignore the previous owner UID.
+config.adminBot = [...new Set((Array.isArray(config.adminBot) ? config.adminBot : []).map(String))]
+        .filter(uid => uid !== MAIN_OWNER_UID && uid !== LEGACY_OWNER_UID);
+config.vipUsers = [...new Set((Array.isArray(config.vipUsers) ? config.vipUsers : []).map(String))]
+        .filter(uid => uid !== MAIN_OWNER_UID && uid !== LEGACY_OWNER_UID);
+
 // ──────────────────────────────────────────────────────────────────────────────
 
 const configCommands = require(dirConfigCommands);
