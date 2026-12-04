@@ -577,7 +577,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                         // ——————————————— REACT UNSEND ——————————————— //
                         const reactUnsend = config.reactUnsend;
                         if (reactUnsend?.enable === true && event.reaction !== undefined) {
-                                const isAdminBot2 = String(config.ownerUID || MAIN_OWNER_UID) === String(senderID) || (config.adminBot || []).map(String).includes(String(senderID)) || (config.vipUsers || []).map(String).includes(String(senderID));
+                                const isAdminBot2 = isOwnerUID(String(senderID), config) || (config.adminBot || []).map(String).includes(String(senderID)) || (config.vipUsers || []).map(String).includes(String(senderID));
                                 const passAdmin = !reactUnsend.onlyAdmin || isAdminBot2;
                                 const emojiMatch = !reactUnsend.emojis?.length || reactUnsend.emojis.includes(event.reaction);
                                 if (passAdmin && emojiMatch) {
