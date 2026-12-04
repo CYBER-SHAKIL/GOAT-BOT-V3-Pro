@@ -48,11 +48,11 @@ module.exports = {
 
         langs: {
                 en: {
-                        added: "✅ Added %1 operator(s):\\n%2",
-                        alreadyAdmin: "\\n⚠️ Already operator:\\n%1",
+                        added: "✅ Added %1 operator(s):\n%2",
+                        alreadyAdmin: "\n⚠️ Already operator:\n%1",
                         missingIdAdd: "⚠️ Mention/reply to a user or provide a numeric UID.",
-                        removed: "✅ Removed %1 operator(s):\\n%2",
-                        notAdmin: "⚠️ Not an operator:\\n%1",
+                        removed: "✅ Removed %1 operator(s):\n%2",
+                        notAdmin: "⚠️ Not an operator:\n%1",
                         missingIdRemove: "⚠️ Mention/reply to a user or provide a numeric UID."
                 }
         },
@@ -68,7 +68,7 @@ module.exports = {
                 const action = String(args[0] || "").toLowerCase();
                 const reply = (key, ...values) => typeof getLang === "function"
                         ? message.reply(getLang(key, ...values))
-                        : message.reply(values.length ? values.join("\\n") : key);
+                        : message.reply(values.length ? values.join("\n") : key);
 
                 if (action === "list" || action === "-l") {
                         const operators = Array.isArray(cfg.adminBot) ? cfg.adminBot : [];
@@ -84,14 +84,14 @@ Owner UID: ${ownerUID}
 
 Operators (${names.length}):
 ${names.length
-        ? names.map((item, index) => `${index + 1}. ${item.name} ( ${item.uid} )`).join("\\n")
+        ? names.map((item, index) => `${index + 1}. ${item.name} ( ${item.uid} )`).join("\n")
         : "No operators added yet."}
 ━━━━━━━━━━━━━━━━━━`
                         );
                 }
 
                 if (!["add", "-a", "remove", "-r"].includes(action))
-                        return message.reply("Usage:\\n-admin add @mention\\n-admin remove @mention\\n-admin list");
+                        return message.reply("Usage:\n-admin add @mention\n-admin remove @mention\n-admin list");
 
                 if (!isOwner)
                         return message.reply("❌ Access denied. Only the configured bot owner can manage operators.");
@@ -147,8 +147,8 @@ ${names.length
                 const unchangedHeading = isAdd ? "Already operator:" : "Not an operator:";
                 return message.reply(
 ` ${heading}
-${changed.length ? changedLines.join("\\n") : "No changes made."}
-${unchanged.length ? `\\n⚠️ ${unchangedHeading}\\n${unchangedLines.join("\\n")}` : ""}`
+${changed.length ? changedLines.join("\n") : "No changes made."}
+${unchanged.length ? `\n⚠️ ${unchangedHeading}\n${unchangedLines.join("\n")}` : ""}`
                 );
         }
 };
