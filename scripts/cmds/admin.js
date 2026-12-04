@@ -70,7 +70,7 @@ module.exports = {
                 shortDescription: { en: "Manage Owner, VIP and Bot Admin roles" },
                 longDescription: { en: "Manage all bot role lists and show role permissions from one command." },
                 category: "admin",
-                guide: { en: "{pn} list | {pn} add @tag/UID | {pn} remove @tag/UID\n{pn} vip list | {pn} vip add @tag/UID | {pn} vip remove @tag/UID\n-vip | -vip list" }
+                guide: { en: "{pn} list | {pn} permission | {pn} add @tag/UID | {pn} remove @tag/UID" }
         },
         onStart: async function ({ message, args = [], usersData, event = {} }) {
                 const cfg = global.GoatBot?.config || {};
@@ -86,17 +86,17 @@ module.exports = {
                 const isBotAdmin = admins.includes(senderID);
 
                 if (!action || ["permission", "permissions", "perm"].includes(action))
-                        return message.reply("🛡️ BOT ADMIN PERMISSIONS\\n━━━━━━━━━━━━━━━━━━\\n• Bot Admin add/remove/list করতে পারবে\\n• Admin list-এ Main Owner, Additional Owner, VIP ও Bot Admin একসঙ্গে দেখতে পারবে\\n• Group Admin add/remove/list করতে পারবে\\n• VIP management শুধু VIP command দিয়ে হবে\\n• Owner-only command বা Addowner ব্যবহার করতে পারবে না");
+                        return message.reply("🛡️ BOT ADMIN PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• Admin list-এ Main Owner, Additional Owner, VIP ও Bot Admin একসঙ্গে দেখতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• VIP management শুধু VIP command দিয়ে হবে\n• Owner-only command বা Addowner ব্যবহার করতে পারবে না");
 
                 if (action === "list" || action === "-l") {
                         const ownerRows = await Promise.all(ownerUIDs.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")" + (uid === ownerUID ? " [MAIN]" : "")));
                         const vipRows = await Promise.all(vips.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")"));
                         const adminRows = await Promise.all(admins.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")"));
-                        return message.reply("📋 BOT ROLE LISTS\\n━━━━━━━━━━━━━━━━━━\\n👑 OWNER LIST\\n" + (ownerRows.length ? ownerRows.join("\\n") : "None") + "\\n\\n💎 VIP LIST\\n" + (vipRows.length ? vipRows.join("\\n") : "None") + "\\n\\n🛡️ BOT ADMIN LIST\\n" + (adminRows.length ? adminRows.join("\\n") : "None"));
+                        return message.reply("📋 BOT ROLE LISTS\n━━━━━━━━━━━━━━━━━━\n👑 OWNER LIST\n" + (ownerRows.length ? ownerRows.join("\n") : "None") + "\n\n💎 VIP LIST\n" + (vipRows.length ? vipRows.join("\n") : "None") + "\n\n🛡️ BOT ADMIN LIST\n" + (adminRows.length ? adminRows.join("\n") : "None"));
                 }
 
                 if (!["add", "-a", "remove", "-r"].includes(action))
-                        return message.reply("Usage:\\n-admin list\\n-admin permission\\n-admin add @mention/UID\\n-admin remove @mention/UID");
+                        return message.reply("Usage:\n-admin list\n-admin permission\n-admin add @mention/UID\n-admin remove @mention/UID");
 
                 if (!isOwner && !isVIP && !isBotAdmin)
                         return message.reply("❌ Only an Owner, VIP, or existing Bot Admin can manage Bot Admins.");
@@ -123,6 +123,6 @@ module.exports = {
                         return message.reply("❌ Could not save config.json: " + error.message);
                 }
                 const rows = await Promise.all(changed.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")"));
-                return message.reply("🛡️ BOT ADMIN " + (isAdd ? "ADDED" : "REMOVED") + "\\n━━━━━━━━━━━━━━━━━━\\n" + (rows.length ? rows.join("\\n") : "No changes made.") + (unchanged.length ? "\\n\\n⚠️ Unchanged: " + unchanged.join(", ") : ""));
+                return message.reply("🛡️ BOT ADMIN " + (isAdd ? "ADDED" : "REMOVED") + "\n━━━━━━━━━━━━━━━━━━\n" + (rows.length ? rows.join("\n") : "No changes made.") + (unchanged.length ? "\n\n⚠️ Unchanged: " + unchanged.join(", ") : ""));
         }
 };
