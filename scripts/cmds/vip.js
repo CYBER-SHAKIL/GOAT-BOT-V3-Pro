@@ -26,7 +26,7 @@ module.exports = {
     countDown: 5,
     role: 0,
     shortDescription: { en: "Manage VIP users" },
-    longDescription: { en: "Add, remove and list VIP users. Only the main owner can change the list." },
+    longDescription: { en: "Add, remove and list VIP users. Only the main Owner and existing VIP users can change the list." },
     category: "owner",
     guide: {
       en: "{pn} add @mention | reply + {pn} add | {pn} add UID\n{pn} remove @mention | reply + {pn} remove | {pn} remove UID\n{pn} list"
@@ -37,6 +37,7 @@ module.exports = {
     const cfg = global.GoatBot?.config || {};
     const senderID = normalize(event.senderID);
     const isOwner = senderID === OWNER_UID && normalize(cfg.ownerUID) === OWNER_UID;
+    const isVIP = (Array.isArray(cfg.vipUsers) ? cfg.vipUsers : []).map(normalize).includes(senderID);
     const action = String(args[0] || "").toLowerCase();
 
     if (action === "list" || action === "-l") {
@@ -49,8 +50,8 @@ module.exports = {
     if (!["add", "-a", "remove", "-r"].includes(action))
       return message.reply("Usage:\n-vip add @mention\n-vip remove @mention\n-vip list");
 
-    if (!isOwner)
-      return message.reply("❌ Only the main bot owner can add or remove VIP users.");
+    if (!isOwner && !isVIP)
+      return message.reply("❌ Only the main Owner or an existing VIP can add or remove VIP users.");
 
     const uids = getTargetUIDs(event, args.slice(1)).filter(uid => uid !== OWNER_UID);
     if (!uids.length)
