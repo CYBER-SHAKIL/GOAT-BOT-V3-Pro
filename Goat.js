@@ -106,7 +106,7 @@ if (process.env.VIP_USERS) {
 config.adminBot = [...new Set((Array.isArray(config.adminBot) ? config.adminBot : []).map(String))]
         .filter(uid => uid !== getMainOwnerUID(config) && uid !== MAIN_OWNER_UID && uid !== LEGACY_OWNER_UID);
 config.vipUsers = [...new Set((Array.isArray(config.vipUsers) ? config.vipUsers : []).map(String))]
-        .filter(uid => uid !== MAIN_OWNER_UID && uid !== LEGACY_OWNER_UID);
+        .filter(uid => uid !== getMainOwnerUID(config) && uid !== MAIN_OWNER_UID && uid !== LEGACY_OWNER_UID);
 
 // ──────────────────────────────────────────────────────────────────────────────
 
