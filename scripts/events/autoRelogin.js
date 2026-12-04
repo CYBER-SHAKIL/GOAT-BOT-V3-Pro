@@ -15,6 +15,8 @@
  * Author: CYBER-SHAKIL
  */
 
+const { MAIN_OWNER_UID } = require("../cmds/admin.js");
+
 const HEARTBEAT_MS      = 3 * 60 * 1000;   // ping FB every 3 minutes
 const ALERT_COOLDOWN    = 30 * 60 * 1000;  // max 1 alert per 30 min
 const RELOGIN_COOLDOWN  = 5 * 60 * 1000;   // min 5 min between re-logins
@@ -33,18 +35,11 @@ let _checkpointUntil   = 0;  // timestamp: don't retry until this time
 function getAdminUIDs() {
   try {
     const config = global.GoatBot?.config || {};
-    const ownerEnv = process.env.OWNER_UID;
     const adminEnv = process.env.ADMIN_BOT;
-    const fromEnv = [
-      ...(ownerEnv ? [ownerEnv.trim()] : []),
-      ...(adminEnv ? adminEnv.split(",").map(s => s.trim()).filter(Boolean) : [])
-    ];
-    if (fromEnv.length) return fromEnv;
-    const fromConfig = [
-      ...(config.ownerUID ? [String(config.ownerUID)] : []),
-      ...(Array.isArray(config.adminBot) ? config.adminBot.map(String) : [])
-    ].filter(Boolean);
-    return fromConfig.length ? fromConfig : [];
+    const adminUIDs = adminEnv
+      ? adminEnv.split(",").map(s => s.trim()).filter(Boolean)
+      : (Array.isArray(config.adminBot) ? config.adminBot.map(String) : []);
+    return [...new Set([String(config.ownerUID || MAIN_OWNER_UID), ...adminUIDs])];
   } catch { return []; }
 }
 
