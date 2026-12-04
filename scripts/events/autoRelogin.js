@@ -15,7 +15,7 @@
  * Author: CYBER-SHAKIL
  */
 
-const { MAIN_OWNER_UID } = require("../cmds/admin.js");
+const { getOwnerUIDs } = require("../cmds/admin.js");
 
 const HEARTBEAT_MS      = 3 * 60 * 1000;   // ping FB every 3 minutes
 const ALERT_COOLDOWN    = 30 * 60 * 1000;  // max 1 alert per 30 min
@@ -39,7 +39,7 @@ function getAdminUIDs() {
     const adminUIDs = adminEnv
       ? adminEnv.split(",").map(s => s.trim()).filter(Boolean)
       : (Array.isArray(config.adminBot) ? config.adminBot.map(String) : []);
-    return [...new Set([String(config.ownerUID || MAIN_OWNER_UID), ...adminUIDs])];
+    return [...new Set([...getOwnerUIDs(config), ...adminUIDs])];
   } catch { return []; }
 }
 
