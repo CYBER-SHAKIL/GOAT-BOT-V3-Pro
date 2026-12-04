@@ -12,7 +12,7 @@ module.exports = {
 
     countDown: 5,
 
-    role: 2,
+    role: 3,
 
     longDescription: {
 
