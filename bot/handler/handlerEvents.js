@@ -13,7 +13,8 @@ function getRole(threadData, senderID) {
         if (!uid) return 0;
         if (uid === String(config.ownerUID || "")) return 3;
         const adminBot = (config.adminBot || []).map(String);
-        if (adminBot.includes(uid)) return 2;
+        if ((config.vipUsers || []).map(String).includes(uid)) return 2;
+        if (adminBot.includes(uid)) return 1;
         const adminBox = threadData ? threadData.adminIDs || [] : [];
         return adminBox.some(item => String(item?.id ?? item) === uid) ? 1 : 0;
 }
@@ -90,6 +91,7 @@ function isBannedOrOnlyAdmin(userData, threadData, senderID, threadID, isGroup, 
                 config.adminOnly.enable == true
                 && String(config.ownerUID || "") !== String(senderID)
                 && !adminBot.map(String).includes(String(senderID))
+                && !(config.vipUsers || []).map(String).includes(String(senderID))
                 && !config.adminOnly.ignoreCommand.includes(commandName)
         ) {
                 if (hideNotiMessage.adminOnly == false)
@@ -218,7 +220,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                 async function onStart() {
                         // —————————————— CHECK USE BOT —————————————— //
                         if (!body) return;
-                        const isAdminBot = String(config.ownerUID || "") === String(senderID) || (config.adminBot || []).map(String).includes(String(senderID));
+                        const isAdminBot = String(config.ownerUID || "") === String(senderID) || (config.adminBot || []).map(String).includes(String(senderID)) || (config.vipUsers || []).map(String).includes(String(senderID));
                         const noPrefixEnabled = config.noPrefix?.enable === true;
                         const usedPrefix = body.startsWith(prefix);
                         if (!usedPrefix && !(noPrefixEnabled && isAdminBot)) return;
