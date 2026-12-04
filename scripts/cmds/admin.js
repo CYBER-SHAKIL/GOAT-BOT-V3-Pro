@@ -60,7 +60,7 @@ module.exports = {
         persistAdditionalOwners,
         config: {
                 name: "admin",
-                aliases: ["vip"],
+                aliases: [],
                 version: "5.0",
                 author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
                 countDown: 5,
@@ -90,9 +90,9 @@ module.exports = {
                 const isVIP = vips.includes(senderID);
                 const isBotAdmin = admins.includes(senderID);
 
-                if (!action) {
+                if (!action || ["permission", "permissions", "perm"].includes(action)) {
                         if (mode === "vip")
-                                return message.reply("💎 VIP PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• VIP add/remove/list করতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• Main Owner-only command ব্যবহার করতে পারবে না");
+                                return message.reply("💎 VIP PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• VIP add/remove/list করতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• Owner-level command ব্যবহার করতে পারবে (Addowner শুধু Main Owner-এর জন্য)");
                         return message.reply("🛡️ BOT ADMIN PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• Admin list-এ Owner, VIP ও Bot Admin দেখতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• VIP বা Owner management করতে পারবে না\n• Owner-only command ব্যবহার করতে পারবে না");
                 }
 
