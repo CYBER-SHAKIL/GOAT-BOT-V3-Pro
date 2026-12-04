@@ -67,8 +67,8 @@ module.exports = {
                 author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
                 countDown: 5,
                 role: 0,
-                shortDescription: { en: "Manage Owner, VIP and Bot Admin roles" },
-                longDescription: { en: "Manage all bot role lists and show role permissions from one command." },
+                shortDescription: { en: "Manage Bot Admins" },
+                longDescription: { en: "Manage Bot Admins; list also displays Owner, VIP and Bot Admin roles." },
                 category: "admin",
                 guide: { en: "{pn} list | {pn} permission | {pn} add @tag/UID | {pn} remove @tag/UID" }
         },
