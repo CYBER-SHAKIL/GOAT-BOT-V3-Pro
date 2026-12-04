@@ -12,9 +12,9 @@ module.exports = {
                 countDown: 5,
                 role: 0,
                 shortDescription: { en: "Manage additional bot Owners (Main Owner only)" },
-                longDescription: { en: "Only the configured/fallback Main Owner can add, remove or list additional Owner UIDs." },
+                longDescription: { en: "Only the configured/fallback Main Owner can add or remove multiple additional Owner UIDs." },
                 category: "owner",
-                guide: { en: "{pn} add @mention/UID | {pn} remove @mention/UID | {pn} list" }
+                guide: { en: "{pn} add @mention/UID [more UIDs] | {pn} remove @mention/UID [more UIDs]" }
         },
         onStart: async function ({ message, args = [], event = {}, usersData }) {
                 const cfg = global.GoatBot?.config || {};
