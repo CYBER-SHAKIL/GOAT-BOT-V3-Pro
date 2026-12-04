@@ -39,7 +39,7 @@ module.exports = {
                 countDown: 5,
                 role: 0,
                 shortDescription: { en: "Manage bot admins" },
-                longDescription: { en: "Add/remove bot admins (main owner only), list bot admins" },
+                longDescription: { en: "Owner, VIP, and Bot Admin can add/remove Bot Admins; list bot admins" },
                 category: "box chat",
                 guide: {
                         en: "{pn} add @tag | reply + {pn} add | {pn} add UID\n{pn} remove @tag | reply + {pn} remove | {pn} remove UID\n{pn} list"
@@ -61,6 +61,9 @@ module.exports = {
                 const cfg = global.GoatBot?.config || {};
                 const senderID = normalizeUID(event.senderID);
                 const isOwner = senderID === "61595978663077" && normalizeUID(cfg.ownerUID) === "61595978663077";
+                const isVIP = (Array.isArray(cfg.vipUsers) ? cfg.vipUsers : []).map(normalizeUID).includes(senderID);
+                const isBotAdmin = (Array.isArray(cfg.adminBot) ? cfg.adminBot : []).map(normalizeUID).includes(senderID);
+                const canManageAdmins = isOwner || isVIP || isBotAdmin;
 
                 const action = String(args[0] || "").toLowerCase();
                 const reply = (key, ...values) => typeof getLang === "function"
@@ -90,8 +93,8 @@ ${names.length
                 if (!["add", "-a", "remove", "-r"].includes(action))
                         return message.reply("Usage:\n-admin add @mention\n-admin remove @mention\n-admin list");
 
-                if (!isOwner)
-                        return message.reply("❌ Access denied. Only the main bot owner can manage bot admins.");
+                if (!canManageAdmins)
+                        return message.reply("❌ Access denied. Only the Owner, VIP, or Bot Admin can manage Bot Admins.");
 
                 const isAdd = action === "add" || action === "-a";
                 const uids = getTargetUIDs(event, args.slice(1));
