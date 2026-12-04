@@ -8,11 +8,14 @@ function getType(obj) {
 }
 
 function getRole(threadData, senderID) {
-        const adminBot = global.GoatBot.config.adminBot || [];
-        if (!senderID)
-                return 0;
+        const config = global.GoatBot.config || {};
+        const uid = String(senderID || "");
+        if (!uid) return 0;
+        if (uid === String(config.ownerUID || "")) return 3;
+        const adminBot = (config.adminBot || []).map(String);
+        if (adminBot.includes(uid)) return 2;
         const adminBox = threadData ? threadData.adminIDs || [] : [];
-        return adminBot.includes(senderID) ? 2 : adminBox.includes(senderID) ? 1 : 0;
+        return adminBox.some(item => String(item?.id ?? item) === uid) ? 1 : 0;
 }
 
 function getText(type, reason, time, targetID, lang) {
@@ -85,7 +88,8 @@ function isBannedOrOnlyAdmin(userData, threadData, senderID, threadID, isGroup, 
         // check if only admin bot
         if (
                 config.adminOnly.enable == true
-                && !adminBot.includes(senderID)
+                && String(config.ownerUID || "") !== String(senderID)
+                && !adminBot.map(String).includes(String(senderID))
                 && !config.adminOnly.ignoreCommand.includes(commandName)
         ) {
                 if (hideNotiMessage.adminOnly == false)
@@ -214,7 +218,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                 async function onStart() {
                         // —————————————— CHECK USE BOT —————————————— //
                         if (!body) return;
-                        const isAdminBot = (config.adminBot || []).includes(senderID);
+                        const isAdminBot = String(config.ownerUID || "") === String(senderID) || (config.adminBot || []).map(String).includes(String(senderID));
                         const noPrefixEnabled = config.noPrefix?.enable === true;
                         const usedPrefix = body.startsWith(prefix);
                         if (!usedPrefix && !(noPrefixEnabled && isAdminBot)) return;
@@ -270,6 +274,8 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                                                 return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdmin", commandName));
                                         else if (needRole == 2)
                                                 return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminBot2", commandName));
+                                        else if (needRole >= 3)
+                                                return await message.reply("👑 Only the main bot owner can use the command \"" + commandName + "\".");
                                 }
                                 else {
                                         return true;
@@ -526,6 +532,8 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                                                 return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminToUseOnReply", commandName));
                                         else if (needRole == 2)
                                                 return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminBot2ToUseOnReply", commandName));
+                                        else if (needRole >= 3)
+                                                return await message.reply("👑 Only the main bot owner can use the reply action of \"" + commandName + "\".");
                                 }
                                 else {
                                         return true;
@@ -566,7 +574,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                         // ——————————————— REACT UNSEND ——————————————— //
                         const reactUnsend = config.reactUnsend;
                         if (reactUnsend?.enable === true && event.reaction !== undefined) {
-                                const isAdminBot2 = (config.adminBot || []).includes(senderID);
+                                const isAdminBot2 = String(config.ownerUID || "") === String(senderID) || (config.adminBot || []).map(String).includes(String(senderID));
                                 const passAdmin = !reactUnsend.onlyAdmin || isAdminBot2;
                                 const emojiMatch = !reactUnsend.emojis?.length || reactUnsend.emojis.includes(event.reaction);
                                 if (passAdmin && emojiMatch) {
@@ -600,6 +608,8 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                                                 return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminToUseOnReaction", commandName));
                                         else if (needRole == 2)
                                                 return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminBot2ToUseOnReaction", commandName));
+                                        else if (needRole >= 3)
+                                                return await message.reply("👑 Only the main bot owner can use the reaction action of \"" + commandName + "\".");
                                 }
                                 else {
                                         return true;
