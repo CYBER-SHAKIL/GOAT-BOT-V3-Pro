@@ -8,7 +8,7 @@ module.exports = {
                 name: "cow",
                 version: "1.7",
                 author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
-                role: 2,
+                role: 3,
                 category: "fun",
                 cooldown: 10,
                 guide: {
