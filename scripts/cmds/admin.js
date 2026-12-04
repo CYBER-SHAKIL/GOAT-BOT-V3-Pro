@@ -24,8 +24,10 @@ function getTargetUIDs(event, args) {
         if (event?.messageReply?.senderID) ids.push(event.messageReply.senderID);
         if (event?.mentions && typeof event.mentions === "object") ids.push(...Object.keys(event.mentions));
         for (const arg of args || []) {
-                const uid = String(arg).replace(/[<>,]/g, "");
-                if (/^\d+$/.test(uid)) ids.push(uid);
+                for (const part of String(arg).split(/[\s,]+/)) {
+                        const uid = part.replace(/[<>]/g, "");
+                        if (/^\d+$/.test(uid)) ids.push(uid);
+                }
         }
         return uniqueUIDs(ids);
 }
@@ -92,8 +94,8 @@ module.exports = {
 
                 if (!action || ["permission", "permissions", "perm"].includes(action)) {
                         if (mode === "vip")
-                                return message.reply("💎 VIP PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• VIP add/remove/list করতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• Owner-level command ব্যবহার করতে পারবে (Addowner শুধু Main Owner-এর জন্য)");
-                        return message.reply("🛡️ BOT ADMIN PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• Admin list-এ Owner, VIP ও Bot Admin দেখতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• VIP বা Owner management করতে পারবে না\n• Owner-only command ব্যবহার করতে পারবে না");
+                                return message.reply("💎 VIP PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• VIP add/remove/list করতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• VIP ও Bot Admin management করতে পারবে\n• Owner-only command বা Addowner ব্যবহার করতে পারবে না");
+                        return message.reply("🛡️ BOT ADMIN PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• Admin list-এ Owner, VIP ও Bot Admin দেখতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• VIP list management বা Owner-only command ব্যবহার করতে পারবে না\n• Owner-only command ব্যবহার করতে পারবে না");
                 }
 
                 if (action === "list" || action === "-l") {
