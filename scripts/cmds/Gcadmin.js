@@ -38,7 +38,7 @@ module.exports = {
     const isGroupAdmin = adminIDs.includes(senderID);
 
     if (!isOwner && !isVIP && !isBotAdmin && !isGroupAdmin)
-      return message.reply("❌ Only the main owner, a bot admin, or a group admin can use this command.");
+      return message.reply("❌ Only the main Owner, VIP, Bot Admin, or a group admin can use this command.");
 
     const botID = String(api.getCurrentUserID());
     if (action === "list" || action === "-l") {
