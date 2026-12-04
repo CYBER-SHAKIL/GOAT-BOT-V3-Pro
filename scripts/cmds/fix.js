@@ -6,6 +6,7 @@
 // ╚═══════════════════════════════════════════════════════════╝
 
 const path = require('path');
+const { MAIN_OWNER_UID } = require('./admin.js');
 
 let AutoFixer;
 try {
@@ -14,21 +15,9 @@ try {
   AutoFixer = null;
 }
 
-function getAdminUIDs() {
-  const fromEnv = [
-    ...(process.env.OWNER_UID ? [process.env.OWNER_UID.trim()] : []),
-    ...(process.env.ADMIN_BOT ? process.env.ADMIN_BOT.split(",").map(s => s.trim()).filter(Boolean) : [])
-  ];
-  if (fromEnv.length) return fromEnv;
-  const cfg = global.GoatBot?.config || {};
-  return [
-    ...(cfg.ownerUID ? [String(cfg.ownerUID)] : []),
-    ...(Array.isArray(cfg.adminBot) ? cfg.adminBot.map(String) : [])
-  ].filter(Boolean);
-}
-
 function isOwner(uid) {
-  return getAdminUIDs().includes(String(uid));
+  const cfg = global.GoatBot?.config || {};
+  return String(uid) === String(cfg.ownerUID || MAIN_OWNER_UID);
 }
 
 module.exports = {
@@ -37,7 +26,7 @@ module.exports = {
     version:          '3.0',
     author:           '𝗖𝗬𝗕𝗘𝗥`𝗦𝗛𝗔𝗞𝗜𝗟',
     countDown:        5,
-    role:             2,
+    role:             3,
     shortDescription: { en: 'AI Auto Fixer — scan, fix, create GoatBot commands' },
     longDescription:  { en: 'CYBER SHAKIL AI system: auto-detect and fix broken command files using multiple AI models via OpenRouter.' },
     category:         'owner',
