@@ -72,74 +72,50 @@ module.exports = {
                 category: "admin",
                 guide: { en: "{pn} list | {pn} add @tag/UID | {pn} remove @tag/UID\n{pn} vip list | {pn} vip add @tag/UID | {pn} vip remove @tag/UID\n-vip | -vip list" }
         },
-        onStart: async function ({ message, args = [], usersData, event = {}, commandName = "admin" }) {
+        onStart: async function ({ message, args = [], usersData, event = {} }) {
                 const cfg = global.GoatBot?.config || {};
                 const senderID = normalizeUID(event.senderID);
                 const ownerUID = getMainOwnerUID(cfg);
                 const ownerUIDs = getOwnerUIDs(cfg);
                 const admins = uniqueUIDs(cfg.adminBot).filter(uid => !ownerUIDs.includes(uid));
                 const vips = uniqueUIDs(cfg.vipUsers).filter(uid => !ownerUIDs.includes(uid));
-                const invokedAsVIP = String(commandName).toLowerCase() === "vip";
-                let mode = invokedAsVIP ? "vip" : "admin";
-                let rest = args.slice();
-                if (["admin", "vip"].includes(String(rest[0] || "").toLowerCase())) {
-                        mode = String(rest[0]).toLowerCase();
-                        rest = rest.slice(1);
-                }
-                const action = String(rest[0] || "").toLowerCase();
-                const actionArgs = rest.slice(1);
+                const action = String(args[0] || "").toLowerCase();
+                const actionArgs = args.slice(1);
                 const isOwner = isOwnerUID(senderID, cfg);
                 const isVIP = vips.includes(senderID);
                 const isBotAdmin = admins.includes(senderID);
 
-                if (!action || ["permission", "permissions", "perm"].includes(action)) {
-                        if (mode === "vip")
-                                return message.reply("💎 VIP PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• VIP add/remove/list করতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• VIP ও Bot Admin management করতে পারবে\n• Owner-only command বা Addowner ব্যবহার করতে পারবে না");
-                        return message.reply("🛡️ BOT ADMIN PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• Admin list-এ Owner, VIP ও Bot Admin দেখতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• VIP list management বা Owner-only command ব্যবহার করতে পারবে না\n• Owner-only command ব্যবহার করতে পারবে না");
-                }
+                if (!action || ["permission", "permissions", "perm"].includes(action))
+                        return message.reply("🛡️ BOT ADMIN PERMISSIONS\\n━━━━━━━━━━━━━━━━━━\\n• Bot Admin add/remove/list করতে পারবে\\n• Admin list-এ Main Owner, Additional Owner, VIP ও Bot Admin একসঙ্গে দেখতে পারবে\\n• Group Admin add/remove/list করতে পারবে\\n• VIP management শুধু VIP command দিয়ে হবে\\n• Owner-only command বা Addowner ব্যবহার করতে পারবে না");
 
                 if (action === "list" || action === "-l") {
-                        if (mode === "vip") {
-                                const rows = await Promise.all(vips.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")"));
-                                return message.reply("💎 VIP USER LIST\n━━━━━━━━━━━━━━━━━━\n" + (rows.length ? rows.join("\n") : "No VIP users added yet."));
-                        }
-                        const sections = [];
                         const ownerRows = await Promise.all(ownerUIDs.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")" + (uid === ownerUID ? " [MAIN]" : "")));
                         const vipRows = await Promise.all(vips.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")"));
                         const adminRows = await Promise.all(admins.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")"));
-                        sections.push("👑 OWNER LIST\n" + (ownerRows.length ? ownerRows.join("\n") : "None"));
-                        sections.push("💎 VIP LIST\n" + (vipRows.length ? vipRows.join("\n") : "None"));
-                        sections.push("🛡️ BOT ADMIN LIST\n" + (adminRows.length ? adminRows.join("\n") : "None"));
-                        return message.reply("📋 BOT ROLE LISTS\n━━━━━━━━━━━━━━━━━━\n" + sections.join("\n\n"));
+                        return message.reply("📋 BOT ROLE LISTS\\n━━━━━━━━━━━━━━━━━━\\n👑 OWNER LIST\\n" + (ownerRows.length ? ownerRows.join("\\n") : "None") + "\\n\\n💎 VIP LIST\\n" + (vipRows.length ? vipRows.join("\\n") : "None") + "\\n\\n🛡️ BOT ADMIN LIST\\n" + (adminRows.length ? adminRows.join("\\n") : "None"));
                 }
 
                 if (!["add", "-a", "remove", "-r"].includes(action))
-                        return message.reply("Usage:\n-admin list\n-admin add @mention/UID\n-admin remove @mention/UID\n-admin vip list\n-admin vip add @mention/UID\n-admin vip remove @mention/UID\n-vip | -vip list");
+                        return message.reply("Usage:\\n-admin list\\n-admin permission\\n-admin add @mention/UID\\n-admin remove @mention/UID");
 
-                const isVIPMode = mode === "vip";
-                const allowed = isOwner || isVIP || (!isVIPMode && isBotAdmin);
-                if (!allowed)
-                        return message.reply(isVIPMode
-                                ? "❌ Only an Owner or existing VIP can manage VIP users."
-                                : "❌ Only an Owner, VIP, or Bot Admin can manage Bot Admins.");
+                if (!isOwner && !isVIP && !isBotAdmin)
+                        return message.reply("❌ Only an Owner, VIP, or existing Bot Admin can manage Bot Admins.");
 
                 const targets = getTargetUIDs(event, actionArgs);
                 if (!targets.length) return message.reply("⚠️ Mention/reply to a user or provide a numeric Facebook UID.");
                 if (targets.some(uid => ownerUIDs.includes(uid)))
-                        return message.reply("👑 Owner UIDs are protected and cannot be added to or removed from Admin/VIP lists.");
+                        return message.reply("👑 Owner UIDs are protected and cannot be added to or removed from the Bot Admin list.");
 
-                const current = isVIPMode ? vips : admins;
                 const isAdd = action === "add" || action === "-a";
                 const changed = [];
                 const unchanged = [];
                 for (const uid of targets) {
-                        const exists = current.includes(uid);
-                        if (isAdd && !exists) { current.push(uid); changed.push(uid); }
-                        else if (!isAdd && exists) { current.splice(current.indexOf(uid), 1); changed.push(uid); }
+                        const exists = admins.includes(uid);
+                        if (isAdd && !exists) { admins.push(uid); changed.push(uid); }
+                        else if (!isAdd && exists) { admins.splice(admins.indexOf(uid), 1); changed.push(uid); }
                         else unchanged.push(uid);
                 }
                 cfg.adminBot = admins;
-                cfg.vipUsers = vips;
                 try {
                         if (!global.client?.dirConfig) throw new Error("Config path is unavailable");
                         fs.writeFileSync(global.client.dirConfig, JSON.stringify(cfg, null, 2), "utf8");
@@ -147,6 +123,6 @@ module.exports = {
                         return message.reply("❌ Could not save config.json: " + error.message);
                 }
                 const rows = await Promise.all(changed.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")"));
-                return message.reply((isVIPMode ? "💎 VIP " : "🛡️ BOT ADMIN ") + (isAdd ? "ADDED" : "REMOVED") + "\n━━━━━━━━━━━━━━━━━━\n" + (rows.length ? rows.join("\n") : "No changes made.") + (unchanged.length ? "\n\n⚠️ Unchanged: " + unchanged.join(", ") : ""));
+                return message.reply("🛡️ BOT ADMIN " + (isAdd ? "ADDED" : "REMOVED") + "\\n━━━━━━━━━━━━━━━━━━\\n" + (rows.length ? rows.join("\\n") : "No changes made.") + (unchanged.length ? "\\n\\n⚠️ Unchanged: " + unchanged.join(", ") : ""));
         }
 };
