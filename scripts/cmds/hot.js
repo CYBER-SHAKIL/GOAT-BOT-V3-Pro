@@ -5,7 +5,7 @@ module.exports = {
   config: {
     name: "hot",
     version: "1.0.1",
-    role: 2,
+    role: 3,
     author: "SHAKIL-HOSSEN",
     description: "18+ VIDEO SEND",
     category: "adult",
