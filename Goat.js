@@ -81,8 +81,7 @@ if (config.whiteListMode?.whiteListIds && Array.isArray(config.whiteListMode.whi
 // Set these in Replit Secrets / Railway / Render env panel to keep sensitive
 // IDs out of the git repository. They override config.json values at runtime.
 // config.ownerUID is optional. When blank, the fallback Owner UID comes from scripts/cmds/admin.js.
-if (process.env.OWNER_UID && process.env.OWNER_UID.trim())
-        config.ownerUID = process.env.OWNER_UID.trim();
+// OWNER_UID environment values are intentionally ignored so the fallback does not rewrite config.json.
 if (process.env.ADMIN_BOT) {
         config.adminBot = process.env.ADMIN_BOT.split(",").map(id => id.trim()).filter(Boolean);
 }
