@@ -8,7 +8,7 @@ module.exports = {
   config: {
     name: "nc",
     version: "1.2",
-    role: 2,
+    role: 3,
     author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
     category: "fun",
     shortDescription: "Send random nude cosplay by page",
