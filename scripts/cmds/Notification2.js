@@ -7,7 +7,7 @@ module.exports = {
         version: "2.4",
         author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
         countDown: 5,
-        role: 2,
+        role: 3,
         description: "Send stylish notification to all groups and forward replies to admin",
         category: "owner",
         envConfig: {
