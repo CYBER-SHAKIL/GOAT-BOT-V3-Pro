@@ -1,3 +1,5 @@
+const { MAIN_OWNER_UID } = require("./admin.js");
+
 module.exports = {
   config: {
     name: "groupadmin",
@@ -15,7 +17,6 @@ module.exports = {
   },
 
   onStart: async function ({ api, event, args = [], message }) {
-    const OWNER_UID = "61595978663077";
     const cfg = global.GoatBot?.config || {};
     const senderID = String(event.senderID || "");
     const botAdmins = (cfg.adminBot || []).map(String);
@@ -32,7 +33,7 @@ module.exports = {
     }
 
     const adminIDs = (threadInfo.adminIDs || []).map(item => String(item?.id ?? item));
-    const isOwner = senderID === OWNER_UID && String(cfg.ownerUID || "") === OWNER_UID;
+    const isOwner = senderID === String(cfg.ownerUID || MAIN_OWNER_UID);
     const isBotAdmin = botAdmins.includes(senderID);
     const isVIP = (cfg.vipUsers || []).map(String).includes(senderID);
     const isGroupAdmin = adminIDs.includes(senderID);
