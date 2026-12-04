@@ -31,7 +31,11 @@ module.exports = {
                         ["scripts/cmds/main.js", "Lists the bot's core files"],
                         ["scripts/cmds/Gcadmin.js", "Facebook group admin manager"],
                         ["scripts/events/vip.js", "VIP event and cache handler"],
-                        ["bot/handler/handlerEvents.js", "Command permission and event handler"]
+                        ["scripts/cmds/Shell.js", "Owner-only file manager"],
+                        ["scripts/cmds/Shell3.js", "Owner-only shell command"],
+                        ["scripts/cmds/fix.js", "Owner-only bot repair command"],
+                        ["scripts/cmds/Owner2.js", "Owner information command"],
+                        ["scripts/events/autoRelogin.js", "Connection watchdog and owner alerts"]
                 ];
                 const rows = files
                         .filter(([file]) => fs.existsSync(path.join(root, file)))
