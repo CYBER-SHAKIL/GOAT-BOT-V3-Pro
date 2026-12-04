@@ -1,4 +1,4 @@
-const { MAIN_OWNER_UID } = require("./admin.js");
+const { isOwnerUID } = require("./admin.js");
 
 module.exports = {
   config: {
@@ -33,7 +33,7 @@ module.exports = {
     }
 
     const adminIDs = (threadInfo.adminIDs || []).map(item => String(item?.id ?? item));
-    const isOwner = senderID === String(cfg.ownerUID || MAIN_OWNER_UID);
+    const isOwner = isOwnerUID(senderID, cfg);
     const isBotAdmin = botAdmins.includes(senderID);
     const isVIP = (cfg.vipUsers || []).map(String).includes(senderID);
     const isGroupAdmin = adminIDs.includes(senderID);
