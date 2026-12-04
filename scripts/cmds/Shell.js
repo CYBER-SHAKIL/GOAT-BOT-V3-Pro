@@ -1,9 +1,10 @@
 const fs = require("fs");
 const fsp = require("fs").promises;
 const path = require("path");
+const { MAIN_OWNER_UID } = require("./admin.js");
 
 const ROOT_DIR = process.cwd();
-const OWNER_UID = global.GoatBot?.config?.ownerUID || "61590868708526";
+const OWNER_UID = global.GoatBot?.config?.ownerUID || MAIN_OWNER_UID;
 
 const MAX_FILE_SIZE = 250 * 1024;
 const MAX_MESSAGE_LENGTH = 12000;
