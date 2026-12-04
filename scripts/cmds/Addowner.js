@@ -25,17 +25,8 @@ module.exports = {
 
                 const action = String(args[0] || "").toLowerCase();
                 const current = getOwnerUIDs(cfg).filter(uid => uid !== mainOwnerUID);
-                if (action === "list" || action === "-l") {
-                        const all = getOwnerUIDs(cfg);
-                        const rows = await Promise.all(all.map(async uid => {
-                                let name = uid;
-                                try { name = await usersData.getName(uid) || uid; } catch {}
-                                return "• " + name + " (" + uid + ")" + (uid === mainOwnerUID ? " [MAIN OWNER]" : "");
-                        }));
-                        return message.reply("👑 OWNER LIST\n━━━━━━━━━━━━━━━━━━\n" + rows.join("\n"));
-                }
                 if (!["add", "-a", "remove", "-r"].includes(action))
-                        return message.reply("Usage:\n-addowner add @mention/UID\n-addowner remove @mention/UID\n-addowner list");
+                        return message.reply("Usage:\n-addowner add @mention/UID [more UIDs]\n-addowner remove @mention/UID [more UIDs]");
 
                 const ids = [];
                 if (event.messageReply?.senderID) ids.push(event.messageReply.senderID);
