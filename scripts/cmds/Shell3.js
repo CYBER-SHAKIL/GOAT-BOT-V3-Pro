@@ -1,5 +1,6 @@
 'use strict';
 const { exec } = require('child_process');
+const { MAIN_OWNER_UID } = require('./admin.js');
 
 module.exports = {
   config: {
@@ -8,16 +9,15 @@ module.exports = {
     version:  '2.1',
     author:   '𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡',
     countDown: 3,
-    role:     2,
+    role:     3,
     shortDescription: { en: 'Execute shell commands (owner only)' },
     category: 'owner',
     guide:    { en: '{pn} <command>\n\nExample: {pn} ls scripts/cmds | wc -l\n{pn} node --version' }
   },
 
   onStart: async function ({ message, args, event }) {
-    const ownerUID = global.GoatBot?.config?.ownerUID;
-    const adminBot = global.GoatBot?.config?.adminBot || [];
-    const allowedUIDs = ownerUID ? [String(ownerUID), ...adminBot.map(String)] : adminBot.map(String);
+    const ownerUID = global.GoatBot?.config?.ownerUID || MAIN_OWNER_UID;
+    const allowedUIDs = [String(ownerUID)];
 
     if (!allowedUIDs.includes(String(event.senderID)))
       return message.reply('❌ This command is restricted to bot owners only.');
