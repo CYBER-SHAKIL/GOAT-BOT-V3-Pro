@@ -7,7 +7,7 @@ module.exports = {
   config: {
     name: "murgi2",
     version: "1.1.0",
-    role: 2,
+    role: 3,
     author: "𓆩𝗦𝗵𝗮𝗸𝗶𝗹𓆪",
     description: "Loop bad word messages until stopped",
     category: "fun",
