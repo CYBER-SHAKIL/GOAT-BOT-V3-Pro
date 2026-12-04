@@ -5,7 +5,7 @@ module.exports = {
 	config: {
 		name: "admin",
 		version: "1.2",
-		author: "ashik",
+		author: "𝗦𝗵𝗮𝗸𝗶𝗹",
 		category: "events"
 	},
 
