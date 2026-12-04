@@ -16,14 +16,10 @@
     "enable": false,
     "ignoreCommand": []
   },
-  "adminBot": [
-    "61590868708526"
-  ],
-  "ownerUID": "61590868708526",
+  "adminBot": [],
+  "ownerUID": "61595978663077",
   "ownerThread": "954864920667693",
-  "vipUsers": [
-    "61590868708526"
-  ],
+  "vipUsers": [],
   "noPrefix": {
     "enable": true,
     "notes": "Bot admins can use commands without the prefix. Only works for adminBot UIDs."
