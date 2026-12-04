@@ -2,16 +2,16 @@ const fs = require("fs-extra");
 const { getOwnerUIDs, isOwnerUID } = require("./admin.js");
 
 const normalizeUID = value => String(value ?? "").trim();
-const uniqueUIDs = values => [...new Set((Array.isArray(values) ? values : []).map(normalizeUID).filter(uid => /^\\d+$/.test(uid)))];
+const uniqueUIDs = values => [...new Set((Array.isArray(values) ? values : []).map(normalizeUID).filter(uid => /^\d+$/.test(uid)))];
 
 function getTargetUIDs(event, args) {
         const ids = [];
         if (event?.messageReply?.senderID) ids.push(event.messageReply.senderID);
         if (event?.mentions && typeof event.mentions === "object") ids.push(...Object.keys(event.mentions));
         for (const arg of args || []) {
-                for (const part of String(arg).split(/[\\s,]+/)) {
+                for (const part of String(arg).split(/[\s,]+/)) {
                         const uid = part.replace(/[<>]/g, "");
-                        if (/^\\d+$/.test(uid)) ids.push(uid);
+                        if (/^\d+$/.test(uid)) ids.push(uid);
                 }
         }
         return uniqueUIDs(ids);
@@ -42,15 +42,15 @@ module.exports = {
                 const action = String(args[0] || "").toLowerCase();
 
                 if (!action || ["permission", "permissions", "perm"].includes(action))
-                        return message.reply("💎 VIP PERMISSIONS\\n━━━━━━━━━━━━━━━━━━\\n• Bot Admin add/remove/list করতে পারবে\\n• VIP add/remove/list করতে পারবে\\n• Group Admin add/remove/list করতে পারবে\\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\\n• Owner-only command বা Addowner ব্যবহার করতে পারবে না");
+                        return message.reply("💎 VIP PERMISSIONS\n━━━━━━━━━━━━━━━━━━\n• Bot Admin add/remove/list করতে পারবে\n• VIP add/remove/list করতে পারবে\n• Group Admin add/remove/list করতে পারবে\n• সাধারণ Bot Admin command ব্যবহার করতে পারবে\n• Owner-only command বা Addowner ব্যবহার করতে পারবে না");
 
                 if (action === "list" || action === "-l") {
                         const rows = await Promise.all(vips.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")"));
-                        return message.reply("💎 VIP USER LIST\\n━━━━━━━━━━━━━━━━━━\\n" + (rows.length ? rows.join("\\n") : "No VIP users added yet."));
+                        return message.reply("💎 VIP USER LIST\n━━━━━━━━━━━━━━━━━━\n" + (rows.length ? rows.join("\n") : "No VIP users added yet."));
                 }
 
                 if (!["add", "-a", "remove", "-r"].includes(action))
-                        return message.reply("Usage:\\n-vip list\\n-vip permission\\n-vip add @mention/UID\\n-vip remove @mention/UID");
+                        return message.reply("Usage:\n-vip list\n-vip permission\n-vip add @mention/UID\n-vip remove @mention/UID");
 
                 if (!isOwnerUID(senderID, cfg) && !vips.includes(senderID))
                         return message.reply("❌ Only an Owner or existing VIP can manage VIP users.");
@@ -77,6 +77,6 @@ module.exports = {
                         return message.reply("❌ Could not save config.json: " + error.message);
                 }
                 const rows = await Promise.all(changed.map(async uid => "• " + await displayName(usersData, uid) + " (" + uid + ")"));
-                return message.reply("💎 VIP " + (isAdd ? "ADDED" : "REMOVED") + "\\n━━━━━━━━━━━━━━━━━━\\n" + (rows.length ? rows.join("\\n") : "No changes made.") + (unchanged.length ? "\\n\\n⚠️ Unchanged: " + unchanged.join(", ") : ""));
+                return message.reply("💎 VIP " + (isAdd ? "ADDED" : "REMOVED") + "\n━━━━━━━━━━━━━━━━━━\n" + (rows.length ? rows.join("\n") : "No changes made.") + (unchanged.length ? "\n\n⚠️ Unchanged: " + unchanged.join(", ") : ""));
         }
 };
