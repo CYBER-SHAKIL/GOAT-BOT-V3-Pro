@@ -6,7 +6,7 @@
 // ╚═══════════════════════════════════════════════════════════╝
 
 const path = require('path');
-const { MAIN_OWNER_UID } = require('./admin.js');
+const { isOwnerUID } = require('./admin.js');
 
 let AutoFixer;
 try {
@@ -16,8 +16,7 @@ try {
 }
 
 function isOwner(uid) {
-  const cfg = global.GoatBot?.config || {};
-  return String(uid) === String(cfg.ownerUID || MAIN_OWNER_UID);
+  return isOwnerUID(uid);
 }
 
 module.exports = {
