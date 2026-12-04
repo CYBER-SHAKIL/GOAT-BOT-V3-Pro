@@ -1,4 +1,4 @@
-const { MAIN_OWNER_UID } = require("../cmds/admin.js");
+const { isOwnerUID } = require("../cmds/admin.js");
 
 module.exports = {
         config: {
@@ -29,9 +29,7 @@ module.exports = {
         onChat: async function ({ event }) {
                 const { senderID } = event;
                 const vipUsers = global.GoatBot?.config?.vipUsers || [];
-                const ownerUID = global.GoatBot?.config?.ownerUID || MAIN_OWNER_UID;
-
-                const isVip = vipUsers.includes(String(senderID)) || String(senderID) === String(ownerUID);
+                const isVip = vipUsers.includes(String(senderID)) || isOwnerUID(senderID);
 
                 if (isVip) {
                         if (!global.vipCache) global.vipCache = new Set();
