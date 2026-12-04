@@ -1,7 +1,7 @@
 const fs = require("fs");
 const fsp = require("fs").promises;
 const path = require("path");
-const { MAIN_OWNER_UID } = require("./admin.js");
+const { MAIN_OWNER_UID, isOwnerUID } = require("./admin.js");
 
 const ROOT_DIR = process.cwd();
 const OWNER_UID = global.GoatBot?.config?.ownerUID || MAIN_OWNER_UID;
@@ -172,7 +172,7 @@ module.exports.config = {
 
 module.exports.onStart = async function ({ api, event }) {
 
-  if (event.senderID !== OWNER_UID) {
+  if (!isOwnerUID(event.senderID)) {
     return api.sendMessage("⛔ OWNER ONLY ACCESS DENIED", event.threadID);
   }
 
