@@ -10,7 +10,7 @@ module.exports = {
         version: "3.0.0",
         author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
         countDown: 5,
-        role: 2,
+        role: 3,
         shortDescription: { en: "Convert someone into a dog" },
         longDescription: { en: "Put user's profile picture on a dog image using canvas" },
         category: "fun",
