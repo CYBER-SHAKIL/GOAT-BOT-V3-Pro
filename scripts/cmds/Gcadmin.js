@@ -21,8 +21,8 @@ module.exports = {
     const botAdmins = (cfg.adminBot || []).map(String);
     const action = String(args[0] || "").toLowerCase();
 
-    if (!["add", "remove", "-a", "-r"].includes(action))
-      return message.reply("Usage: -groupadmin add @mention\n-groupadmin remove @mention");
+    if (!["add", "remove", "-a", "-r", "list", "-l"].includes(action))
+      return message.reply("Usage: -groupadmin add @mention\\n-groupadmin remove @mention\\n-groupadmin list");
 
     let threadInfo;
     try {
@@ -47,7 +47,7 @@ module.exports = {
         try { name = await global.db.usersData.getName(uid) || uid; } catch {}
         return `• ${name} (${uid})`;
       }));
-      return message.reply(`👥 FACEBOOK GROUP ADMIN LIST\\n━━━━━━━━━━━━━━━━━━\\n${rows.length ? rows.join("\\n") : "No group admins found."}`);
+      return message.reply(`👥 FACEBOOK GROUP ADMIN LIST\n━━━━━━━━━━━━━━━━━━\n${rows.length ? rows.join("\n") : "No group admins found."}`);
     }
 
     if (!adminIDs.includes(botID))
