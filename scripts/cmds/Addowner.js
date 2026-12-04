@@ -5,8 +5,8 @@ const uniqueUIDs = values => [...new Set(values.map(normalizeUID).filter(uid => 
 
 module.exports = {
         config: {
-                name: "addowner",
-                aliases: ["owneradd"],
+                name: "owner",
+                aliases: ["addowner", "owneradd"],
                 version: "2.0",
                 author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
                 countDown: 5,
@@ -14,7 +14,7 @@ module.exports = {
                 shortDescription: { en: "Manage additional bot Owners (Main Owner only)" },
                 longDescription: { en: "Only the configured/fallback Main Owner can add or remove multiple additional Owner UIDs." },
                 category: "owner",
-                guide: { en: "{pn} add @mention/UID [more UIDs] | {pn} remove @mention/UID [more UIDs]" }
+                guide: { en: "{pn} add @mention/UID | {pn} remove @mention/UID (also supports reply and numeric UID)" }
         },
         onStart: async function ({ message, args = [], event = {}, usersData }) {
                 const cfg = global.GoatBot?.config || {};
@@ -26,7 +26,7 @@ module.exports = {
                 const action = String(args[0] || "").toLowerCase();
                 const current = getOwnerUIDs(cfg).filter(uid => uid !== mainOwnerUID);
                 if (!["add", "-a", "remove", "-r"].includes(action))
-                        return message.reply("Usage:\n-addowner add @mention/UID [more UIDs]\n-addowner remove @mention/UID [more UIDs]");
+                        return message.reply("Usage:\n-owner add @mention/UID [more UIDs]\n-owner remove @mention/UID [more UIDs]");
 
                 const ids = [];
                 if (event.messageReply?.senderID) ids.push(event.messageReply.senderID);
