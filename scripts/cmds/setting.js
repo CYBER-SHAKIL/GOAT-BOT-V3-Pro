@@ -20,12 +20,11 @@ module.exports = {
 			"⚙️ 𝗦𝗛𝗔𝗞𝗜𝗟 𝗕𝗢𝗧 𝗦𝗲𝘁𝘁𝗶𝗻𝗴𝘀",
 			"━━━━━━━━━━━━━━━━━",
 			"1️⃣  Bot Config",
-			"2️⃣  Admin Manage",
-			"3️⃣  Whitelist Manage",
-			"4️⃣  No Prefix",
-			"5️⃣  React Unsend",
-			"6️⃣  Nickname",
-			"7️⃣  FCA Options",
+			"2️⃣  Whitelist Manage",
+			"3️⃣  No Prefix",
+			"4️⃣  React Unsend",
+			"5️⃣  Nickname",
+			"6️⃣  FCA Options",
 			"━━━━━━━━━━━━━━━━━",
 			"› Reply 1–7 to select"
 		].join("\n");
@@ -90,17 +89,6 @@ module.exports = {
 			}
 			if (num === 2) {
 				return await sendAndListen([
-					"⚙️ Admin Manage",
-					"━━━━━━━━━━━━━━━━━",
-					"1. Add Admin",
-					"2. Remove Admin",
-					"3. List Admins",
-					"━━━━━━━━━━━━━━━━━",
-					"› Reply 1–3"
-				].join("\n"), "adminManage");
-			}
-			if (num === 3) {
-				return await sendAndListen([
 					"⚙️ Whitelist Manage",
 					"━━━━━━━━━━━━━━━━━",
 					`1. Thread Whitelist — ${status(config.whiteListModeThread?.enable)}`,
@@ -113,13 +101,13 @@ module.exports = {
 					"› Reply 1–6"
 				].join("\n"), "whitelist");
 			}
-			if (num === 4) {
+			if (num === 3) {
 				config.noPrefix = config.noPrefix || {};
 				config.noPrefix.enable = !config.noPrefix.enable;
 				saveConfig();
 				return message.reply(`✦ No Prefix — ${status(config.noPrefix.enable)}`);
 			}
-			if (num === 5) {
+			if (num === 4) {
 				return await sendAndListen([
 					"⚙️ React Unsend",
 					"━━━━━━━━━━━━━━━━━",
@@ -132,7 +120,7 @@ module.exports = {
 					"› Reply 1–5"
 				].join("\n"), "reactUnsend");
 			}
-			if (num === 6) {
+			if (num === 5) {
 				return await sendAndListen([
 					"⚙️ Nickname",
 					"━━━━━━━━━━━━━━━━━",
@@ -145,7 +133,7 @@ module.exports = {
 					"› Reply 1–3"
 				].join("\n"), "nickname");
 			}
-			if (num === 7) {
+			if (num === 6) {
 				const o = config.optionsFca || {};
 				return await sendAndListen([
 					"⚙️ FCA Options",
@@ -183,40 +171,6 @@ module.exports = {
 				saveConfig();
 				return message.reply(`✦ Auto Restart — ${config.autoRestart.time ? "ON (1hr)" : "OFF"}`);
 			}
-		}
-
-		// ─── ADMIN MANAGE ───
-		if (state === "adminManage") {
-			if (num === 1) return await sendAndListen("› Reply with UID or @tag user to add as admin:", "adminAdd");
-			if (num === 2) {
-				const admins = config.adminBot || [];
-				if (!admins.length) return message.reply("𝗫 No admins found.");
-				return await sendAndListen(`Select admin to remove:\n━━━━━━━━━━━━━━━━━\n${admins.map((id, i) => `${i + 1}. ${id}`).join("\n")}\n━━━━━━━━━━━━━━━━━\n› Reply number`, "adminRemoveSelect");
-			}
-			if (num === 3) {
-				const admins = config.adminBot || [];
-				if (!admins.length) return message.reply("𝗫 No admins.");
-				return message.reply(`⚙️ Admins:\n━━━━━━━━━━━━━━━━━\n${admins.map((id, i) => `${i + 1}. ${id}`).join("\n")}`);
-			}
-		}
-		if (state === "adminAdd") {
-			let uid = input;
-			if (event.mentions && Object.keys(event.mentions).length > 0) uid = Object.keys(event.mentions)[0];
-			if (!uid || isNaN(uid)) return message.reply("𝗫 Invalid UID.");
-			config.adminBot = config.adminBot || [];
-			if (config.adminBot.includes(uid)) return message.reply("𝗫 Already an admin.");
-			config.adminBot.push(uid);
-			saveConfig();
-			return message.reply(`✦ Added ${uid} as admin.`);
-		}
-		if (state === "adminRemoveSelect") {
-			const admins = config.adminBot || [];
-			const idx = num - 1;
-			if (isNaN(num) || !admins[idx]) return message.reply("𝗫 Invalid.");
-			const removed = admins.splice(idx, 1)[0];
-			config.adminBot = admins;
-			saveConfig();
-			return message.reply(`✦ Removed admin: ${removed}`);
 		}
 
 		// ─── WHITELIST ───
