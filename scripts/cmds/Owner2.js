@@ -46,7 +46,8 @@ module.exports = {
 🔥 Powered By MD SHAKIL HOSSEN 🔥
 `;
 
-    const ownerUID = global.GoatBot?.config?.ownerUID || "61590868708526";
+    const { MAIN_OWNER_UID } = require("./admin.js");
+    const ownerUID = global.GoatBot?.config?.ownerUID || MAIN_OWNER_UID;
     let ownerAvatarUrl = `https://graph.facebook.com/${ownerUID}/picture?width=512&height=512&type=large`;
     try {
       const ownerInfo = await api.getUserInfo([ownerUID]);
