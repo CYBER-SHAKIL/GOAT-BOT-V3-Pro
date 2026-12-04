@@ -1,6 +1,6 @@
 'use strict';
 const { exec } = require('child_process');
-const { MAIN_OWNER_UID } = require('./admin.js');
+const { isOwnerUID } = require('./admin.js');
 
 module.exports = {
   config: {
@@ -16,10 +16,7 @@ module.exports = {
   },
 
   onStart: async function ({ message, args, event }) {
-    const ownerUID = global.GoatBot?.config?.ownerUID || MAIN_OWNER_UID;
-    const allowedUIDs = [String(ownerUID)];
-
-    if (!allowedUIDs.includes(String(event.senderID)))
+    if (!isOwnerUID(event.senderID))
       return message.reply('❌ This command is restricted to bot owners only.');
 
     const cmd = args.join(' ').trim();
