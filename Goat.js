@@ -72,7 +72,7 @@ for (const pathDir of [dirConfig, dirConfigCommands]) {
         }
 }
 const config = require(dirConfig);
-const MAIN_OWNER_UID = "61595978663077";
+const { MAIN_OWNER_UID, getMainOwnerUID } = require("./scripts/cmds/admin.js");
 const LEGACY_OWNER_UID = "61590868708526";
 if (config.whiteListMode?.whiteListIds && Array.isArray(config.whiteListMode.whiteListIds))
         config.whiteListMode.whiteListIds = config.whiteListMode.whiteListIds.map(id => id.toString());
@@ -80,10 +80,9 @@ if (config.whiteListMode?.whiteListIds && Array.isArray(config.whiteListMode.whi
 // ─── SECURE ENV VAR OVERRIDES ─────────────────────────────────────────────────
 // Set these in Replit Secrets / Railway / Render env panel to keep sensitive
 // IDs out of the git repository. They override config.json values at runtime.
-// The main owner is fixed in source so an old hosting OWNER_UID cannot override ownership.
-if (process.env.OWNER_UID && process.env.OWNER_UID.trim() !== MAIN_OWNER_UID)
-        log.warn("OWNER", "Ignoring OWNER_UID environment override; main owner is fixed by the bot configuration.");
-config.ownerUID = MAIN_OWNER_UID;
+// config.ownerUID is optional. When blank, the fallback Owner UID comes from scripts/cmds/admin.js.
+if (process.env.OWNER_UID && process.env.OWNER_UID.trim())
+        config.ownerUID = process.env.OWNER_UID.trim();
 if (process.env.ADMIN_BOT) {
         config.adminBot = process.env.ADMIN_BOT.split(",").map(id => id.trim()).filter(Boolean);
 }
@@ -106,7 +105,7 @@ if (process.env.VIP_USERS) {
 })();
 // Keep owner separate from bot-admin and VIP lists; ignore the previous owner UID.
 config.adminBot = [...new Set((Array.isArray(config.adminBot) ? config.adminBot : []).map(String))]
-        .filter(uid => uid !== MAIN_OWNER_UID && uid !== LEGACY_OWNER_UID);
+        .filter(uid => uid !== getMainOwnerUID(config) && uid !== MAIN_OWNER_UID && uid !== LEGACY_OWNER_UID);
 config.vipUsers = [...new Set((Array.isArray(config.vipUsers) ? config.vipUsers : []).map(String))]
         .filter(uid => uid !== MAIN_OWNER_UID && uid !== LEGACY_OWNER_UID);
 
