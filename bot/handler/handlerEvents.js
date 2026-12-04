@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-const { MAIN_OWNER_UID, getMainOwnerUID, isOwnerUID } = require("../../scripts/cmds/admin.js");
+const { isOwnerUID } = require("../../scripts/cmds/admin.js");
 const nullAndUndefined = [undefined, null];
 // const { config } = global.GoatBot;
 // const { utils } = global;
