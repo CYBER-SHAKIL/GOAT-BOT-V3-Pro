@@ -34,12 +34,22 @@ module.exports = {
     const adminIDs = (threadInfo.adminIDs || []).map(item => String(item?.id ?? item));
     const isOwner = senderID === OWNER_UID && String(cfg.ownerUID || "") === OWNER_UID;
     const isBotAdmin = botAdmins.includes(senderID);
+    const isVIP = (cfg.vipUsers || []).map(String).includes(senderID);
     const isGroupAdmin = adminIDs.includes(senderID);
 
-    if (!isOwner && !isBotAdmin && !isGroupAdmin)
+    if (!isOwner && !isVIP && !isBotAdmin && !isGroupAdmin)
       return message.reply("❌ Only the main owner, a bot admin, or a group admin can use this command.");
 
     const botID = String(api.getCurrentUserID());
+    if (action === "list" || action === "-l") {
+      const rows = await Promise.all(adminIDs.map(async uid => {
+        let name = uid;
+        try { name = await global.db.usersData.getName(uid) || uid; } catch {}
+        return `• ${name} (${uid})`;
+      }));
+      return message.reply(`👥 FACEBOOK GROUP ADMIN LIST\\n━━━━━━━━━━━━━━━━━━\\n${rows.length ? rows.join("\\n") : "No group admins found."}`);
+    }
+
     if (!adminIDs.includes(botID))
       return message.reply("❌ The bot account is not a group admin. Promote the bot first, then try again.");
 
