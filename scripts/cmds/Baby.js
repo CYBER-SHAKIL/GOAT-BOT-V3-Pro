@@ -19,7 +19,7 @@ const askGroq = async (text) => {
     try {
         const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
         const res = await groq.chat.completions.create({
-            model: "llama3-8b-8192",
+            model: "openai/gpt-oss-20b",
             messages: [
                 { role: "system", content: "তুমি SHAKIL এর Baby Bot। তুমি বাংলায় মিষ্টি, ভালোবাসাময় এবং মজাদার উত্তর দাও। সংক্ষিপ্ত থাকো।" },
                 { role: "user", content: text }
