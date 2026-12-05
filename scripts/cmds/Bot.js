@@ -15,6 +15,7 @@ const askGroq = async (text) => {
         });
         return res.choices[0]?.message?.content?.trim() || null;
     } catch(e) {
+        console.error("[bot] Groq request failed:", e?.status, e?.message || e);
         return null;
     }
 };
@@ -59,14 +60,14 @@ module.exports = {
         if (api.getCurrentUserID() == event.senderID) return;
         try {
             const reply = await askGroq(event.body || "hi");
-            if (!reply) return;
-            return api.sendMessage(reply, event.threadID, (err, info) => {
+            return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", event.threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
             }, event.messageID);
         } catch {}
     },
 
-    onChat: async function ({ api, event, usersData, commandName }) {
+    onChat: async function ({ api, event, usersData, commandName, isUserCallCommand }) {
+        if (isUserCallCommand || event.type === "message_reply") return;
         const { body, senderID, threadID, messageID } = event;
         if (!body) return;
 
@@ -97,12 +98,12 @@ module.exports = {
 
             try {
                 const reply = await askGroq(text);
-                if (reply) {
-                    api.sendMessage(reply, threadID, (err, info) => {
+                api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", threadID, (err, info) => {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
                     }, messageID);
-                }
-            } catch {}
+            } catch (error) {
+                console.error("[bot] onChat failed:", error?.message || error);
+            }
         }
     }
 };
