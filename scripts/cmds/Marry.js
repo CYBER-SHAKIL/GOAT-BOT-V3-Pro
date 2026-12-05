@@ -1,6 +1,8 @@
 const fs = require("fs-extra");
 const Canvas = require("canvas");
 const path = require("path");
+const { getTargetUID } = require("../../system/TargetResolver");
+const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 module.exports = {
   config: {
@@ -13,31 +15,26 @@ module.exports = {
     shortDescription: "Propose with custom image",
     longDescription: "Generate a propose image with avatars perfectly placed over characters’ heads (swapped).",
     category: "fun",
-    guide: "{pn} @mention"
+    guide: "{pn} @mention / reply"
   },
 
-  onStart: async function ({ message, event, usersData }) {
-    const mention = Object.keys(event.mentions);
-    if (mention.length === 0)
-      return message.reply(" plz mention someone");
+  onStart: async function ({ message, event, usersData, api }) {
+    const mentionedID = getTargetUID(event, [], { allowSelf: false });
+    if (!mentionedID) return message.reply("কাউকে mention অথবা reply করে ব্যবহার করো।");
 
     const senderID = event.senderID;
-    const mentionedID = mention[0];
 
     try {
       const nameSender = await usersData.getName(senderID);
       const nameMentioned = await usersData.getName(mentionedID);
-      const avatarSender =
-        (await usersData.getAvatarUrl(senderID)) ||
-        `https://graph.facebook.com/${senderID}/picture?width=512&height=512`;
-      const avatarMentioned =
-        (await usersData.getAvatarUrl(mentionedID)) ||
-        `https://graph.facebook.com/${mentionedID}/picture?width=512&height=512`;
-
-      const [avatarImgSender, avatarImgMentioned, bg] = await Promise.all([
-        Canvas.loadImage(avatarSender),
-        Canvas.loadImage(avatarMentioned),
+      const [senderBuffer, mentionedBuffer, bg] = await Promise.all([
+        getAvatarBuffer(api, senderID),
+        getAvatarBuffer(api, mentionedID),
         Canvas.loadImage("https://i.postimg.cc/VvjW9DwJ/images-8.jpg")
+      ]);
+      const [avatarImgSender, avatarImgMentioned] = await Promise.all([
+        Canvas.loadImage(senderBuffer),
+        Canvas.loadImage(mentionedBuffer)
       ]);
 
       const canvasWidth = 1280;
