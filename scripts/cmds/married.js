@@ -63,27 +63,25 @@ module.exports = {
 		},
 
 		onStart: async function({ api, args, message, event, usersData }) {
-			const senderData = await usersData.get(event.senderID);
+			const { threadID, messageID, senderID } = event;
+			const two = getTargetUID(event, args);
+			if (!two) return api.sendMessage("কাউকে mention করুন অথবা তার মেসেজে reply দিন।", threadID, messageID);
+			if (String(two) === String(senderID)) return api.sendMessage("নিজেকে বিয়ে করা যাবে না 😅", threadID, messageID);
 
-if (!senderData || senderData.money < 500) {
-  return api.sendMessage(
-    "Oy Goribs Cmd use er jonno 500tk lagbe 😾",
-    event.threadID,
-    event.messageID
-  );
-}
+			const senderData = await usersData.get(senderID);
+			if (!senderData || senderData.money < 500) {
+				return api.sendMessage("Oy Goribs Cmd use er jonno 500tk lagbe 😾", threadID, messageID);
+			}
 
-// Deduct 500 money
-await usersData.set(event.senderID, {
-  money: senderData.money - 500
-});
-				const fs = require ("fs-extra");
-				const { threadID, messageID, senderID } = event;
-				const mention = Object.keys(event.mentions);
-				if (!mention[0]) return api.sendMessage("Please mention 1 person.", threadID, messageID);
-				else {
-						const one = senderID, two = mention[0];
-						return this.makeImage({ one, two }).then(path => api.sendMessage({ body: "", attachment: fs.createReadStream(path) }, threadID, () => fs.unlinkSync(path), messageID));
-				}
+			const fs = require("fs-extra");
+			try {
+				const imagePath = await this.makeImage({ one: senderID, two });
+				await usersData.set(senderID, { money: senderData.money - 500 });
+				return api.sendMessage({ body: "", attachment: fs.createReadStream(imagePath) }, threadID, () => fs.unlink(imagePath).catch(() => {}), messageID);
+			} catch (error) {
+				console.error("married command:", error);
+				return api.sendMessage("❌ বিয়ের ছবি তৈরি করা যায়নি। টাকা কাটা হয়নি।", threadID, messageID);
+			}
+		}
 		}
 };
