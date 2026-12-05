@@ -1,6 +1,7 @@
 const axios = require("axios");
 const fs = require("fs");
 const path = require("path");
+const { getTargetUID } = require("../../system/TargetResolver");
 
 /**
  * @author MahMUD
@@ -19,20 +20,16 @@ module.exports = {
     guide: "{pn} @mention"
   },
 
-  onStart: async function ({ message, event }) {
+  onStart: async function ({ api, message, event, args }) {
     try {
-      if (module.exports.config.author.trim() !== obfuscatedAuthor) {
-        return message.reply("");
-      }
-
-      const mention = Object.keys(event.mentions);
-      if (mention.length === 0 && event.type !== "message_reply") {
+      const targetID = getTargetUID(event, args);
+      if (!targetID) {
         return message.reply("💋 কাকে kiss করতে চাও? কাউকে mention করো অথবা reply দাও!");
       }
 
-      const targetName = mention.length > 0
-        ? (Object.values(event.mentions)[0] || "Someone")
-        : (event.messageReply?.senderName || "Someone");
+      const targetName = event.messageReply && String(event.messageReply.senderID) === String(targetID)
+        ? (event.messageReply.senderName || "Someone")
+        : (Object.values(event.mentions || {})[0] || "Someone");
 
       const waitMsg = await message.reply("💋 একটু অপেক্ষা করো...");
 
