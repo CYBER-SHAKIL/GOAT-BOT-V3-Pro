@@ -53,7 +53,7 @@ module.exports = {
             }, event.messageID);
         } catch (error) {
             console.error("[bot] onReply failed:", error?.status, error?.message || error);
-            return api.sendMessage("⚠️ রিপ্লাই তৈরি করা যায়নি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", event.threadID, event.messageID);
+            return api.sendMessage("⚠️ রিপ্লাই তৈরি করা যায়নি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", event.threadID, event.messageID);
         }
     },
 
@@ -89,11 +89,12 @@ module.exports = {
 
             try {
                 const reply = await askAI(text);
-                api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", threadID, (err, info) => {
+                api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", threadID, (err, info) => {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
                     }, messageID);
             } catch (error) {
                 console.error("[bot] onChat failed:", error?.message || error);
+                return api.sendMessage("⚠️ AI উত্তর তৈরি করতে পারেনি। OpenRouter/Gemini API key, quota ও model access পরীক্ষা করুন।", threadID, messageID);
             }
         }
     }
