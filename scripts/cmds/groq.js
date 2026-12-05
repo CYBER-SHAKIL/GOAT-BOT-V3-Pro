@@ -28,7 +28,7 @@ module.exports = {
     role: 0,
     category: 'AI',
     shortDescription: { en: 'Ultra-fast AI (Groq — Llama3 70B)' },
-    longDescription: { en: 'Powered by Groq — the fastest AI inference. Uses Llama3 70B. Remembers conversation context per user.' },
+    longDescription: { en: 'Uses OpenRouter first and Google Gemini as fallback. Does not require a Groq key.' },
     guide: {
       en:
         '{pn} <message>  — chat (ultra-fast)\n' +
@@ -46,7 +46,7 @@ module.exports = {
         '1. Go to console.groq.com\n' +
         '2. Click "Create API Key"\n' +
         '3. Add OPENROUTER_API_KEY or GEMINI_API_KEY to your hosting environment\n\n' +
-        '⚡ Groq is FREE and 10x faster than ChatGPT!'
+        '⚡ OpenRouter is tried first; Gemini is the automatic fallback.'
       );
 
     if ((args[0] || '').toLowerCase() === 'clear') {
