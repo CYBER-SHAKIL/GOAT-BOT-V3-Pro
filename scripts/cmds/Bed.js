@@ -1,6 +1,7 @@
 const axios = require("axios");
 const fs = require("fs");
 const path = require("path");
+const { getTargetUID } = require("../../system/TargetResolver");
 
 const baseApiUrl = async () => { throw new Error("❌ Image API সাময়িকভাবে বন্ধ আছে। একটু পরে try করুন।"); };
 module.exports = {
@@ -46,11 +47,9 @@ module.exports = {
                 if (this.config.author.trim() !== authorName) {
                         }
 
-                const mentions = Object.keys(event.mentions);
-                if (mentions.length === 0) return message.reply(getLang("noMention"));
-
                 const senderID = event.senderID;
-                const targetID = mentions[0];
+                const targetID = getTargetUID(event);
+                if (!targetID) return message.reply(getLang("noMention"));
                 const imgPath = path.join(__dirname, "cache", `bed_${senderID}_${targetID}.png`);
                 if (!fs.existsSync(path.dirname(imgPath))) fs.mkdirSync(path.dirname(imgPath), { recursive: true });
 
