@@ -156,7 +156,7 @@ async function installUpdate(message, remoteSHA) {
 
 module.exports = {
   config: {
-    name: "update", aliases: ["upgrade", "botupdate"], version: "4.2", author: "SHAKIL",
+    name: "update", aliases: ["upgrade", "botupdate", "ckk", "checkupdate"], version: "4.3", author: "SHAKIL",
     countDown: 10, role: 0, category: "owner",
     shortDescription: { en: "Check and install latest official upstream updates" },
     guide: { en: "{pn} — check updates; reply 'Update now' to install" }
@@ -168,15 +168,25 @@ module.exports = {
       const remoteSHA = await getRemoteSHA(latest);
       const localSHA = hasGit() ? (() => { try { return git(["rev-parse", "HEAD"]); } catch (_) { return ""; } })() :
         (fs.existsSync(SHA_FILE) ? fs.readFileSync(SHA_FILE, "utf8").trim() : "");
-      if (localSHA && localSHA === remoteSHA)
-        return message.reply("✅ Bot already latest version-এ আছে।\nCommit: " + remoteSHA.slice(0, 12));
+      const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+      const keyManager = require("../../system/APIKeys");
+      const activeAI = ["GEMINI", "OPENROUTER", "OPENAI", "GROQ"].filter(provider => keyManager.hasKey(provider));
+      const runtimeInfo = [
+        "🤖 Bot: GOAT BOT V3 Pro v" + (pkg.version || "unknown"),
+        "🟢 Node.js: " + process.version + " (required " + (pkg.engines?.node || "not specified") + ")",
+        "🧠 AI providers: " + (activeAI.length ? activeAI.join(", ") : "none detected"),
+        "🖥️ Runtime: " + process.platform + " / " + process.arch,
+        "📦 Local commit: " + (localSHA ? localSHA.slice(0, 12) : "not recorded")
+      ].join("\n");
       const sent = await message.reply(
-        "🚀 OFFICIAL UPDATE AVAILABLE\n━━━━━━━━━━━━━━━━━━\n" +
+        "📊 GOAT BOT SYSTEM INFO\n━━━━━━━━━━━━━━━━━━\n" + runtimeInfo +
+        "\n\n🚀 OFFICIAL UPDATE CHECK\n━━━━━━━━━━━━━━━━━━\n" +
         "Latest commit: " + remoteSHA.slice(0, 12) + "\n" +
         "Date: " + new Date(latest.commit.committer.date).toLocaleString() + "\n" +
-        "Changes: " + (latest.commit.message || "Repository update").split("\n")[0] + "\n\n" +
-        "তোমার config.json ও configCommands.json settings অক্ষত থাকবে। Git না থাকলেও GitHub API fallback ব্যবহার হবে।\n\n" +
-        "ইনস্টল করতে এই মেসেজে reply দিয়ে লিখো: Update now"
+        "Latest update: " + (latest.commit.message || "Repository update").split("\n")[0] + "\n" +
+        "Source: github.com/" + REPO + "\n\n" +
+        "তোমার config.json ও configCommands.json settings অক্ষত থাকবে। Git না থাকলে archive fallback ব্যবহার হবে।\n\n" +
+        "Install করতে এই মেসেজে reply দিয়ে লিখো: Update now"
       );
       if (sent?.messageID) global.GoatBot.onReply.set(sent.messageID, {
         name: "update", author: String(event.senderID), threadID: String(event.threadID), latestSHA: remoteSHA
