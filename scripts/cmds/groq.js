@@ -42,8 +42,8 @@ module.exports = {
     if (!process.env.OPENROUTER_API_KEY && !process.env.GEMINI_API_KEY && !process.env.GOOGLE_API_KEY)
       return message.reply(
         '🔑 OPENROUTER_API_KEY or GEMINI_API_KEY not set!\n\n' +
-        '1. Go to console.groq.com\n' +
-        '2. Click "Create API Key"\n' +
+        '1. Add OPENROUTER_API_KEY in your host environment\n' +
+        '2. Or add GEMINI_API_KEY as fallback\n' +
         '3. Add OPENROUTER_API_KEY or GEMINI_API_KEY to your hosting environment\n\n' +
         '⚡ OpenRouter is tried first; Gemini is the automatic fallback.'
       );
