@@ -49,8 +49,3 @@ externalPort = 5000
 localPort = 5000
 externalPort = 5000
 
-[userenv]
-
-[userenv.shared]
-GEMINI_API_KEY = "AQ.Ab8RN6K00KEwYXILfaVe5UPKO7cSYPuFuPYesJ_818XNIGhSeA"
-OPENROUTER_API_KEY = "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"
