@@ -1,23 +1,11 @@
-const { Groq } = require('groq-sdk');
+const { chat: askProvider } = require('../../system/AIProvider');
 
-const askGroq = async (text) => {
-    if (!process.env.GROQ_API_KEY) return null;
-    try {
-        const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-        const res = await groq.chat.completions.create({
-            model: "openai/gpt-oss-20b",
-            messages: [
-                { role: "system", content: "তুমি SHAKIL BOT, MD SHAKIL HOSSEN এর তৈরি একটি মজাদার বাংলা AI বট। সংক্ষিপ্ত, মজাদার এবং বন্ধুসুলভ উত্তর দাও। বাংলায় উত্তর দাও।" },
-                { role: "user", content: text }
-            ],
-            max_tokens: 400,
-            temperature: 0.9
-        });
-        return res.choices[0]?.message?.content?.trim() || null;
-    } catch(e) {
-        console.error("[bot] Groq request failed:", e?.status, e?.message || e);
-        return null;
-    }
+const askAI = async (text) => {
+    const result = await askProvider([
+        { role: "system", content: "তুমি SHAKIL BOT, MD SHAKIL HOSSEN এর তৈরি একটি মজাদার বাংলা AI বট। সংক্ষিপ্ত, মজাদার এবং বন্ধুসুলভ উত্তর দাও। বাংলায় উত্তর দাও।" },
+        { role: "user", content: text }
+    ], { maxTokens: 400, temperature: 0.9 });
+    return result.text;
 };
 
 const triggerWords = ["bot"];
@@ -47,8 +35,8 @@ module.exports = {
                     if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
                 }, messageID);
             }
-            const reply = await askGroq(args.join(" "));
-            return api.sendMessage(reply || "AI এখন একটু busy! পরে try করুন 😅", threadID, (err, info) => {
+            const reply = await askAI(args.join(" "));
+            return api.sendMessage(reply || "AI provider error: OpenRouter/Gemini API key ও quota পরীক্ষা করুন।", threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
             }, messageID);
         } catch (err) {
@@ -59,8 +47,8 @@ module.exports = {
     onReply: async function ({ api, event, commandName }) {
         if (api.getCurrentUserID() == event.senderID) return;
         try {
-            const reply = await askGroq(event.body || "hi");
-            return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", event.threadID, (err, info) => {
+            const reply = await askAI(event.body || "hi");
+            return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", event.threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
             }, event.messageID);
         } catch (error) {
@@ -100,7 +88,7 @@ module.exports = {
             }
 
             try {
-                const reply = await askGroq(text);
+                const reply = await askAI(text);
                 api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", threadID, (err, info) => {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
                     }, messageID);
