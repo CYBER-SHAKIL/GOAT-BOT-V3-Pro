@@ -46,7 +46,7 @@ async function chat(messages, options = {}) {
             'HTTP-Referer': 'https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro',
             'X-Title': 'GOAT BOT V3 PRO'
           },
-          timeout: options.timeout || 45000
+          timeout: options.timeout || 20000
         });
         const text = response.data?.choices?.[0]?.message?.content;
         if (typeof text === 'string' && text.trim()) {
@@ -59,7 +59,7 @@ async function chat(messages, options = {}) {
         errors.push(`OpenRouter ${model}${status ? ` (${status})` : ''}: ${String(detail).slice(0, 180)}`);
         // Authentication failures affect the key/account, not the model.
         // Stop trying other OpenRouter models and continue with Gemini.
-        if (status === 401 || status === 403) break;
+        if ([401, 402, 403].includes(status)) break;
       }
     }
   }
@@ -81,7 +81,7 @@ async function chat(messages, options = {}) {
           },
           {
             headers: { 'Content-Type': 'application/json', 'X-goog-api-key': geminiKey },
-            timeout: options.timeout || 45000
+            timeout: options.timeout || 20000
           }
         );
         const text = response.data?.candidates?.[0]?.content?.parts
