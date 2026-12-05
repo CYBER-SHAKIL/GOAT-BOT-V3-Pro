@@ -4,7 +4,7 @@ const askAI = async (text) => {
     const result = await askProvider([
         { role: "system", content: "তুমি SHAKIL BOT, MD SHAKIL HOSSEN এর তৈরি একটি মজাদার বাংলা AI বট। সংক্ষিপ্ত, মজাদার এবং বন্ধুসুলভ উত্তর দাও। বাংলায় উত্তর দাও।" },
         { role: "user", content: text }
-    ], { maxTokens: 180, timeout: 8000 });
+    ], { maxTokens: 140, timeout: 2000, preferGemini: true, geminiModels: ['gemini-3.5-flash-lite'] });
     return result.text;
 };
 
