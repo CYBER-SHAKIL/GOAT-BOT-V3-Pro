@@ -20,7 +20,7 @@ module.exports = {
     // OWNER INFO
     const authorName = "𓆩𝗦𝗵𝗮𝗸𝗶𝗹𓆪";
     const ownAge = "𝟭𝟴᯽";
-    const messenger = "https://m.me/61590868708526";
+    const messenger = "https://m.me/61595978663077";
     const authorFB = "Šhākīl Bɓz";
     const authorNumber = "+8801602892579";
     const Status = "𝗦𝗶𝗻𝗴𝗹𝗲";
