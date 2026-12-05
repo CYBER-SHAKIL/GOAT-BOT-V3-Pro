@@ -22,8 +22,8 @@ const MODELS = {
     name: 'Gemini (Google)',
     envKey: 'GEMINI_API_KEY',
     errTypes: ['optimization'],
-    endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent',
-    model: 'gemini-pro'
+    endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+    model: 'gemini-2.5-flash'
   },
   DEEPSEEK: {
     name: 'DeepSeek',
@@ -128,10 +128,13 @@ class AIRouter {
   }
 
   async _callGemini(model, prompt) {
-    const res = await axios.post(`${model.endpoint}?key=${process.env[model.envKey]}`, {
+    const res = await axios.post(model.endpoint, {
       contents: [{ parts: [{ text: prompt }] }]
     }, {
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-goog-api-key': process.env[model.envKey]
+      },
       timeout: 30000
     });
     return res.data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
