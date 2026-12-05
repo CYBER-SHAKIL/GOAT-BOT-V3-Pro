@@ -1,7 +1,8 @@
 const axios = require("axios");                                                
 const { createCanvas, loadImage } = require("canvas");                                                
 const fs = require("fs");                                                
-const path = require("path");                                                
+const path = require("path");
+const { getTargetUID } = require("../../system/TargetResolver");                                                
                                                 
 module.exports = {                                                
 config: {                                                
@@ -24,12 +25,10 @@ let senderName = (senderData && senderData.name) ? senderData.name : "MD_SHAKIL"
 const threadData = await api.getThreadInfo(event.threadID);                                                
 const users = threadData.userInfo;                                                
                                                 
-let mentionedIDs = Object.keys(event.mentions);                                                
-if (!mentionedIDs.length) {                                                
-  return api.sendMessage("⚠️ একজনকে mention করুন!", event.threadID, event.messageID);                                                
+const mentionID = getTargetUID(event);
+if (!mentionID) {
+  return api.sendMessage("⚠️ একজনকে mention করুন অথবা কোনো মেসেজে reply দিন!", event.threadID, event.messageID);
 }                                                
-                                                
-const mentionID = mentionedIDs[0];                                                
 const selectedMatch = users.find(u => u.id == mentionID);                                                
                                                 
 if (!selectedMatch) {                                                
