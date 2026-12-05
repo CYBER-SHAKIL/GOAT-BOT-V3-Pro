@@ -11,9 +11,8 @@ module.exports = {
     guide: {
       en:
         "{pn} @mention         — kick mentioned user(s)\n" +
-        "{pn} [UID]            — kick by user ID\n" +
         "{pn} (reply)          — kick replied user\n" +
-        "{pn} all              — kick non-admin members"
+        "{pn} [UID]            — kick by user ID"
     }
   },
 
@@ -39,39 +38,19 @@ module.exports = {
         return message.reply("⚠️ Bot-কে আগে এই group-এর admin করতে হবে।");
       }
 
-      if ((args[0] || "").toLowerCase() === "all") {
-        const targets = [...participantIDs].filter(uid =>
-          uid !== botID && uid !== String(senderID) && !adminIDs.has(uid)
-        );
-        if (!targets.length) return message.reply("ℹ️ Kick করার মতো member পাওয়া যায়নি।");
+      const mentionCandidates = Object.entries(mentions || {}).flatMap(([key, value]) => [
+        key,
+        typeof value === "string" ? value : value?.id || value?.userID || value?.uid
+      ]).filter(Boolean).map(String);
+      const targets = new Set(mentionCandidates.filter(uid => participantIDs.has(uid)));
 
-        const status = await message.reply(`⏳ ${targets.length} জন member remove করা হচ্ছে...`);
-        let kicked = 0;
-        const failed = [];
+      if (targets.size === 0 && messageReply?.senderID)
+        targets.add(String(messageReply.senderID));
 
-        for (const uid of targets) {
-          try {
-            await api.removeUserFromGroup(uid, threadID);
-            kicked++;
-          } catch (error) {
-            failed.push(uid);
-            console.error("[kick] remove failed:", uid, error?.message || error);
-          }
-          await sleep(350);
-        }
-
-        if (status?.messageID) {
-          try { await api.unsendMessage(status.messageID); } catch (_) {}
-        }
-        return message.reply(
-          `✅ Kick complete\n━━━━━━━━━━━━━━\n✅ Removed: ${kicked}\n❌ Failed: ${failed.length}` +
-          (failed.length ? `\nUID: ${failed.slice(0, 10).join(", ")}` : "")
-        );
+      if (targets.size === 0) {
+        const uidMatch = (args.join(" ").match(/\b\d{6,}\b/) || [])[0];
+        if (uidMatch) targets.add(uidMatch);
       }
-
-      const targets = new Set(Object.keys(mentions).map(String));
-      if (targets.size === 0 && messageReply?.senderID) targets.add(String(messageReply.senderID));
-      if (targets.size === 0 && /^\d{6,}$/.test(args[0] || "")) targets.add(String(args[0]));
 
       for (const uid of targets) {
         if (uid === botID) return message.reply("❌ Bot নিজেকে kick করতে পারবে না।");
@@ -84,8 +63,7 @@ module.exports = {
           "কাকে kick করতে হবে?\n" +
           "• Mention: -kick @Name\n" +
           "• Reply: -kick (কাউকে reply করে)\n" +
-          "• UID: -kick 100000000000000\n" +
-          "• Non-admin members: -kick all"
+          "• UID: -kick 100000000000000"
         );
       }
 
