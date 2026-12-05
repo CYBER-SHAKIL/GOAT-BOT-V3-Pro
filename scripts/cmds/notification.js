@@ -33,9 +33,9 @@ module.exports = {
   },
 
   onStart: async function ({ message, api, event, args, commandName, envCommands, threadsData, usersData, getLang }) {
-    const { delayPerGroup } = envCommands[commandName];
+    const delayPerGroup = envCommands?.[commandName]?.delayPerGroup ?? envCommands?.notification?.delayPerGroup ?? 250;
     const repliedMessage = event.messageReply || null;
-    const notificationText = args.length ? args.join(" ") : (repliedMessage?.body || "");
+    const notificationText = String(args.length ? args.join(" ") : (repliedMessage?.body || ""));
     const sourceAttachments = [
       ...(event.attachments || []),
       ...(repliedMessage?.attachments || [])
