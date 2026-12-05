@@ -1,7 +1,7 @@
 'use strict';
 const { chat: askProvider } = require('../../system/AIProvider');
 
-// Groq models — fastest free AI available
+// Compatibility command name; uses shared OpenRouter/Gemini provider
 
 const history = new Map();
 
@@ -27,15 +27,14 @@ module.exports = {
     countDown: 3,
     role: 0,
     category: 'AI',
-    shortDescription: { en: 'Ultra-fast AI (Groq — Llama3 70B)' },
+    shortDescription: { en: 'AI chat via OpenRouter with Gemini fallback' },
     longDescription: { en: 'Uses OpenRouter first and Google Gemini as fallback. Does not require a Groq key.' },
     guide: {
       en:
         '{pn} <message>  — chat (ultra-fast)\n' +
         '{pn} clear      — clear history\n\n' +
         'Example: -groq What is black hole?\n\n' +
-        'Setup: Get free key at console.groq.com\n' +
-        'Add OPENROUTER_API_KEY or GEMINI_API_KEY to your hosting environment'
+        'Set OPENROUTER_API_KEY and/or GEMINI_API_KEY in Render, Replit or Railway'
     }
   },
 
@@ -51,13 +50,13 @@ module.exports = {
 
     if ((args[0] || '').toLowerCase() === 'clear') {
       history.delete(event.senderID);
-      return message.reply('🗑️ Groq conversation cleared!');
+      return message.reply('🗑️ AI conversation cleared!');
     }
 
     const prompt = args.join(' ').trim();
     if (!prompt) return message.reply('⚡ Type a message!\nExample: -groq What is AI?');
 
-    const waiting = await message.reply('⚡ Groq thinking...');
+    const waiting = await message.reply('⚡ AI thinking...');
 
     try {
       const { text, label, provider } = await askAI(event.senderID, prompt);
@@ -75,7 +74,7 @@ module.exports = {
       message.unsend(waiting.messageID).catch(() => {});
       if (e.message === 'NO_KEY')
         return message.reply('❌ OPENROUTER_API_KEY or GEMINI_API_KEY missing! Add it to Replit Secrets.');
-      message.reply(`❌ Groq Error: ${e.message.slice(0, 100)}`);
+      message.reply(`❌ AI Error: ${e.message.slice(0, 100)}`);
     }
   },
 
@@ -86,7 +85,7 @@ module.exports = {
     const prompt = event.body?.trim();
     if (!prompt) return;
 
-    const waiting = await message.reply('⚡ Groq thinking...');
+    const waiting = await message.reply('⚡ AI thinking...');
     try {
       const { text, label, provider } = await askAI(event.senderID, prompt);
       message.unsend(waiting.messageID).catch(() => {});
@@ -101,7 +100,7 @@ module.exports = {
       });
     } catch (e) {
       message.unsend(waiting.messageID).catch(() => {});
-      message.reply(`❌ Groq Error: ${e.message.slice(0, 100)}`);
+      message.reply(`❌ AI Error: ${e.message.slice(0, 100)}`);
     }
   }
 };
