@@ -1,4 +1,4 @@
-const axios = require("axios");
+const { chat: askProvider } = require("../../system/AIProvider");
 const fs = require("fs-extra");
 const path = require("path");
 
@@ -24,27 +24,13 @@ onStart: async function ({ api, event, args, message }) {
 
 		await message.reply("🧠 Generating code... please wait");
 
-		// 👉 AI API (Replace with your API)
-		const response = await axios.post("https://api.groq.com/openai/v1/chat/completions", {
-			model: "llama-3.1-70b-versatile",
-			messages: [
-				{
-					role: "system",
-					content: "You are a professional Node.js chatbot command generator for Goat Bot V2. Return ONLY clean module.exports code without explanation."
-				},
-				{
-					role: "user",
-					content: `Create a Goat Bot V2 command for: ${prompt}`
-				}
-			]
-		}, {
-			headers: {
-				"Authorization": `Bearer ${process.env.GROQ_API_KEY || ""}`,
-				"Content-Type": "application/json"
-			}
-		});
+		const result = await askProvider([
+			{ role: "system", content: "You are a professional Node.js chatbot command generator for Goat Bot V3 Pro. Return ONLY clean module.exports code without explanation." },
+			{ role: "user", content: `Create a Goat Bot V3 Pro command for: ${prompt}` }
+		], { maxTokens: 4000, temperature: 0.2 });
 
-		let code = response.data.choices[0].message.content;
+
+		let code = result.text.replace(/^\\s*\\`\\`\\`(?:javascript|js)?\\s*/i, '').replace(/\\s*\\`\\`\\`\\s*$/i, '');
 
 		const fileName = `aicode_${Date.now()}.js`;
 		const filePath = path.join(__dirname, fileName);
