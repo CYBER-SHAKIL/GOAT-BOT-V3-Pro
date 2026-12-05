@@ -1,3 +1,5 @@
+const { getTargetUID } = require("../../system/TargetResolver");
+
 module.exports = {
 		config: {
 				name: "married",
