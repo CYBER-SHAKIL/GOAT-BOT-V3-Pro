@@ -22,8 +22,8 @@ const MODELS = {
     name: 'Gemini (Google)',
     envKey: 'GEMINI_API_KEY',
     errTypes: ['optimization'],
-    endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-    model: 'gemini-2.5-flash'
+    endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+    model: 'gemini-3.8-flash'
   },
   DEEPSEEK: {
     name: 'DeepSeek',
