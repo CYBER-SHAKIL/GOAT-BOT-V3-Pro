@@ -1,6 +1,7 @@
 const axios = require('axios');
+const { getKey } = require('../../system/APIKeys');
 
-const GEMINI_KEY = () => process.env.GEMINI_API_KEY || '';
+const GEMINI_KEY = () => getKey('GEMINI');
 const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
 
 const history = new Map();
