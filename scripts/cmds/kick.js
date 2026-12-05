@@ -29,7 +29,7 @@ module.exports = {
       }
 
       // FCA builds return adminIDs either as UID strings or { id } objects.
-      const adminIDs = new Set((threadInfo.adminIDs || []).map(item =>
+      const rawAdminIDs = Array.isArray(threadInfo.adminIDs) ? threadInfo.adminIDs : [];\n      const adminIDs = new Set(rawAdminIDs.map(item =>
         String(item && typeof item === "object" ? (item.id ?? item.userID ?? item.uid ?? "") : item)
       ).filter(Boolean));
       const participantIDs = new Set((threadInfo.participantIDs || []).map(String));
