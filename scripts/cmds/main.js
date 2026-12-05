@@ -37,6 +37,10 @@ module.exports = {
                         ["scripts/cmds/Owner2.js", "Owner information command"],
                         ["system/AIProvider.js", "Shared OpenRouter and Gemini AI fallback"],
                         ["scripts/cmds/ai.js", "General AI chat command"],
+                        ["scripts/cmds/sysinfo.js", "System monitor command"],
+                        ["scripts/cmds/up.js", "Uptime dashboard command"],
+                        ["scripts/cmds/up2.js", "Second uptime dashboard"],
+                        ["scripts/cmds/up3.js", "Third uptime dashboard"],
                         ["scripts/cmds/Bot.js", "Bot keyword AI reply"],
                         ["scripts/cmds/Baby.js", "Baby keyword AI reply"],
                         ["scripts/events/autoRelogin.js", "Connection watchdog and owner alerts"]
