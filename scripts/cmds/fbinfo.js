@@ -1,3 +1,5 @@
+const { getTargetUID } = require("../../system/TargetResolver");
+
 module.exports = {
   config: {
     name: "fbinfo",
@@ -8,18 +10,12 @@ module.exports = {
     shortDescription: "Facebook user info",
     longDescription: "Get Facebook user info safely",
     category: "info",
-    guide: "{p}fbinfo @mention | uid"
+    guide: "{p}fbinfo @mention / reply / uid"
   },
 
   onStart: async function ({ api, event, args, message }) {
     try {
-      let uid = event.senderID;
-
-      if (Object.keys(event.mentions || {}).length > 0) {
-        uid = Object.keys(event.mentions)[0];
-      } else if (args[0] && !isNaN(args[0])) {
-        uid = args[0];
-      }
+      const uid = getTargetUID(event, args, { allowSelf: true });
 
       const data = await api.getUserInfo(uid);
       const user = data[uid];
