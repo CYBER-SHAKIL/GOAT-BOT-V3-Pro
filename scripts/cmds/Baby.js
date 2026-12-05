@@ -31,7 +31,7 @@ const findTeachMatch = (text) => {
     return null;
 };
 
-const triggerWords = ["বট", "bot", "baby", "shakil", "bby", "শাকিল", "bbu", "jan", "sona", "জান", "জানু", "বেবি", "janu", "bbz"];
+const triggerWords = ["baby", "shakil", "bby", "শাকিল", "bbu", "jan", "sona", "জান", "জানু", "বেবি", "janu", "bbz"];
 
 const randomReplies = [
     "কি খবর জান 😼", "বার বার ডাকিস কেন 😒", "বল কি লাগবে 🐸",
@@ -178,7 +178,7 @@ module.exports = {
 
             api.setMessageReaction("🪽", event.messageID, () => {}, true);
 
-            const text = event.body.replace(/^(বট|bot|shakil|baby|bby|শাকিল|bbu|jan|sona|জান|জানু|বেবি|janu|bbz)\s*/i, "").trim();
+            const text = event.body.replace(/^(shakil|baby|bby|শাকিল|bbu|jan|sona|জান|জানু|বেবি|janu|bbz)\s*/i, "").trim();
 
             if (text) {
                 const taught = findTeachMatch(text);
