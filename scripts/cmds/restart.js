@@ -6,7 +6,7 @@ module.exports = {
 		version: "1.1",
 		author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
 		countDown: 5,
-		role: 2,
+		role: 3,
 		description: {
 			vi: "Khởi động lại bot",
 			en: "Restart bot"
