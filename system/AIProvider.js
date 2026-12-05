@@ -3,7 +3,8 @@
 const axios = require('axios');
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+// Fast, low-latency models first; the second model is a fallback.
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 const OPENROUTER_MODELS = ['openai/gpt-4o-mini'];
 
 const getOpenRouterKey = () => (process.env.OPENROUTER_API_KEY || '').trim();
@@ -20,20 +21,25 @@ function toGeminiContents(messages) {
   return { system, contents };
 }
 
+function errorDetail(error) {
+  const status = error.response?.status;
+  const detail = error.response?.data?.error?.message || error.message || 'Unknown provider error';
+  return { status, detail: String(detail).replace(/\s+/g, ' ').slice(0, 220) };
+}
+
 async function chat(messages, options = {}) {
-  if (!Array.isArray(messages) || !messages.length) {
-    throw new Error('AI messages are required.');
-  }
+  if (!Array.isArray(messages) || !messages.length) throw new Error('AI messages are required.');
 
   const errors = [];
+  const timeout = options.timeout || 9000;
   const orKey = getOpenRouterKey();
+
   if (orKey) {
     for (const model of (options.openRouterModels || OPENROUTER_MODELS)) {
       try {
         const response = await axios.post(OPENROUTER_URL, {
-          model,
-          messages,
-          max_tokens: options.maxTokens || 1000,
+          model, messages,
+          max_tokens: options.maxTokens || 220,
           temperature: options.temperature ?? 0.7
         }, {
           headers: {
@@ -42,20 +48,16 @@ async function chat(messages, options = {}) {
             'HTTP-Referer': 'https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro',
             'X-Title': 'GOAT BOT V3 PRO'
           },
-          timeout: options.timeout || 15000
+          timeout
         });
         const text = response.data?.choices?.[0]?.message?.content;
-        if (typeof text === 'string' && text.trim()) {
-          return { text: text.trim(), provider: 'OpenRouter', model };
-        }
+        if (typeof text === 'string' && text.trim()) return { text: text.trim(), provider: 'OpenRouter', model };
         errors.push(`OpenRouter ${model}: empty response`);
       } catch (error) {
-        const status = error.response?.status;
-        const detail = error.response?.data?.error?.message || error.message;
-        errors.push(`OpenRouter ${model}${status ? ` (${status})` : ''}: ${String(detail).slice(0, 180)}`);
-        // Authentication failures affect the key/account, not the model.
-        // Stop trying other OpenRouter models and continue with Gemini.
-        if ([401, 402, 403].includes(status)) break;
+        const { status, detail } = errorDetail(error);
+        errors.push(`OpenRouter ${model}${status ? ` (${status})` : ''}: ${detail}`);
+        // Do not stop here: a valid Gemini key can still answer if OpenRouter is
+        // out of credit, rate-limited, or the selected model is unavailable.
       }
     }
   }
@@ -65,19 +67,19 @@ async function chat(messages, options = {}) {
     const { system, contents } = toGeminiContents(messages);
     for (const model of (options.geminiModels || GEMINI_MODELS)) {
       try {
+        const generationConfig = { maxOutputTokens: options.maxTokens || 220 };
+        // Gemini 3.x Flash models use their default sampling settings.
+        if (!model.startsWith('gemini-3.')) generationConfig.temperature = options.temperature ?? 0.7;
         const response = await axios.post(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
             contents,
-            generationConfig: {
-              maxOutputTokens: options.maxTokens || 1000,
-              temperature: options.temperature ?? 0.7
-            }
+            generationConfig
           },
           {
             headers: { 'Content-Type': 'application/json', 'X-goog-api-key': geminiKey },
-            timeout: options.timeout || 15000
+            timeout
           }
         );
         const text = response.data?.candidates?.[0]?.content?.parts
@@ -85,22 +87,18 @@ async function chat(messages, options = {}) {
         if (text) return { text, provider: 'Gemini', model };
         errors.push(`Gemini ${model}: empty response`);
       } catch (error) {
-        const status = error.response?.status;
-        const detail = error.response?.data?.error?.message || error.message;
-        errors.push(`Gemini ${model}${status ? ` (${status})` : ''}: ${String(detail).slice(0, 180)}`);
-        // Only try the secondary Gemini model when the primary model ID is unavailable.
-        if (status !== 404) break;
+        const { status, detail } = errorDetail(error);
+        errors.push(`Gemini ${model}${status ? ` (${status})` : ''}: ${detail}`);
+        // Try the backup model for model-specific, quota, or transient failures.
+        if ([401, 403].includes(status)) break;
       }
     }
   }
 
   if (!orKey && !geminiKey) {
-    throw new Error('AI_API_KEYS_MISSING: Set OPENROUTER_API_KEY or GEMINI_API_KEY in the hosting environment.');
+    throw new Error('AI_API_KEYS_MISSING: Runtime-এ OPENROUTER_API_KEY বা GEMINI_API_KEY পাওয়া যায়নি। Render-এর Environment Variables save করে service redeploy করো।');
   }
-  const authHint = errors.some(e => /OpenRouter .*\(401\)|OpenRouter .*\(403\)/.test(e))
-    ? ' OpenRouter key/account authentication failed; create or replace OPENROUTER_API_KEY in the host environment.'
-    : '';
-  throw new Error(errors.slice(-4).join(' | ') + authHint || 'All configured AI providers failed.');
+  throw new Error(errors.slice(-4).join(' | ') || 'Configured AI providers did not return a response.');
 }
 
 module.exports = { chat, getOpenRouterKey, getGeminiKey };
