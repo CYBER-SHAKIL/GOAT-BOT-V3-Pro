@@ -2,6 +2,8 @@ const axios = require('axios');
 const { createCanvas, loadImage } = require('canvas');
 const fs = require('fs-extra');
 const path = require('path');
+const { getTargetUID } = require('../../system/TargetResolver');
+const { getAvatarBuffer } = require('../../system/FacebookMedia');
 
 module.exports = {
     config: {
@@ -18,21 +20,8 @@ module.exports = {
     },
 
     onStart: async function ({ api, event, args }) {
-        const { threadID, messageID, mentions, type, messageReply, senderID } = event;
-
-        let targetID;
-        if (type === "message_reply") {
-            targetID = messageReply.senderID;
-        } 
-        else if (Object.keys(mentions).length > 0) {
-            targetID = Object.keys(mentions)[0];
-        } 
-        else if (args.length > 0 && !isNaN(args[0])) {
-            targetID = args[0];
-        } 
-        else {
-            targetID = senderID;
-        }
+        const { threadID, messageID } = event;
+        const targetID = getTargetUID(event, args, { allowSelf: true });
 
         const cacheDir = path.join(__dirname, 'cache');
         if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir);
@@ -43,12 +32,11 @@ module.exports = {
             const name = userInfo[targetID].name;
 
             const dogImgUrl = "https://i.ibb.co/DDMySDsS/a5f597724c71.jpg"; 
-            const avatarUrl = `https://graph.facebook.com/${targetID}/picture?width=512&height=512&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
-
-            const [dogImg, avatarImg] = await Promise.all([
+            const [dogImg, avatarBuffer] = await Promise.all([
                 loadImage(dogImgUrl),
-                loadImage(avatarUrl)
+                getAvatarBuffer(api, targetID)
             ]);
+            const avatarImg = await loadImage(avatarBuffer);
 
             const canvasObj = createCanvas(dogImg.width, dogImg.height);
             const ctx = canvasObj.getContext('2d');
