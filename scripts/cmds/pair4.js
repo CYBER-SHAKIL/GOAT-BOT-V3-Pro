@@ -21,6 +21,8 @@ module.exports = {
         onStart: async function ({ api, event, message }) {
 
                 const mentions = Object.keys(event.mentions || {});
+                if (!mentions.length && event.messageReply?.senderID)
+                        mentions.push(String(event.messageReply.senderID));
 
                 if (!mentions.length)
                         return message.reply(
