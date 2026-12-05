@@ -150,7 +150,7 @@ else {
         subTitleArray.push(subTitle);
 }
 const author = ("Customized by 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 ♡ | Base: GoatBot V2 by NTKhang");
-const srcUrl = ("FB: https://www.facebook.com/61588178231072");
+const srcUrl = ("FB: https://www.facebook.com/61595978663077");
 const fakeRelease = ("ALL VERSIONS NOT RELEASED FROM THIS REPO ARE FAKE");
 for (const t of subTitleArray) {
         const textColor2 = gradient("#9F98E8", "#AFF6CF")(t);
@@ -955,7 +955,7 @@ async function startBot(loginWithEmail) {
                         log.info("COMMANDS", `${global.GoatBot.commands.size} loaded`);
                         log.info("EVENTS", `${global.GoatBot.eventCommands.size} loaded`);
                         log.info("UPTIME", `${convertTime(Date.now() - global.GoatBot.startTime)}`);
-                        log.info("FB PAGE", `https://www.facebook.com/61588178231072`);
+                        log.info("FB PAGE", `https://www.facebook.com/61595978663077`);
                         logColor("#f5ab00", character);
                         // ——————————— SHAKIL SIGNATURE ——————————— //
                         const shakilArt = [
