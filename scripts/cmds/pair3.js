@@ -55,24 +55,19 @@ module.exports = {
                         const threadData = await threadsData.get(event.threadID);
                         const senderInfo = threadData.members.find(mem => mem.userID == uidI);
                         const gender1 = senderInfo?.gender;
-
-                        if (!gender1 || (gender1 !== "MALE" && gender1 !== "FEMALE")) {
-                                return message.reply(getLang("noGender"));
-                        }
-
+                        const requestedTargetID = Object.keys(event.mentions || {})[0] || event.messageReply?.senderID;
+                        if (!requestedTargetID && (!gender1 || (gender1 !== "MALE" && gender1 !== "FEMALE"))) return message.reply(getLang("noGender"));
+                        const requestedTarget = requestedTargetID ? threadData.members.find(member => String(member.userID) === String(requestedTargetID) && member.inGroup) : null;
+                        if (requestedTargetID && !requestedTarget) return message.reply("❌ Mention/reply করা user-কে এই group-এ পাওয়া যায়নি।");
                         const oppositeGender = gender1 === "MALE" ? "FEMALE" : "MALE";
-                        const candidates = threadData.members.filter(
-                                member => member.gender === oppositeGender && member.inGroup && member.userID !== uidI
-                        );
-
-                        if (candidates.length === 0) {
+                        const candidates = requestedTarget ? [requestedTarget] : threadData.members.filter(member => member.gender === oppositeGender && member.inGroup && String(member.userID) !== String(uidI));
+                        if (!candidates.length) {
                                 api.setMessageReaction("🥺", event.messageID, () => {}, true);
                                 return message.reply(getLang("noMatch", oppositeGender.toLowerCase()));
                         }
-
+                        if (String(candidates[0].userID) === String(uidI)) return message.reply("❌ নিজের সাথে pair করা যাবে না। অন্য কাউকে mention/reply করুন।");
                         api.setMessageReaction("⏳", event.messageID, () => {}, true);
-
-                        const matched = candidates[Math.floor(Math.random() * candidates.length)];
+                        const matched = requestedTarget || candidates[Math.floor(Math.random() * candidates.length)];
                         const uid2 = matched.userID;
                         const name1 = await usersData.getName(uidI);
                         const name2 = await usersData.getName(uid2);
