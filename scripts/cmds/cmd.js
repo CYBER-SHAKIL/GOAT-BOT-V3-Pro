@@ -130,24 +130,31 @@ module.exports = {
 				args.slice(1);
 			const arraySucces = [];
 			const arrayFail = [];
-
-			for (const fileName of fileNeedToLoad) {
-				const infoLoad = loadScripts("cmds", fileName, log, configCommands, api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData, getLang);
-				if (infoLoad.status == "success")
-					arraySucces.push(fileName);
-				else
-					arrayFail.push(` ❗ ${fileName} => ${infoLoad.error.name}: ${infoLoad.error.message}`);
+			const uniqueFiles = [...new Set(fileNeedToLoad.map(name => String(name).replace(/\\.js$/i, "")))];
+			const total = uniqueFiles.length;
+			// Yield to the event loop between files so a large loadAll does not
+			// monopolize the process for the entire command batch.
+			for (let index = 0; index < total; index++) {
+				const fileName = uniqueFiles[index];
+				try {
+					const infoLoad = loadScripts("cmds", fileName, log, configCommands, api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData, getLang);
+					if (infoLoad.status === "success")
+						arraySucces.push(fileName);
+					else
+						arrayFail.push(` ❗ ${fileName} => ${infoLoad.error?.name || "Error"}: ${infoLoad.error?.message || "Unknown load error"}`);
+				}
+				catch (error) {
+					arrayFail.push(` ❗ ${fileName} => ${error?.name || "Error"}: ${error?.message || "Unknown load error"}`);
+					log.error("LOAD COMMAND", `${fileName}: ${error?.stack || error}`);
+				}
+				if ((index + 1) % 5 === 0 && index + 1 < total)
+					await new Promise(resolve => setImmediate(resolve));
 			}
 
-			let msg = "";
-			if (arraySucces.length > 0)
-				msg += getLang("loadedSuccess", arraySucces.length);
-			if (arrayFail.length > 0) {
-				msg += (msg ? "\n" : "") + getLang("loadedFail", arrayFail.length, arrayFail.join("\n"));
-				msg += "\n" + getLang("openConsoleToSeeError");
-			}
-
-			message.reply(msg);
+			let msg = `📦 Load result: ${total} files checked\\n✅ Success: ${arraySucces.length}\\n❌ Failed: ${arrayFail.length}`;
+			if (arrayFail.length > 0)
+				msg += "\\n\\n" + arrayFail.slice(0, 25).join("\\n") + (arrayFail.length > 25 ? `\\n...and ${arrayFail.length - 25} more. Check Render logs.` : "");
+			return message.reply(msg);
 		}
 		else if (args[0] == "unload") {
 			if (!args[1])
