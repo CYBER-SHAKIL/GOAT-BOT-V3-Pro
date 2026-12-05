@@ -84,7 +84,10 @@ module.exports = {
                 return api.sendMessage({
                     body: `𓆩» ${name} «𓆪\n\n${rand}`,
                     mentions: [{ tag: name, id: senderID }]
-                }, threadID, messageID);
+                }, threadID, (err, info) => {
+                    if (!err && info?.messageID)
+                        global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
+                }, messageID);
             }
 
             try {
