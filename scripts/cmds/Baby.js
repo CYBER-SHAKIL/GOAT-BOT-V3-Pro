@@ -18,7 +18,7 @@ const askAI = async (text) => {
     const result = await askProvider([
         { role: "system", content: "তুমি SHAKIL এর Baby Bot। বাংলায় মজার, বন্ধুসুলভ ও সংক্ষিপ্ত উত্তর দাও।" },
         { role: "user", content: text }
-    ], { maxTokens: 300, temperature: 0.9 });
+    ], { maxTokens: 180, timeout: 8000 });
     return result.text;
 };
 
@@ -159,12 +159,12 @@ module.exports = {
                 }, event.messageID);
             }
             const reply = await askAI(text);
-            return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", event.threadID, (err, info) => {
+            return api.sendMessage(reply || "⚠️ AI service busy/error. Render Logs দেখুন।", event.threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
             }, event.messageID);
         } catch (error) {
             console.error("[baby] onReply failed:", error?.status, error?.message || error);
-            return api.sendMessage("⚠️ রিপ্লাই তৈরি করা যায়নি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", event.threadID, event.messageID);
+            return api.sendMessage("⚠️ AI service থেকে উত্তর আসেনি। Render Logs-এ [baby] onReply failed error দেখুন।", event.threadID, event.messageID);
         }
     },
 
