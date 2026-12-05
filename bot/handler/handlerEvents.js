@@ -8,6 +8,19 @@ function getType(obj) {
         return Object.prototype.toString.call(obj).slice(8, -1);
 }
 
+function getErrorDetails(err) {
+        if (err == null) return "Unknown error (no error details supplied)";
+        if (typeof err === "string") return err;
+        const detail = err.message || err.stack || err.error || err.description;
+        if (detail) return String(detail);
+        try {
+                const serialized = JSON.stringify(err);
+                return serialized && serialized !== "{}" ? serialized : String(err);
+        } catch (_) {
+                return String(err);
+        }
+}
+
 function getRole(threadData, senderID) {
         const config = global.GoatBot.config || {};
         const uid = String(senderID || "");
@@ -161,6 +174,15 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                         return;
 
                 const senderID = event.userID || event.senderID || event.author;
+
+                // Make replying to a user work for every command that already reads event.mentions.
+                if (event.messageReply?.senderID) {
+                        const replyUID = String(event.messageReply.senderID);
+                        if (!event.mentions || typeof event.mentions !== "object")
+                                event.mentions = {};
+                        if (!Object.prototype.hasOwnProperty.call(event.mentions, replyUID))
+                                event.mentions[replyUID] = event.messageReply.senderName || "@reply";
+                }
 
                 let threadData = global.db.allThreadData.find(t => t.threadID == threadID);
                 let userData = global.db.allUserData.find(u => u.userID == senderID);
@@ -324,7 +346,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                         }
                         catch (err) {
                                 log.err("CALL COMMAND", `An error occurred when calling the command ${commandName}`, err);
-                                return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred", time, commandName, removeHomeDir(err.stack ? err.stack.split("\n").slice(0, 5).join("\n") : JSON.stringify(err, null, 2))));
+                                return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred", time, commandName, removeHomeDir(getErrorDetails(err))));
                         }
                 }
 
@@ -379,7 +401,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                                                                 log.info("onChat", `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${args.join(" ")}`);
                                                         }
                                                         catch (err) {
-                                                                await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred2", time, commandName, removeHomeDir(err.stack ? err.stack.split("\n").slice(0, 5).join("\n") : JSON.stringify(err, null, 2))));
+                                                                await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred2", time, commandName, removeHomeDir(getErrorDetails(err))));
                                                         }
                                                 }
                                         })
@@ -434,7 +456,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                                                                 log.info("onAnyEvent", `${commandName} | ${senderID} | ${userData.name} | ${threadID}`);
                                                         }
                                                         catch (err) {
-                                                                message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred7", time, commandName, removeHomeDir(err.stack ? err.stack.split("\n").slice(0, 5).join("\n") : JSON.stringify(err, null, 2))));
+                                                                message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred7", time, commandName, removeHomeDir(getErrorDetails(err))));
                                                                 log.err("onAnyEvent", `An error occurred when calling the command onAnyEvent ${commandName}`, err);
                                                         }
                                                 }
@@ -491,7 +513,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                                                                 log.info("onFirstChat", `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${args.join(" ")}`);
                                                         }
                                                         catch (err) {
-                                                                await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred2", time, commandName, removeHomeDir(err.stack ? err.stack.split("\n").slice(0, 5).join("\n") : JSON.stringify(err, null, 2))));
+                                                                await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred2", time, commandName, removeHomeDir(getErrorDetails(err))));
                                                         }
                                                 }
                                         })
@@ -563,7 +585,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                         }
                         catch (err) {
                                 log.err("onReply", `An error occurred when calling the command onReply ${commandName}`, err);
-                                await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred3", time, commandName, removeHomeDir(err.stack ? err.stack.split("\n").slice(0, 5).join("\n") : JSON.stringify(err, null, 2))));
+                                await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred3", time, commandName, removeHomeDir(getErrorDetails(err))));
                         }
                 }
 
@@ -640,7 +662,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                         }
                         catch (err) {
                                 log.err("onReaction", `An error occurred when calling the command onReaction ${commandName}`, err);
-                                await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred4", time, commandName, removeHomeDir(err.stack ? err.stack.split("\n").slice(0, 5).join("\n") : JSON.stringify(err, null, 2))));
+                                await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred4", time, commandName, removeHomeDir(getErrorDetails(err))));
                         }
                 }
 
@@ -673,7 +695,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                                 }
                                 catch (err) {
                                         log.err("EVENT COMMAND", `An error occurred when calling the command event ${commandName}`, err);
-                                        await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred5", time, commandName, removeHomeDir(err.stack ? err.stack.split("\n").slice(0, 5).join("\n") : JSON.stringify(err, null, 2))));
+                                        await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred5", time, commandName, removeHomeDir(getErrorDetails(err))));
                                 }
                         }
                 }
@@ -721,7 +743,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                                                                 log.info("onEvent", `${commandName} | ${author} | ${userData.name} | ${threadID}`);
                                                         }
                                                         catch (err) {
-                                                                message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred6", time, commandName, removeHomeDir(err.stack ? err.stack.split("\n").slice(0, 5).join("\n") : JSON.stringify(err, null, 2))));
+                                                                message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred6", time, commandName, removeHomeDir(getErrorDetails(err))));
                                                                 log.err("onEvent", `An error occurred when calling the command onEvent ${commandName}`, err);
                                                         }
                                                 }
