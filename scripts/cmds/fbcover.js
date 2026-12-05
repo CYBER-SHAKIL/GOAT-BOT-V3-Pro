@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { getTargetUID } = require("../../system/TargetResolver");
 
 module.exports = {
   config: {
@@ -25,13 +26,7 @@ module.exports = {
     };
 
     const input = args.join(" ");
-    let uid;
-
-    if (event.type === "message_reply") {
-      uid = event.messageReply.senderID;
-    } else {
-      uid = Object.keys(event.mentions)[0] || event.senderID;
-    }
+    const uid = getTargetUID(event, [], { allowSelf: true });
 
     const userName = await usersData.getName(uid);
 
