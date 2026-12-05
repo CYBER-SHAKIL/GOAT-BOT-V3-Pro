@@ -26,10 +26,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # ── Install dependencies (layer-cached separately from source code) ───────────
-COPY package.json ./
+COPY package.json package-lock.json ./
 COPY scripts/patch-fca.js scripts/patch-fca.js
-RUN npm install --legacy-peer-deps
-COPY . .
+RUN npm ci --legacy-peer-deps
 # ── Copy source code ──────────────────────────────────────────────────────────
 COPY . .
 
