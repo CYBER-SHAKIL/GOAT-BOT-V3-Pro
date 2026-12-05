@@ -2,116 +2,111 @@ module.exports = {
   config: {
     name: "kick",
     aliases: ["remove"],
-    version: "3.0",
+    version: "3.1",
     author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
     role: 1,
     description: { en: "Kick member(s) from group" },
-    category: "owner",
+    category: "box chat",
     guide: {
       en:
         "{pn} @mention         — kick mentioned user(s)\n" +
         "{pn} [UID]            — kick by user ID\n" +
         "{pn} (reply)          — kick replied user\n" +
-        "{pn} all              — kick ALL non-admin members\n\n" +
-        "Example: -kick all"
+        "{pn} all              — kick non-admin members"
     }
   },
 
   onStart: async function ({ message, event, args, api }) {
-    const { threadID, senderID, mentions, messageReply } = event;
+    const { threadID, senderID, mentions = {}, messageReply } = event;
+    const botID = String(api.getCurrentUserID());
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
     try {
       const threadInfo = await api.getThreadInfo(threadID);
-      const botID = String(api.getCurrentUserID());
+      if (!threadInfo || !threadInfo.isGroup) {
+        return message.reply("❌ এই command শুধু group-এ ব্যবহার করা যাবে।");
+      }
 
-      if (!threadInfo.adminIDs.some(a => String(a.id) === botID))
-        return message.reply("⚠️ Bot must be a group admin to kick!");
+      // FCA builds return adminIDs either as UID strings or { id } objects.
+      const adminIDs = new Set((threadInfo.adminIDs || []).map(item =>
+        String(item && typeof item === "object" ? (item.id ?? item.userID ?? item.uid ?? "") : item)
+      ).filter(Boolean));
+      const participantIDs = new Set((threadInfo.participantIDs || []).map(String));
 
-      // ─── KICK ALL ──────────────────────────────────────────────
+      if (!adminIDs.has(botID)) {
+        return message.reply("⚠️ Bot-কে আগে এই group-এর admin করতে হবে।");
+      }
+
       if ((args[0] || "").toLowerCase() === "all") {
-        const adminIDs = new Set(threadInfo.adminIDs.map(a => String(a.id)));
-        const toKick = threadInfo.participantIDs.filter(
-          id => String(id) !== botID &&
-                String(id) !== String(senderID) &&
-                !adminIDs.has(String(id))
+        const targets = [...participantIDs].filter(uid =>
+          uid !== botID && uid !== String(senderID) && !adminIDs.has(uid)
         );
+        if (!targets.length) return message.reply("ℹ️ Kick করার মতো member পাওয়া যায়নি।");
 
-        if (toKick.length === 0)
-          return message.reply("❌ No kickable members found.\n🛡️ Admins and you are protected.");
+        const status = await message.reply(`⏳ ${targets.length} জন member remove করা হচ্ছে...`);
+        let kicked = 0;
+        const failed = [];
 
-        const progMsg = await message.reply(
-          `⏳ Kicking ${toKick.length} member(s)...\n🛡️ Admins are protected.`
-        );
-
-        let kicked = 0, failed = 0;
-        for (const uid of toKick) {
+        for (const uid of targets) {
           try {
             await api.removeUserFromGroup(uid, threadID);
             kicked++;
-          } catch (_) { failed++; }
-          await new Promise(r => setTimeout(r, 500));
+          } catch (error) {
+            failed.push(uid);
+            console.error("[kick] remove failed:", uid, error?.message || error);
+          }
+          await sleep(350);
         }
 
-        try { await api.unsendMessage(progMsg.messageID); } catch (_) {}
+        if (status?.messageID) {
+          try { await api.unsendMessage(status.messageID); } catch (_) {}
+        }
         return message.reply(
-          `✅ Kick All Complete!\n` +
-          `━━━━━━━━━━━━━━━\n` +
-          `✅ Kicked : ${kicked}\n` +
-          `❌ Failed : ${failed}\n` +
-          `🛡️ Protected: Admins`
+          `✅ Kick complete\n━━━━━━━━━━━━━━\n✅ Removed: ${kicked}\n❌ Failed: ${failed.length}` +
+          (failed.length ? `\nUID: ${failed.slice(0, 10).join(", ")}` : "")
         );
       }
 
-      // ─── KICK SPECIFIC USER(S) ─────────────────────────────────
-      const targets = [];
-      const mentionUIDs = Object.keys(mentions || {});
+      const targets = new Set(Object.keys(mentions).map(String));
+      if (targets.size === 0 && messageReply?.senderID) targets.add(String(messageReply.senderID));
+      if (targets.size === 0 && /^\d{6,}$/.test(args[0] || "")) targets.add(String(args[0]));
 
-      if (mentionUIDs.length > 0) {
-        for (const uid of mentionUIDs) {
-          if (String(uid) !== botID && String(uid) !== String(senderID))
-            targets.push(String(uid));
-        }
-      }
-      if (targets.length === 0 && messageReply) {
-        const rid = String(messageReply.senderID);
-        if (rid !== botID && rid !== String(senderID)) targets.push(rid);
-      }
-      if (targets.length === 0 && args[0] && /^\d{10,}$/.test(args[0])) {
-        const uid = args[0];
-        if (uid !== botID && uid !== String(senderID)) targets.push(uid);
+      for (const uid of targets) {
+        if (uid === botID) return message.reply("❌ Bot নিজেকে kick করতে পারবে না।");
+        if (uid === String(senderID)) return message.reply("❌ নিজেকে kick করা যাবে না।");
+        if (!participantIDs.has(uid)) return message.reply(`⚠️ UID ${uid} এই group-এর member নয়।`);
       }
 
-      if (targets.length === 0)
+      if (!targets.size) {
         return message.reply(
-          "⚠️ Who to kick?\n\n" +
-          "• Mention  : -kick @Name\n" +
-          "• Reply    : -kick (reply to msg)\n" +
-          "• By UID   : -kick 123456789\n" +
-          "• Everyone : -kick all"
+          "কাকে kick করতে হবে?\n" +
+          "• Mention: -kick @Name\n" +
+          "• Reply: -kick (কাউকে reply করে)\n" +
+          "• UID: -kick 100000000000000\n" +
+          "• Non-admin members: -kick all"
         );
+      }
 
-      let kicked = 0, failed = 0, failNames = [];
+      let kicked = 0;
+      const failed = [];
       for (const uid of targets) {
         try {
           await api.removeUserFromGroup(uid, threadID);
           kicked++;
-          await new Promise(r => setTimeout(r, 400));
-        } catch (_) {
-          failed++;
-          const info = threadInfo.userInfo?.find(u => String(u.id) === String(uid));
-          failNames.push(info?.name || uid);
+        } catch (error) {
+          failed.push({ uid, reason: error?.message || String(error) });
+          console.error("[kick] remove failed:", uid, error?.message || error);
         }
+        await sleep(350);
       }
 
-      let msg = "";
-      if (kicked > 0) msg += `✅ Kicked ${kicked} member(s)!`;
-      if (failed > 0) msg += `\n❌ Failed: ${failNames.join(", ")}\n(May be admin or not in group)`;
-      return message.reply(msg.trim());
-
-    } catch (e) {
-      console.error("[kick.js]", e.message);
-      return message.reply("❌ Error: " + e.message);
+      const lines = [`✅ Removed: ${kicked}`, `❌ Failed: ${failed.length}`];
+      for (const item of failed.slice(0, 5)) lines.push(`• ${item.uid}: ${item.reason}`);
+      return message.reply(lines.join("\n"));
+    } catch (error) {
+      console.error("[kick.js]", error?.stack || error);
+      return message.reply("❌ Kick failed: " + (error?.message || "Unknown error"));
     }
   }
 };
