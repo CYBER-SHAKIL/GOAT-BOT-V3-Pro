@@ -10,6 +10,16 @@ const BRANCH = "main";
 const API = "https://api.github.com/repos/" + REPO;
 const ROOT = path.resolve(__dirname, "../..");
 const SHA_FILE = path.join(ROOT, ".goat-upstream-sha");
+const LAST_UPDATE_FILE = path.join(ROOT, ".goat-last-update.json");
+function formatBD(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "সময় পাওয়া যায়নি";
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true }).format(date) + " (Bangladesh Time)";
+}
+function readLastUpdate() {
+  try { const saved = JSON.parse(fs.readFileSync(LAST_UPDATE_FILE, "utf8")); return saved && saved.at ? saved.at : null; }
+  catch (_) { return null; }
+}
 const KEEP_LOCAL = new Set(["config.json", "configCommands.json"]);
 
 function git(args, options = {}) {
@@ -145,7 +155,8 @@ async function installUpdate(message, remoteSHA) {
         await message.reply("⚠️ Source files update হয়েছে, কিন্তু hosting-এ npm executable পাওয়া যায়নি। Hosting dashboard থেকে redeploy/rebuild করো।");
       } else throw error;
     }
-    await message.reply("✅ Update source sync সফল! Bot restart হচ্ছে...");
+    await fs.writeJson(LAST_UPDATE_FILE, { at: new Date().toISOString(), commit: remoteSHA }, { spaces: 2 });
+    await message.reply("✅ Update complete!\n🕒 Last update: " + formatBD(readLastUpdate()) + "\n🔄 Bot এখন automatically restart নিচ্ছে...");
     setTimeout(() => process.exit(2), 1800);
   } catch (error) {
     if (configBackup) fs.writeFileSync(configPath, configBackup);
@@ -156,7 +167,7 @@ async function installUpdate(message, remoteSHA) {
 
 module.exports = {
   config: {
-    name: "update", aliases: ["upgrade", "botupdate", "ckk", "checkupdate"], version: "4.3", author: "SHAKIL",
+    name: "update", aliases: ["upgrade", "botupdate", "ckk", "checkupdate", "ckkupdate"], version: "4.3", author: "SHAKIL",
     countDown: 10, role: 0, category: "owner",
     shortDescription: { en: "Check and install latest official upstream updates" },
     guide: { en: "{pn} — check updates; reply 'Update now' to install" }
@@ -195,11 +206,12 @@ module.exports = {
         "📊 GOAT BOT SYSTEM INFO\n━━━━━━━━━━━━━━━━━━\n" + runtimeInfo +
         "\n\n🚀 OFFICIAL UPDATE CHECK\n━━━━━━━━━━━━━━━━━━\n" +
         "Latest commit: " + remoteSHA.slice(0, 12) + "\n" +
-        "Date: " + new Date(latest.commit.committer.date).toLocaleString() + "\n" +
+        "Commit date: " + formatBD(latest.commit.committer.date) + "\n" +
         "Latest update: " + (latest.commit.message || "Repository update").split("\n")[0] + "\n" +
-        "Source: github.com/" + REPO + "\n\n" +
+        "Source: github.com/" + REPO + "\n" +
+        "Last update: " + (readLastUpdate() ? formatBD(readLastUpdate()) : "এই installation-এ এখনো update-time record নেই") + "\n\n" +
         "তোমার config.json ও configCommands.json settings অক্ষত থাকবে। Git না থাকলে archive fallback ব্যবহার হবে।\n\n" +
-        (alreadyCurrent ? "তোমার bot-এ main repo-র latest commit ইতিমধ্যে আছে।" : "Install করতে এই মেসেজে reply দিয়ে লিখো: Update now")
+        (alreadyCurrent ? "✅ তোমার bot latest commit-এ আছে — Update Available নেই।" : "🆕 UPDATE AVAILABLE!\nInstall করতে এই মেসেজে reply দিয়ে লিখো: Update now অথবা Upgrade")
       );
       if (!alreadyCurrent && sent?.messageID) global.GoatBot.onReply.set(sent.messageID, {
         name: "update", author: String(event.senderID), threadID: String(event.threadID), latestSHA: remoteSHA
@@ -211,8 +223,8 @@ module.exports = {
   onReply: async function ({ message, event, handleReply }) {
     if (!isMainOwner(event.senderID) || String(event.senderID) !== String(handleReply.author))
       return message.reply("❌ শুধু যে Main Owner update check করেছে, সে-ই install করতে পারবে।");
-    if (String(event.body || "").trim().toLowerCase() !== "update now")
-      return message.reply("Update বাতিল। Install করতে ঠিক 'Update now' লিখে reply দাও।");
+    if (!["update now", "upgrade"].includes(String(event.body || "").trim().toLowerCase()))
+      return message.reply("Update বাতিল। Install করতে reply দিয়ে 'Update now' অথবা 'Upgrade' লিখো।");
     try {
       const latest = await latestInfo();
       const remoteSHA = await getRemoteSHA(latest);
