@@ -62,7 +62,7 @@
 | 🔥 Feature | 📝 Description | 🟢 Status |
 |:----------:|:--------------|:---------:|
 | 🤖 Multi-AI Chat | Gemini Flash · GPT-4.1 · Claude · Llama3 · Mistral | ✅ Active |
-| ⚡ Groq Ultra-Fast AI | Llama3-70B via Groq — 10x faster than GPT | ✅ Active |
+| ⚡ AI Chat Fallback | OpenRouter first, Gemini automatic fallback | ✅ Active |
 | 🎵 Music & Audio | YouTube search, MP3 download, song lyrics | ✅ Active |
 | 🖼️ AI Image Generation | Pollinations.ai — SDXL, Flux, imagine, wallpaper | ✅ Active |
 | 👥 Group Management | Kick, kickall, tag all, nick, antiout, antispam | ✅ Active |
@@ -99,7 +99,7 @@
 ║  📦 Version         :  3.5.35                            ║
 ║  🔑 Prefix          :  -                                 ║
 ║  🌍 Region          :  PNB (Bangladesh)                  ║
-║  🤖 AI Models       :  Gemini · GPT-4.1 · Llama3 · Groq ║
+║  🤖 AI Models       :  OpenRouter · Gemini ║
 ║  💾 Database        :  SQLite                            ║
 ║  🚀 Deployment      :  Replit                            ║
 ╚══════════════════════════════════════════════════════════╝
@@ -115,10 +115,10 @@
 
 | Command | Model | Speed | Free? |
 |:-------:|:------|:-----:|:-----:|
-| `-ai <question>` | GPT-4.1 → Claude → Llama3 (cascade) | Fast | ✅ Free |
+| `-ai <question>` | OpenRouter models → Gemini fallback | Fast | Depends on provider quota |
 | `-gemini <question>` | Google Gemini 2.0 Flash | Very Fast | ✅ Free |
-| `-gpt <question>` | OpenRouter GPT-4.1 | Fast | ✅ Free |
-| `-groq <question>` | Groq Llama3-70B (ultra-fast) | ⚡ Fastest | ✅ Free |
+| `-gpt <question>` | OpenRouter → Gemini fallback | Fast | Depends on provider quota |
+| `-groq <question>` | OpenRouter → Gemini fallback (legacy command name) | Fast | Depends on provider quota |
 | `-imgen <prompt>` | Pollinations Flux AI | Medium | ✅ Free |
 | `-sdxl <prompt> \| <style>` | Pollinations Flux (10 styles) | Medium | ✅ Free |
 | `-wgen <theme>` | Pollinations HD Wallpaper | Medium | ✅ Free |
@@ -166,7 +166,7 @@
 | `-ai <question>` | Multi-model AI chat (auto-fallback) |
 | `-gemini <question>` | Google Gemini 2.0 Flash |
 | `-gpt <question>` | GPT-4.1 via OpenRouter |
-| `-groq <question>` | Groq Llama3-70B (fastest) |
+| `-groq <question>` | OpenRouter with Gemini fallback |
 | `-imgen <prompt>` | AI image generation (Pollinations) |
 | `-sdxl <prompt> \| <style>` | SDXL-style image (10 styles) |
 | `-wgen <theme/prompt>` | HD AI wallpaper (1280×720) |
@@ -295,7 +295,7 @@ node index.js
 |--------|-------------|-----------|
 | `GEMINI_API_KEY` | [aistudio.google.com](https://aistudio.google.com) | ✅ Yes |
 | `OPENROUTER_API_KEY` | [openrouter.ai](https://openrouter.ai) | ✅ Yes |
-| `GROQ_API_KEY` | [console.groq.com](https://console.groq.com) | 🔶 Optional (faster AI) |
+| `GROQ_API_KEY` | [console.groq.com](https://console.groq.com) | 🔶 Optional (not required by shared AI commands) |
 
 ---
 
@@ -408,7 +408,7 @@ Use the included `render.yaml`. Set `NODE_VERSION=20.20.0` in environment.
 |----------|-------------|
 | `GEMINI_API_KEY` | Google Gemini AI — `-gemini` command |
 | `OPENROUTER_API_KEY` | GPT-4.1, Claude, Llama — `-ai`, `-gpt`, `-fix` |
-| `GROQ_API_KEY` | Ultra-fast Llama3-70B — `-groq` command |
+| `GROQ_API_KEY` | Optional; shared AI commands use OpenRouter/Gemini without it |
 
 ---
 
