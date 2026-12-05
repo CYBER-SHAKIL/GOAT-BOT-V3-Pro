@@ -56,27 +56,25 @@ module.exports = {
 
                         const threadData = await api.getThreadInfo(event.threadID);
                         const users = threadData.userInfo;
-                        const myData = users.find((u) => u.id === event.senderID);
-
-                        if (!myData || !myData.gender) return message.reply(getLang("noGender"));
-
-                        const myGender = myData.gender.toUpperCase();
-                        let matchCandidates = [];
-
-                        if (myGender === "MALE") {
-                                matchCandidates = users.filter((u) => u.gender === "FEMALE" && u.id !== event.senderID);
-                        } else if (myGender === "FEMALE") {
-                                matchCandidates = users.filter((u) => u.gender === "MALE" && u.id !== event.senderID);
-                        } else {
-                                matchCandidates = users.filter((u) => u.id !== event.senderID);
+                        const requestedTargetID = Object.keys(event.mentions || {})[0] || event.messageReply?.senderID;
+                        const requestedTarget = requestedTargetID ? users.find(u => String(u.id) === String(requestedTargetID)) : null;
+                        if (requestedTargetID && !requestedTarget) return message.reply("❌ Mention/reply করা user-কে এই group-এ পাওয়া যায়নি।");
+                        const myData = users.find(u => String(u.id) === String(event.senderID));
+                        let selectedMatch = requestedTarget;
+                        if (!selectedMatch) {
+                                if (!myData || !myData.gender) return message.reply(getLang("noGender"));
+                                const myGender = myData.gender.toUpperCase();
+                                let matchCandidates = [];
+                                if (myGender === "MALE") matchCandidates = users.filter(u => u.gender === "FEMALE" && String(u.id) !== String(event.senderID));
+                                else if (myGender === "FEMALE") matchCandidates = users.filter(u => u.gender === "MALE" && String(u.id) !== String(event.senderID));
+                                else matchCandidates = users.filter(u => String(u.id) !== String(event.senderID));
+                                if (!matchCandidates.length) {
+                                        api.setMessageReaction("🥺", event.messageID, () => {}, true);
+                                        return message.reply(getLang("noMatch"));
+                                }
+                                selectedMatch = matchCandidates[Math.floor(Math.random() * matchCandidates.length)];
                         }
-                        
-                        if (matchCandidates.length === 0) {
-                                api.setMessageReaction("🥺", event.messageID, () => {}, true);
-                                return message.reply(getLang("noMatch"));
-                        }
-
-                        const selectedMatch = matchCandidates[Math.floor(Math.random() * matchCandidates.length)];
+                        if (String(selectedMatch.id) === String(event.senderID)) return message.reply("❌ নিজের সাথে pair করা যাবে না। অন্য কাউকে mention/reply করুন।");
                         const pfp1 = `https://graph.facebook.com/${event.senderID}/picture?width=512&height=512&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
                         const pfp2 = `https://graph.facebook.com/${selectedMatch.id}/picture?width=512&height=512&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
                         const { data } = await axios.get(`https://api.popcat.xyz/ship?user1=${encodeURIComponent(pfp1)}&user2=${encodeURIComponent(pfp2)}`, { responseType: "arraybuffer" });
