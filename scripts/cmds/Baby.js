@@ -174,7 +174,10 @@ module.exports = {
             return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", event.threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
             }, event.messageID);
-        } catch {}
+        } catch (error) {
+            console.error("[baby] onReply failed:", error?.status, error?.message || error);
+            return api.sendMessage("⚠️ রিপ্লাই তৈরি করা যায়নি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", event.threadID, event.messageID);
+        }
     },
 
     onChat: async function ({ api, event, commandName, isUserCallCommand }) {
@@ -204,6 +207,8 @@ module.exports = {
 
             const rand = randomReplies[Math.floor(Math.random() * randomReplies.length)];
             return api.sendMessage(rand, event.threadID, event.messageID);
-        } catch {}
+        } catch (error) {
+            console.error("[baby] onChat failed:", error?.status, error?.message || error);
+        }
     }
 };
