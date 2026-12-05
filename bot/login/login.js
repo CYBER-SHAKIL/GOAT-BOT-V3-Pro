@@ -435,6 +435,40 @@ function pushI_user(appState, value) {
 let spin;
 async function getAppStateToLogin(loginWithEmail) {
         let appState = [];
+
+        // Read private Render/host environment session without committing cookies.
+        // APPSTATE must be a JSON array of Facebook cookie objects.
+        const appStateEnv = typeof process.env.APPSTATE === "string" ? process.env.APPSTATE.trim() : "";
+        if (appStateEnv && !loginWithEmail) {
+                try {
+                        const parsedState = JSON.parse(appStateEnv);
+                        if (!Array.isArray(parsedState) || parsedState.length === 0)
+                                throw new Error("APPSTATE must be a non-empty JSON array");
+                        appState = parsedState
+                                .filter(item => item && typeof item === "object")
+                                .map(item => ({
+                                        ...item,
+                                        key: String(item.key || item.name || "").trim(),
+                                        value: String(item.value || "").trim(),
+                                        domain: item.domain || "facebook.com",
+                                        path: item.path || "/",
+                                        hostOnly: typeof item.hostOnly === "boolean" ? item.hostOnly : false,
+                                        creation: item.creation || new Date().toISOString(),
+                                        lastAccessed: item.lastAccessed || new Date().toISOString()
+                                }))
+                                .filter(item => item.key && item.value);
+                        if (!appState.length)
+                                throw new Error("APPSTATE contains no valid cookie key/value pairs");
+                        saveSessionBackup(appState);
+                        log.info("LOGIN FACEBOOK", "Loaded private APPSTATE environment session");
+                        return appState;
+                }
+                catch (error) {
+                        log.error("LOGIN FACEBOOK", `Invalid APPSTATE environment value: ${error.message}`);
+                        throw error;
+                }
+        }
+
         if (loginWithEmail)
                 return await getAppStateFromEmail(undefined, facebookAccount);
 
