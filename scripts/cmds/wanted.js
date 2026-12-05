@@ -1,6 +1,8 @@
 const fs = require("fs-extra");
 const axios = require("axios");
 const { loadImage, createCanvas } = require("canvas");
+const { getTargetUID } = require("../../system/TargetResolver");
+const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 const toEnglishName = (name) => {
   const map = {
@@ -49,10 +51,8 @@ module.exports = {
   onStart: async function ({ event, message, api, usersData }) {
     try {
 
-      // ✅ REPLY + MENTION SUPPORT
-      const mentionID = Object.keys(event.mentions || {})[0];
-      const replyID = event.messageReply ? event.messageReply.senderID : null;
-      const targetID = mentionID || replyID;
+      // Explicit mention wins over a reply to a different message.
+      const targetID = getTargetUID(event, [], { allowSelf: false });
 
       if (!targetID) {
         return message.reply("❌ Please mention someone or reply to a message!");
@@ -61,14 +61,14 @@ module.exports = {
       const rawName = await usersData.getName(targetID);
       const name = toEnglishName(rawName);
 
-      const photoUrl = `https://graph.facebook.com/${targetID}/picture?height=2048&width=2048&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
+      const avatarBuffer = await getAvatarBuffer(api, targetID);
 
-      const res = await axios.get(photoUrl, { responseType: "arraybuffer" });
+      const cacheDir = __dirname + "/cache";
+      fs.ensureDirSync(cacheDir);
+      const avatarPath = cacheDir + `/wanted_avatar_${Date.now()}.jpg`;
+      const outputPath = cacheDir + `/wanted_poster_${Date.now()}.jpg`;
 
-      const avatarPath = __dirname + "/cache/wanted_avatar.jpg";
-      const outputPath = __dirname + "/cache/wanted_poster.jpg";
-
-      fs.writeFileSync(avatarPath, Buffer.from(res.data));
+      fs.writeFileSync(avatarPath, avatarBuffer);
 
       const canvas = createCanvas(700, 900);
       const ctx = canvas.getContext("2d");
