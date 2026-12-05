@@ -2,6 +2,8 @@ const axios = require('axios');
 const { createCanvas, loadImage } = require('canvas');
 const fs = require("fs-extra");
 const path = require("path");
+const { getTargetUID } = require("../../system/TargetResolver");
+const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 module.exports = {
     config: {
@@ -18,23 +20,15 @@ module.exports = {
     },
 
     onStart: async function ({ message, event, api }) {
-        const mentions = Object.keys(event.mentions || {});
-        const targetID = event.type === "message_reply"
-            ? event.messageReply.senderID
-            : mentions.length > 0
-                ? mentions[0]
-                : event.senderID;
-
-        const targetName = event.type === "message_reply"
-            ? (event.messageReply.senderName || "User")
-            : mentions.length > 0
-                ? Object.values(event.mentions)[0]
-                : "You";
+        const targetID = getTargetUID(event, [], { allowSelf: true });
+        const targetName = event.mentions?.[targetID] ||
+            event.messageReply?.senderName ||
+            (targetID === String(event.senderID) ? "You" : "User");
 
         try {
             message.reaction("⏳", event.messageID);
 
-            const avatarBuf = await fetchAvatar(targetID);
+            const avatarBuf = await getAvatarBuffer(api, targetID);
             const outPath = path.join(__dirname, "cache", `gay_${targetID}_${Date.now()}.png`);
             await applyRainbowOverlay(avatarBuf, outPath);
 
