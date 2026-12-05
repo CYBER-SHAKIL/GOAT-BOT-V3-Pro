@@ -31,7 +31,7 @@ const findTeachMatch = (text) => {
     return null;
 };
 
-const triggerWords = ["বট", "bot", "shakil", "bby", "শাকিল", "bbu", "jan", "sona", "জান", "জানু", "বেবি", "janu", "bbz"];
+const triggerWords = ["বট", "bot", "baby", "shakil", "bby", "শাকিল", "bbu", "jan", "sona", "জান", "জানু", "বেবি", "janu", "bbz"];
 
 const randomReplies = [
     "কি খবর জান 😼", "বার বার ডাকিস কেন 😒", "বল কি লাগবে 🐸",
@@ -164,7 +164,7 @@ module.exports = {
             }, event.messageID);
         } catch (error) {
             console.error("[baby] onReply failed:", error?.status, error?.message || error);
-            return api.sendMessage("⚠️ রিপ্লাই তৈরি করা যায়নি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", event.threadID, event.messageID);
+            return api.sendMessage("⚠️ রিপ্লাই তৈরি করা যায়নি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", event.threadID, event.messageID);
         }
     },
 
@@ -188,7 +188,7 @@ module.exports = {
                     }, event.messageID);
                 }
                 const reply = await askAI(text);
-                return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", event.threadID, (err, info) => {
+                return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", event.threadID, (err, info) => {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
                     }, event.messageID);
             }
