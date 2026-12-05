@@ -34,17 +34,23 @@ module.exports = {
 
   onStart: async function ({ message, api, event, args, commandName, envCommands, threadsData, usersData, getLang }) {
     const { delayPerGroup } = envCommands[commandName];
-    if (!args[0])
+    const repliedMessage = event.messageReply || null;
+    const notificationText = args.length ? args.join(" ") : (repliedMessage?.body || "");
+    const sourceAttachments = [
+      ...(event.attachments || []),
+      ...(repliedMessage?.attachments || [])
+    ].filter(item => ["photo", "png", "animated_image", "video", "audio"].includes(item.type));
+
+    if (!notificationText.trim() && sourceAttachments.length === 0)
       return message.reply(getLang("missingMessage"));
 
+    const attachmentStreams = sourceAttachments.length
+      ? await getStreamsFromAttachment(sourceAttachments)
+      : [];
+
     const formSend = {
-      body: `${getLang("notification")}\n────────────────\n${args.join(" ")}`,
-      attachment: await getStreamsFromAttachment(
-        [
-          ...event.attachments,
-          ...(event.messageReply?.attachments || [])
-        ].filter(item => ["photo", "png", "animated_image", "video", "audio"].includes(item.type))
-      )
+      body: `${getLang("notification")}\n────────────────\n${notificationText.trim()}`,
+      ...(attachmentStreams?.length ? { attachment: attachmentStreams } : {})
     };
 
     const allThreadID = (await threadsData.getAll()).filter(
