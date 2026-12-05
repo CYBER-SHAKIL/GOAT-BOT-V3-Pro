@@ -1,4 +1,4 @@
-const axios = require("axios");
+const { getTargetUID } = require("../../system/TargetResolver");
 
 const MOTIVATIONS = [
   "🌟 তুমি পারবে! শুধু বিশ্বাস রাখো নিজের উপর।",
@@ -34,15 +34,14 @@ module.exports = {
     shortDescription: { en: "Get a motivational message" },
     longDescription: { en: "Sends a random motivational or inspirational message to lift your spirits." },
     category: "fun",
-    guide: { en: "{pn} [@mention]" }
+    guide: { en: "{pn} [@mention / reply]" }
   },
 
   onStart: async function ({ message, event }) {
     const msg = MOTIVATIONS[Math.floor(Math.random() * MOTIVATIONS.length)];
-    const mentions = Object.keys(event.mentions || {});
-
-    if (mentions.length) {
-      const name = event.mentions[mentions[0]];
+    const targetID = getTargetUID(event, [], { allowSelf: false });
+    if (targetID) {
+      const name = event.mentions?.[targetID] || event.messageReply?.senderName || "তুমি";
       return message.reply(`Hey ${name}! 💌\n\n${msg}`);
     }
     return message.reply(msg);
