@@ -48,7 +48,7 @@ module.exports = {
         if (api.getCurrentUserID() == event.senderID) return;
         try {
             const reply = await askAI(event.body || "hi");
-            return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", event.threadID, (err, info) => {
+            return api.sendMessage(reply || "⚠️ AI service busy/error. Render Logs দেখুন।", event.threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
             }, event.messageID);
         } catch (error) {
@@ -92,7 +92,7 @@ module.exports = {
 
             try {
                 const reply = await askAI(text);
-                api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", threadID, (err, info) => {
+                api.sendMessage(reply || "⚠️ AI service busy/error. Render Logs দেখুন।", threadID, (err, info) => {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
                     }, messageID);
             } catch (error) {
