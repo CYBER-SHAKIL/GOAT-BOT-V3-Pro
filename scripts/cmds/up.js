@@ -1,33 +1,24 @@
-const { createCanvas, registerFont } = require("canvas");
+const { createCanvas } = require("canvas");
 const os = require("os");
 const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
 
+// Use system fonts. Optional bundled fonts are registered only when present;
+// never download files during command loading (Render may be offline at boot).
 const fontDir = path.join(__dirname, "fonts");
-
-function ensureFont(filename, url) {
-  const fp = path.join(fontDir, filename);
-  if (!fs.existsSync(fp)) {
-    try {
-      fs.mkdirSync(fontDir, { recursive: true });
-      execSync(`curl -L -o "${fp}" "${url}"`, { stdio: "pipe" });
-    } catch {}
+for (const [filename, family, weight] of [
+  ["CourierPrime-Regular.ttf", "UI", "normal"],
+  ["CourierPrime-Bold.ttf", "UI", "bold"],
+  ["CourierPrime-Italic.ttf", "UI", "italic"],
+  ["CourierPrime-BoldItalic.ttf", "UI", "bold italic"]
+]) {
+  const fontPath = path.join(fontDir, filename);
+  if (fs.existsSync(fontPath)) {
+    try { require("canvas").registerFont(fontPath, { family, weight }); }
+    catch (error) { console.warn("[up] optional font skipped:", filename, error.message); }
   }
-  return fp;
 }
-
-ensureFont("NotoColorEmoji.ttf", "https://github.com/googlefonts/noto-emoji/raw/main/fonts/NotoColorEmoji.ttf");
-ensureFont("CourierPrime-Regular.ttf", "https://github.com/google/fonts/raw/main/ofl/courierprime/CourierPrime-Regular.ttf");
-ensureFont("CourierPrime-Bold.ttf", "https://github.com/google/fonts/raw/main/ofl/courierprime/CourierPrime-Bold.ttf");
-ensureFont("CourierPrime-Italic.ttf", "https://github.com/google/fonts/raw/main/ofl/courierprime/CourierPrime-Italic.ttf");
-ensureFont("CourierPrime-BoldItalic.ttf", "https://github.com/google/fonts/raw/main/ofl/courierprime/CourierPrime-BoldItalic.ttf");
-
-registerFont(path.join(fontDir, "CourierPrime-Regular.ttf"), { family: "UI" });
-registerFont(path.join(fontDir, "CourierPrime-Bold.ttf"),    { family: "UI", weight: "bold" });
-try {
-  registerFont(path.join(fontDir, "NotoColorEmoji.ttf"), { family: "Emoji" });
-} catch {}
 
 const themeMap = {};
 
