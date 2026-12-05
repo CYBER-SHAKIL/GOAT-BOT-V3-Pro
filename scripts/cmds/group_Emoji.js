@@ -19,7 +19,20 @@ module.exports = {
       return api.sendMessage("❌ | একটি মাত্র ইমোজি দিন। উদাহরণ: -emoji 😘", threadID, messageID);
     }
 
+    // Some FCA-compatible API builds do not expose this method.
+    // Check before calling so an unsupported method cannot crash the command.
+    if (typeof api.changeThreadEmoji !== "function") {
+      return api.sendMessage(
+        "⚠️ | এই bot API library-তে গ্রুপ emoji পরিবর্তনের method নেই। তাই এই command দিয়ে emoji বদলানো যাচ্ছে না। API library-তে changeThreadEmoji support যোগ না হওয়া পর্যন্ত commandটি unavailable থাকবে।",
+        threadID,
+        messageID
+      );
+    }
+
     // Messenger expects one emoji grapheme, not a sentence or multiple emojis.
+    if (typeof Intl.Segmenter !== "function") {
+      return api.sendMessage("⚠️ | এই Node.js version-এ emoji validation support নেই।", threadID, messageID);
+    }
     const segments = [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(emoji)];
     if (segments.length !== 1) {
       return api.sendMessage("❌ | একবারে শুধু একটি ইমোজি দিন।", threadID, messageID);
