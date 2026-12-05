@@ -3,7 +3,7 @@ const axios = require("axios");
 module.exports = {
   config: {
     name: "latti",
-    aliases: ["usta", "kik", "🦵"],
+    aliases: ["kik", "🦵"],
     version: "10.0",
     author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 3,
@@ -13,23 +13,19 @@ module.exports = {
     guide: "{pn} (reply someone)"
   },
 
-  onStart: async function ({ api, event }) {
+  onStart: async function ({ api, event, args = [], message }) {
     try {
 
-      // ⚠️ Safety author warning (non-destructive)
-
-      if (!event.messageReply) {
-        return api.sendMessage(
-          "⚠-কাকে ফুটবল এর মতো কিক মারবি মেনশন দে..!",
-          event.threadID,
-          event.messageID
-        );
+      const { getTargetUID } = require("../../system/TargetResolver");
+      const targetID = getTargetUID(event, args);
+      if (!targetID) {
+        return message.reply("কাকে লাত্থি দিতে হবে? Mention, reply অথবা UID দাও।");
       }
 
       const senderID = event.senderID;
-      const targetID = event.messageReply.senderID;
+      const resolvedTargetID = targetID;
 
-      const url = `https://sayem-meme-apixs.onrender.com/usta?senderID=${senderID}&targetID=${targetID}`;
+      const url = `https://sayem-meme-apixs.onrender.com/usta?senderID=${senderID}&targetID=${resolvedTargetID}`;
 
       const res = await axios.get(url, {
         responseType: "stream"
