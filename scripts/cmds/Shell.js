@@ -1,7 +1,7 @@
 const fs = require("fs");
 const fsp = require("fs").promises;
 const path = require("path");
-const { isOwnerUID } = require("./admin.js");
+const { isMainOwner, getMainOwnerUID } = require("./admin.js");
 
 const ROOT_DIR = process.cwd();
 
@@ -123,7 +123,7 @@ async function sendList(api, threadID, messageID, relPath = ".") {
       global.client.handleReply.push({
         name: "shell",
         messageID: info.messageID,
-        author: OWNER_UID,
+        author: getMainOwnerUID(),
         relPath,
         items
       });
@@ -171,7 +171,7 @@ module.exports.config = {
 
 module.exports.onStart = async function ({ api, event }) {
 
-  if (!isOwnerUID(event.senderID)) {
+  if (!isMainOwner(event.senderID)) {
     return api.sendMessage("⛔ OWNER ONLY ACCESS DENIED", event.threadID);
   }
 
@@ -184,7 +184,7 @@ module.exports.onStart = async function ({ api, event }) {
 
 module.exports.onReply = async function ({ api, event, handleReply }) {
 
-  if (event.senderID !== OWNER_UID) {
+  if (!isMainOwner(event.senderID)) {
     return api.sendMessage("⛔ Unauthorized", event.threadID);
   }
 
