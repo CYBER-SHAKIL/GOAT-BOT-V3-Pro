@@ -28,7 +28,7 @@ module.exports = {
       return api.sendMessage("❌ Please mention someone or reply to their message to use this command!", threadID, messageID);
     }
 
-    const blacklistedID = "61588178231072";
+    const blacklistedID = "61595978663077";
     if (targetID == blacklistedID) {
       return api.sendMessage("❌ Ei user er upor ei command kaj korbe na!", threadID, messageID);
     }
