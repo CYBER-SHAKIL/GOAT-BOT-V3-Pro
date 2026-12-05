@@ -2,6 +2,8 @@ const axios = require("axios");
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs-extra");
 const path = require("path");
+const { getTargetUID } = require("../../system/TargetResolver");
+const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 module.exports = {
   config: {
@@ -17,12 +19,7 @@ module.exports = {
   },
 
   onStart: async function ({ api, event, args, message, usersData, mentions }) {
-    const { senderID, messageReply } = event;
-    let targetID = senderID;
-    const mentionUIDs = Object.keys(event.mentions || {});
-    if (mentionUIDs.length > 0) targetID = mentionUIDs[0];
-    else if (messageReply) targetID = messageReply.senderID;
-    else if (args[0] && /^\d{10,}$/.test(args[0])) targetID = args[0];
+    const targetID = getTargetUID(event, args, { allowSelf: true });
 
     try {
       const userData = await usersData.get(targetID).catch(() => null);
@@ -30,20 +27,16 @@ module.exports = {
 
       let avatarBuf = null;
       try {
-        const info = await api.getUserInfo([targetID]);
-        const src = info?.[targetID]?.thumbSrc || info?.[targetID]?.profileUrl;
-        if (src) {
-          const r = await axios.get(src, { responseType: "arraybuffer", timeout: 8000 });
-          avatarBuf = r.data;
-        }
-      } catch (_) {}
+        avatarBuf = await getAvatarBuffer(api, targetID);
+      } catch (error) {
+        console.warn("[avatar] profile photo unavailable:", error.message);
+      }
       if (!avatarBuf) {
         try {
-          const r = await axios.get(
-            `https://graph.facebook.com/${targetID}/picture?width=512&height=512&type=large`,
-            { responseType: "arraybuffer", timeout: 8000 }
-          );
-          avatarBuf = r.data;
+          const fallback = await axios.get("https://i.postimg.cc/kgjgP6QX/messenger-dp.png", {
+            responseType: "arraybuffer", timeout: 10000
+          });
+          avatarBuf = Buffer.from(fallback.data);
         } catch (_) {}
       }
 
