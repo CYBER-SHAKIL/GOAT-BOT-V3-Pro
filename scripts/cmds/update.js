@@ -211,7 +211,7 @@ module.exports = {
         "Source: github.com/" + REPO + "\n" +
         "Last update: " + (readLastUpdate() ? formatBD(readLastUpdate()) : "এই installation-এ এখনো update-time record নেই") + "\n\n" +
         "তোমার config.json ও configCommands.json settings অক্ষত থাকবে। Git না থাকলে archive fallback ব্যবহার হবে।\n\n" +
-        (alreadyCurrent ? "✅ তোমার bot latest commit-এ আছে — Update Available নেই।" : "🆕 UPDATE AVAILABLE!\nInstall করতে এই মেসেজে reply দিয়ে লিখো: Update now অথবা Upgrade")
+        (alreadyCurrent ? "✅ Latest update version: " + formatBD(latest.commit.committer.date) + "\n✅ No update available — তোমার bot latest commit-এ আছে।" : "🆕 UPDATE AVAILABLE!\nInstall করতে এই মেসেজে reply দিয়ে লিখো: Update now অথবা Upgrade")
       );
       if (!alreadyCurrent && sent?.messageID) global.GoatBot.onReply.set(sent.messageID, {
         name: "update", author: String(event.senderID), threadID: String(event.threadID), latestSHA: remoteSHA
