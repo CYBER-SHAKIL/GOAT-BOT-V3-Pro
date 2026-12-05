@@ -30,7 +30,7 @@ onStart: async function ({ api, event, args, message }) {
 		], { maxTokens: 4000, temperature: 0.2 });
 
 
-		let code = result.text.replace(/^\\s*\\`\\`\\`(?:javascript|js)?\\s*/i, '').replace(/\\s*\\`\\`\\`\\s*$/i, '');
+		let code = result.text.replace(/^\s*```(?:javascript|js)?\s*/i, '').replace(/\s*```\s*$/, '');
 
 		const fileName = `aicode_${Date.now()}.js`;
 		const filePath = path.join(__dirname, fileName);
