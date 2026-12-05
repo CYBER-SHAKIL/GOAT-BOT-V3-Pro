@@ -18,7 +18,7 @@ module.exports = {
     countDown: 5,
     role:     0,
     shortDescription: { en: 'Chat with AI (OpenRouter / Gemini)' },
-    longDescription:  { en: 'Multi-model AI — GPT-4.1, Claude Sonnet, Llama3, Gemini. Remembers conversation context. Falls back through free models automatically.' },
+    longDescription:  { en: 'Multi-provider AI chat using OpenRouter first and Gemini automatically if OpenRouter fails.' },
     category: 'AI',
     guide: {
       en:
