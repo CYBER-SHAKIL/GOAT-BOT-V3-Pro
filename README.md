@@ -8,7 +8,7 @@
 
 <br><br>
 
-[![Version](https://img.shields.io/badge/Version-3.5.35-blueviolet?style=for-the-badge&logo=git)](https://github.com/CYBER-SHAKIL/Goat-bot-v3)
+[![Version](https://img.shields.io/badge/Version-3.5.35-blueviolet?style=for-the-badge&logo=git)](https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro)
 [![Platform](https://img.shields.io/badge/Platform-Facebook_Messenger-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://facebook.com)
 [![Node](https://img.shields.io/badge/Node.js-v20+-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Status](https://img.shields.io/badge/Status-🟢_ONLINE-brightgreen?style=for-the-badge)](.)
@@ -276,8 +276,8 @@
 
 ```bash
 # Clone the repo
-git clone https://github.com/CYBER-SHAKIL/Goat-bot-v3.git
-cd Goat-bot-v3
+git clone https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro.git
+cd GOAT-BOT-V3-Pro
 
 # Install dependencies
 npm install --legacy-peer-deps
@@ -454,8 +454,8 @@ Use the included `render.yaml`. Set `NODE_VERSION=20.20.0` in environment.
 <br>
 
 ![Visitor Count](https://visitor-badge.laobi.icu/badge?page_id=CYBER-SHAKIL.Goat-bot-v3&style=flat-square&color=blueviolet)
-[![Stars](https://img.shields.io/github/stars/CYBER-SHAKIL/Goat-bot-v3?style=flat-square&color=yellow&label=⭐%20Stars)](https://github.com/CYBER-SHAKIL/Goat-bot-v3)
-[![Forks](https://img.shields.io/github/forks/CYBER-SHAKIL/Goat-bot-v3?style=flat-square&color=orange&label=🍴%20Forks)](https://github.com/CYBER-SHAKIL/Goat-bot-v3)
+[![Stars](https://img.shields.io/github/stars/CYBER-SHAKIL/Goat-bot-v3?style=flat-square&color=yellow&label=⭐%20Stars)](https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro)
+[![Forks](https://img.shields.io/github/forks/CYBER-SHAKIL/Goat-bot-v3?style=flat-square&color=orange&label=🍴%20Forks)](https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro)
 
 <br>
 
