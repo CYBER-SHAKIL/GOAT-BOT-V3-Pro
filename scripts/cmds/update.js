@@ -36,8 +36,30 @@ function githubHeaders() {
   return headers;
 }
 async function latestInfo() {
-  const { data } = await axios.get(API + "/commits/" + BRANCH, { timeout: 20000, headers: githubHeaders() });
-  return data;
+  try {
+    const { data } = await axios.get(API + "/commits/" + BRANCH, {
+      timeout: 15000, headers: githubHeaders()
+    });
+    return data;
+  } catch (apiError) {
+    // Public Atom feed fallback avoids GitHub REST API rate-limit 403 responses.
+    const { data: feed } = await axios.get(
+      "https://github.com/" + REPO + "/commits/" + BRANCH + ".atom",
+      { timeout: 20000, headers: { "User-Agent": "GOAT-BOT-V3-Pro updater" } }
+    );
+    const block = (String(feed).match(/<entry>[\s\S]*?<\/entry>/i) || [])[0];
+    const shaMatch = block && block.match(/commit\/(\w{40})/);
+    if (!shaMatch) throw apiError;
+    const dateMatch = block.match(/<updated>([^<]+)<\/updated>/);
+    const titleMatch = block.match(/<title[^>]*>([\s\S]*?)<\/title>/);
+    return {
+      sha: shaMatch[1],
+      commit: {
+        committer: { date: dateMatch ? dateMatch[1] : new Date().toISOString() },
+        message: titleMatch ? titleMatch[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">") : "Official upstream update"
+      }
+    };
+  }
 }
 async function getRemoteSHA(latest) {
   if (hasGit()) {
@@ -67,28 +89,38 @@ async function installViaGit(message, remoteSHA, configBackup, commandsBackup) {
   return true;
 }
 async function installViaGitHubAPI(message, remoteSHA) {
-  await message.reply("📥 Hosting-এ Git নেই—GitHub API fallback দিয়ে source files update করছি...");
-  const { data: tree } = await axios.get(API + "/git/trees/" + remoteSHA, {
-    params: { recursive: "1" }, timeout: 30000, headers: githubHeaders()
-  });
-  if (tree.truncated) throw new Error("Repository file list truncated হয়েছে; নিরাপদে update করা যাচ্ছে না।");
-  const files = (tree.tree || []).filter(x => x.type === "blob" && x.path &&
-    !x.path.startsWith(".git/") && !x.path.startsWith("node_modules/") &&
-    !KEEP_LOCAL.has(x.path) && !x.path.startsWith("scripts/cmds/cache/") &&
-    !x.path.startsWith("data/") && !x.path.startsWith("database/"));
-  let done = 0;
-  for (const file of files) {
-    const destination = path.resolve(ROOT, file.path);
-    if (!destination.startsWith(ROOT + path.sep)) continue;
-    const url = "https://raw.githubusercontent.com/" + REPO + "/" + remoteSHA + "/" +
-      file.path.split("/").map(encodeURIComponent).join("/");
-    const response = await axios.get(url, { responseType: "arraybuffer", timeout: 30000 });
-    await fs.ensureDir(path.dirname(destination));
-    await fs.writeFile(destination, Buffer.from(response.data));
-    done++;
+  await message.reply("📥 Hosting-এ Git নেই—GitHub public archive fallback দিয়ে source files update করছি...");
+  const os = require("os");
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "goat-update-"));
+  const archive = path.join(temp, "source.tar.gz");
+  const extracted = path.join(temp, "source");
+  try {
+    const response = await axios.get(
+      "https://codeload.github.com/" + REPO + "/tar.gz/" + remoteSHA,
+      { responseType: "arraybuffer", timeout: 120000, headers: { "User-Agent": "GOAT-BOT-V3-Pro updater" } }
+    );
+    await fs.ensureDir(extracted);
+    await fs.writeFile(archive, Buffer.from(response.data));
+    execFileSync("tar", ["-xzf", archive, "-C", extracted, "--strip-components=1"], {
+      timeout: 120000, stdio: "pipe"
+    });
+    const blocked = new Set(["node_modules", ".git", "data", "database"]);
+    await fs.copy(extracted, ROOT, {
+      overwrite: true,
+      filter: source => {
+        const rel = path.relative(extracted, source).split(path.sep);
+        if (rel[0] === ".." || rel.some(part => blocked.has(part))) return false;
+        const relative = rel.join("/");
+        if (KEEP_LOCAL.has(relative) || relative === ".goat-upstream-sha") return false;
+        if (relative.startsWith("scripts/cmds/cache/")) return false;
+        return true;
+      }
+    });
+    await fs.writeFile(SHA_FILE, remoteSHA + "\n", "utf8");
+    return "archive";
+  } finally {
+    await fs.remove(temp);
   }
-  await fs.writeFile(SHA_FILE, remoteSHA + "\n", "utf8");
-  return done;
 }
 async function installUpdate(message, remoteSHA) {
   const configPath = path.join(ROOT, "config.json");
