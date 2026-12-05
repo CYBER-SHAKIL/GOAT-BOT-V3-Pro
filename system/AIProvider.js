@@ -2,7 +2,7 @@
 
 const axios = require('axios');
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 const OPENROUTER_MODELS = ['openai/gpt-4o-mini'];
 
 const getOpenRouterKey = () => (process.env.OPENROUTER_API_KEY || '').trim();
@@ -29,7 +29,7 @@ async function askGemini(messages, key, options, errors) {
       const response = await axios.post(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         { ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents, generationConfig },
-        { headers: { 'Content-Type': 'application/json', 'X-goog-api-key': key }, timeout: options.timeout || 9000 }
+        { headers: { 'Content-Type': 'application/json', 'X-goog-api-key': key }, timeout: options.timeout || 10000 }
       );
       const text = response.data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
       if (text) return { text, provider: 'Gemini', model };
