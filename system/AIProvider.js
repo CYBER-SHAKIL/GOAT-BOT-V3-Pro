@@ -3,15 +3,15 @@
 const axios = require('axios');
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 const OPENROUTER_MODELS = [
   'google/gemini-2.5-flash',
   'openai/gpt-4o-mini',
   'meta-llama/llama-3.3-70b-instruct:free'
 ];
 
-const getOpenRouterKey = () => process.env.OPENROUTER_API_KEY || '';
-const getGeminiKey = () => process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+const getOpenRouterKey = () => (process.env.OPENROUTER_API_KEY || '').trim();
+const getGeminiKey = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
 
 function toGeminiContents(messages) {
   const system = messages.find(m => m.role === 'system')?.content || '';
@@ -57,6 +57,9 @@ async function chat(messages, options = {}) {
         const status = error.response?.status;
         const detail = error.response?.data?.error?.message || error.message;
         errors.push(`OpenRouter ${model}${status ? ` (${status})` : ''}: ${String(detail).slice(0, 180)}`);
+        // Authentication failures affect the key/account, not the model.
+        // Stop trying other OpenRouter models and continue with Gemini.
+        if (status === 401 || status === 403) break;
       }
     }
   }
@@ -96,7 +99,10 @@ async function chat(messages, options = {}) {
   if (!orKey && !geminiKey) {
     throw new Error('AI_API_KEYS_MISSING: Set OPENROUTER_API_KEY or GEMINI_API_KEY in the hosting environment.');
   }
-  throw new Error(errors.slice(-4).join(' | ') || 'All configured AI providers failed.');
+  const authHint = errors.some(e => /OpenRouter .*\(401\)|OpenRouter .*\(403\)/.test(e))
+    ? ' OpenRouter key/account authentication failed; create or replace OPENROUTER_API_KEY in the host environment.'
+    : '';
+  throw new Error(errors.slice(-4).join(' | ') + authHint || 'All configured AI providers failed.');
 }
 
 module.exports = { chat, getOpenRouterKey, getGeminiKey };
