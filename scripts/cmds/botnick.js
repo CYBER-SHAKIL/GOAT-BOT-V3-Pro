@@ -35,29 +35,32 @@ module.exports = {
       console.warn("[botnick] Could not read config.json:", error.message);
     }
 
-    let cursor = null;
     const groups = new Map();
     const maxPages = 100;
 
     try {
-      for (let pageNo = 0; pageNo < maxPages; pageNo++) {
-        const page = await api.getThreadList(100, cursor, ["INBOX"]);
-        if (!Array.isArray(page) || page.length === 0) break;
+      // Include both Inbox and Archived conversations so old groups are not skipped.
+      for (const tag of ["INBOX", "ARCHIVED"]) {
+        let cursor = null;
+        for (let pageNo = 0; pageNo < maxPages; pageNo++) {
+          const page = await api.getThreadList(100, cursor, [tag]);
+          if (!Array.isArray(page) || page.length === 0) break;
 
-        for (const thread of page) {
-          if (thread?.isGroup && thread.threadID) {
-            groups.set(String(thread.threadID), thread);
+          for (const thread of page) {
+            if (thread?.isGroup && thread.threadID) {
+              groups.set(String(thread.threadID), thread);
+            }
           }
-        }
 
-        if (page.length < 100) break;
-        const timestamps = page
-          .map(thread => Number(thread.timestamp || thread.lastMessageTimestamp || thread.serverTimestamp))
-          .filter(value => Number.isFinite(value) && value > 0);
-        if (!timestamps.length) break;
-        const oldest = Math.min(...timestamps);
-        if (cursor !== null && oldest >= Number(cursor)) break;
-        cursor = oldest - 1;
+          if (page.length < 100) break;
+          const timestamps = page
+            .map(thread => Number(thread.timestamp || thread.lastMessageTimestamp || thread.serverTimestamp))
+            .filter(value => Number.isInteger(value) && value > 0);
+          if (!timestamps.length) break;
+          const oldest = Math.min(...timestamps);
+          if (cursor !== null && oldest >= Number(cursor)) break;
+          cursor = oldest - 1;
+        }
       }
     } catch (error) {
       console.error("[botnick] Group list fetch failed:", error?.stack || error);
