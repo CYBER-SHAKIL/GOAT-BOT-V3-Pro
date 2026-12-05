@@ -127,6 +127,7 @@ module.exports = {
 			const allFiles = fs.readdirSync(__dirname)
 				.filter(file =>
 					file.endsWith(".js") &&
+					file.toLowerCase() !== "cmd.js" &&
 					!/(eg|example)\.js$/i.test(file) &&
 					(process.env.NODE_ENV == "development" || !/dev\.js$/i.test(file)) &&
 					!configCommands.commandUnload?.includes(file)
