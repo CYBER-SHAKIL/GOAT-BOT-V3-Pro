@@ -20,7 +20,7 @@ function readLastUpdate() {
   try { const saved = JSON.parse(fs.readFileSync(LAST_UPDATE_FILE, "utf8")); return saved && saved.at ? saved.at : null; }
   catch (_) { return null; }
 }
-const KEEP_LOCAL = new Set(["config.json", "configCommands.json"]);
+const KEEP_LOCAL = new Set(["config.json", "configCommands.json", ".goat-last-update.json", ".goat-upstream-sha"]);
 
 function git(args, options = {}) {
   return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120000, ...options }).trim();
@@ -170,7 +170,7 @@ module.exports = {
     name: "update", aliases: ["upgrade", "botupdate", "ckk", "checkupdate", "ckkupdate"], version: "4.3", author: "SHAKIL",
     countDown: 10, role: 0, category: "owner",
     shortDescription: { en: "Check and install latest official upstream updates" },
-    guide: { en: "{pn} — check updates; reply 'Update now' to install" }
+    guide: { en: "{pn} / -ckkupdate — check latest commit; reply 'Update now' to install" }
   },
   onStart: async function ({ message, event }) {
     if (!isMainOwner(event.senderID)) return message.reply("❌ শুধু Main Owner update check/install করতে পারবেন।");
@@ -183,7 +183,7 @@ module.exports = {
       const keyManager = require("../../system/APIKeys");
       const activeAI = ["GEMINI", "OPENROUTER", "OPENAI", "GROQ"].filter(provider => keyManager.hasKey(provider));
       const currentModels = [];
-      if (keyManager.hasKey("GEMINI")) currentModels.push("Gemini gemini-2.5-flash-lite");
+      if (keyManager.hasKey("GEMINI")) currentModels.push("Gemini gemini-2.5-flash-lite / gemini-2.5-flash");
       if (keyManager.hasKey("OPENROUTER")) currentModels.push("OpenRouter openai/gpt-4o-mini");
       if (keyManager.hasKey("OPENAI")) currentModels.push("OpenAI gpt-4o-mini");
       let alreadyCurrent = Boolean(localSHA && localSHA === remoteSHA);
@@ -197,16 +197,16 @@ module.exports = {
       const runtimeInfo = [
         "🤖 Bot: GOAT BOT V3 Pro v" + (pkg.version || "unknown"),
         "🟢 Node.js: " + process.version + " (required " + (pkg.engines?.node || "not specified") + ")",
-        "🧠 AI providers: " + (activeAI.length ? activeAI.join(", ") : "none detected"),
-        "🧩 Models: " + (currentModels.length ? currentModels.join(" | ") : "not configured"),
+        "🧠 AI provider(s): " + (activeAI.length ? activeAI.join(", ") : "none detected"),
+        "🧩 AI model(s): " + (currentModels.length ? currentModels.join(" | ") : "not configured"),
         "🖥️ Runtime: " + process.platform + " / " + process.arch,
         "📦 Local commit: " + (localSHA ? localSHA.slice(0, 12) : "not recorded")
       ].join("\n");
       const sent = await message.reply(
         "📊 GOAT BOT SYSTEM INFO\n━━━━━━━━━━━━━━━━━━\n" + runtimeInfo +
         "\n\n🚀 OFFICIAL UPDATE CHECK\n━━━━━━━━━━━━━━━━━━\n" +
-        "Latest commit: " + remoteSHA.slice(0, 12) + "\n" +
-        "Commit date: " + formatBD(latest.commit.committer.date) + "\n" +
+        "Latest GitHub commit: " + remoteSHA.slice(0, 12) + "\n" +
+        "Latest update date/time: " + formatBD(latest.commit.committer.date) + "\n" +
         "Latest update: " + (latest.commit.message || "Repository update").split("\n")[0] + "\n" +
         "Source: github.com/" + REPO + "\n" +
         "Last update: " + (readLastUpdate() ? formatBD(readLastUpdate()) : "এই installation-এ এখনো update-time record নেই") + "\n\n" +
