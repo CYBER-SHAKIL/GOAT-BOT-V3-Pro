@@ -21,27 +21,26 @@ module.exports = {
       const threadData = await api.getThreadInfo(event.threadID);
       const users = threadData.userInfo;
 
-      const myData = users.find((user) => user.id === event.senderID);
-      if (!myData || !myData.gender) {
-        return api.sendMessage("⚠️ Could not determine your gender.", event.threadID, (err) => {}, event.messageID);
+      const requestedTargetID = Object.keys(event.mentions || {})[0] || event.messageReply?.senderID;
+      const requestedTarget = requestedTargetID ? users.find(user => String(user.id) === String(requestedTargetID)) : null;
+      if (requestedTargetID && !requestedTarget)
+        return api.sendMessage("❌ যাকে mention/reply করেছেন তাকে এই group-এ পাওয়া যায়নি।", event.threadID, event.messageID);
+
+      const myData = users.find(user => String(user.id) === String(event.senderID));
+      let selectedMatch = requestedTarget;
+      if (!selectedMatch) {
+        if (!myData || !myData.gender)
+          return api.sendMessage("⚠️ Gender পাওয়া যায়নি। নির্দিষ্ট কাউকে pair করতে mention/reply করুন।", event.threadID, event.messageID);
+        const myGender = myData.gender.toUpperCase();
+        let matchCandidates = [];
+        if (myGender === "MALE") matchCandidates = users.filter(user => user.gender === "FEMALE" && String(user.id) !== String(event.senderID));
+        else if (myGender === "FEMALE") matchCandidates = users.filter(user => user.gender === "MALE" && String(user.id) !== String(event.senderID));
+        else return api.sendMessage("⚠️ Gender পাওয়া যায়নি। নির্দিষ্ট কাউকে mention/reply করুন।", event.threadID, event.messageID);
+        if (!matchCandidates.length) return api.sendMessage("❌ No suitable match found in the group.", event.threadID, event.messageID);
+        selectedMatch = matchCandidates[Math.floor(Math.random() * matchCandidates.length)];
       }
-
-      const myGender = myData.gender.toUpperCase();
-      let matchCandidates = [];
-
-      if (myGender === "MALE") {
-        matchCandidates = users.filter(user => user.gender === "FEMALE" && user.id !== event.senderID);
-      } else if (myGender === "FEMALE") {
-        matchCandidates = users.filter(user => user.gender === "MALE" && user.id !== event.senderID);
-      } else {
-        return api.sendMessage("⚠️ Your gender is undefined. Cannot find a match.", event.threadID, (err) => {}, event.messageID);
-      }
-
-      if (matchCandidates.length === 0) {
-        return api.sendMessage("❌ No suitable match found in the group.", event.threadID, (err) => {}, event.messageID);
-      }
-
-      const selectedMatch = matchCandidates[Math.floor(Math.random() * matchCandidates.length)];
+      if (String(selectedMatch.id) === String(event.senderID))
+        return api.sendMessage("❌ নিজের সাথে pair করা যাবে না। অন্য কাউকে mention/reply করুন।", event.threadID, event.messageID);
       const matchName = selectedMatch.name;
 
       const width = 800;
