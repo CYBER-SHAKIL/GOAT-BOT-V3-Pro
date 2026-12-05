@@ -179,10 +179,12 @@ module.exports = {
     try {
       const latest = await latestInfo();
       const remoteSHA = await getRemoteSHA(latest);
-      const localSHA = hasGit() ? (() => { try { return git(["rev-parse", "HEAD"]); } catch (_) { return ""; } })() :
-        (fs.existsSync(SHA_FILE) ? fs.readFileSync(SHA_FILE, "utf8").trim() : "");
+      const localSHA = hasGit()
+        ? (() => { try { return git(["rev-parse", "HEAD"]); } catch (_) { return ""; } })()
+        : (process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA ||
+          (fs.existsSync(SHA_FILE) ? fs.readFileSync(SHA_FILE, "utf8").trim() : ""));
       const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-      let alreadyCurrent = Boolean(localSHA && localSHA === remoteSHA);
+      let alreadyCurrent = Boolean(localSHA && localSHA.toLowerCase() === remoteSHA.toLowerCase());
       if (hasGit()) {
         try {
           git(["fetch", "https://github.com/" + REPO + ".git", BRANCH]);
@@ -190,6 +192,9 @@ module.exports = {
           alreadyCurrent = true;
         } catch (_) { alreadyCurrent = false; }
       }
+      // On hosts without Git metadata, compare the commit baked into the deployment.
+      // Never claim an update is available when the installed revision cannot be identified.
+      const updateStatusKnown = Boolean(localSHA);
       const runtimeInfo = [
         "🤖 Bot: GOAT BOT V3 Pro v" + (pkg.version || "unknown"),
         "🟢 Node.js: " + process.version,
@@ -200,11 +205,13 @@ module.exports = {
         "\n\n🚀 𝗢𝗙𝗙𝗜𝗖𝗜𝗔𝗟 𝗨𝗣𝗗𝗔𝗧𝗘\n━━━━━━━━━━━━━━━━━━\n" +
         "📦 Latest GitHub commit: " + remoteSHA.slice(0, 12) + "\n" +
         "🕒 Latest update: " + formatBD(latest.commit.committer.date) + "\n\n" +
-        (alreadyCurrent
-          ? "✅ 𝗡𝗢 𝗨𝗣𝗗𝗔𝗧𝗘 𝗔𝗩𝗔𝗜𝗟𝗔𝗕𝗟𝗘 — Bot is up to date."
-          : "🆕 𝗨𝗣𝗗𝗔𝗧𝗘 𝗔𝗩𝗔𝗜𝗟𝗔𝗕𝗟𝗘!\nএই মেসেজে reply দিয়ে 𝗨𝗽𝗴𝗿𝗮𝗱𝗲 লিখো।")
+        (!updateStatusKnown
+          ? "ℹ️ Installed version শনাক্ত করা যায়নি; update status verify করা সম্ভব হয়নি।"
+          : alreadyCurrent
+            ? "✅ 𝗨𝗣𝗗𝗔𝗧𝗘 𝗡𝗢𝗧 𝗔𝗩𝗔𝗜𝗟𝗔𝗕𝗟𝗘 — Bot is up to date."
+            : "🆕 𝗨𝗣𝗗𝗔𝗧𝗘 𝗔𝗩𝗔𝗜𝗟𝗔𝗕𝗟𝗘!\nএই মেসেজে reply দিয়ে 𝗨𝗽𝗴𝗿𝗮𝗱𝗲 লিখো।")
       );
-      if (!alreadyCurrent && sent?.messageID) global.GoatBot.onReply.set(sent.messageID, {
+      if (updateStatusKnown && !alreadyCurrent && sent?.messageID) global.GoatBot.onReply.set(sent.messageID, {
         commandName: "update", author: String(event.senderID), threadID: String(event.threadID), latestSHA: remoteSHA
       });
     } catch (error) {
