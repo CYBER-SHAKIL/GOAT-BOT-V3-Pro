@@ -1,8 +1,7 @@
 const axios = require('axios');
 
 const GEMINI_KEY = () => process.env.GEMINI_API_KEY || '';
-const MODEL = 'gemini-2.0-flash';
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
 
 const history = new Map();
 
@@ -13,22 +12,32 @@ async function askGemini(userID, userMsg) {
   const userHistory = history.get(userID) || [];
   userHistory.push({ role: 'user', parts: [{ text: userMsg }] });
 
-  const res = await axios.post(API_URL, {
-    contents: userHistory.slice(-10),
-    generationConfig: { maxOutputTokens: 1500, temperature: 0.7 },
-    safetySettings: [
-      { category: 'HARM_CATEGORY_HARASSMENT',        threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_HATE_SPEECH',       threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-    ],
-  }, {
-    headers: {
-      'Content-Type': 'application/json',
-      'X-goog-api-key': key,
-    },
-    timeout: 30000,
-  });
+  let res;
+  let lastError;
+  for (const model of MODELS) {
+    try {
+      res = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        contents: userHistory.slice(-10),
+        generationConfig: { maxOutputTokens: 1500, temperature: 0.7 },
+        safetySettings: [
+          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+        ],
+      }, {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-goog-api-key': key,
+        },
+        timeout: 30000,
+      });
+      break;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (!res) throw lastError || new Error('All Gemini models failed.');
 
   const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error('No response from Gemini');
