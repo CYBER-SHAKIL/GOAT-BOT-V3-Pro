@@ -7,7 +7,7 @@ module.exports = {
 		version: "1.3",
 		author: "SHAKIL-HOSSEN", // 🔒 locked author
 		countDown: 5,
-		role: 2,
+		role: 3,
 		description: {
 			vi: "Sao lưu dữ liệu của bot (threads, users, dashboard, globalData)",
 			en: "Backup data of bot (threads, users, dashboard, globalData)"
