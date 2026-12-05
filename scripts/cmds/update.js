@@ -171,10 +171,23 @@ module.exports = {
       const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
       const keyManager = require("../../system/APIKeys");
       const activeAI = ["GEMINI", "OPENROUTER", "OPENAI", "GROQ"].filter(provider => keyManager.hasKey(provider));
+      const currentModels = [];
+      if (keyManager.hasKey("GEMINI")) currentModels.push("Gemini gemini-2.5-flash-lite");
+      if (keyManager.hasKey("OPENROUTER")) currentModels.push("OpenRouter openai/gpt-4o-mini");
+      if (keyManager.hasKey("OPENAI")) currentModels.push("OpenAI gpt-4o-mini");
+      let alreadyCurrent = Boolean(localSHA && localSHA === remoteSHA);
+      if (hasGit()) {
+        try {
+          git(["fetch", "https://github.com/" + REPO + ".git", BRANCH]);
+          git(["merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD"]);
+          alreadyCurrent = true;
+        } catch (_) { alreadyCurrent = false; }
+      }
       const runtimeInfo = [
         "🤖 Bot: GOAT BOT V3 Pro v" + (pkg.version || "unknown"),
         "🟢 Node.js: " + process.version + " (required " + (pkg.engines?.node || "not specified") + ")",
         "🧠 AI providers: " + (activeAI.length ? activeAI.join(", ") : "none detected"),
+        "🧩 Models: " + (currentModels.length ? currentModels.join(" | ") : "not configured"),
         "🖥️ Runtime: " + process.platform + " / " + process.arch,
         "📦 Local commit: " + (localSHA ? localSHA.slice(0, 12) : "not recorded")
       ].join("\n");
@@ -186,9 +199,9 @@ module.exports = {
         "Latest update: " + (latest.commit.message || "Repository update").split("\n")[0] + "\n" +
         "Source: github.com/" + REPO + "\n\n" +
         "তোমার config.json ও configCommands.json settings অক্ষত থাকবে। Git না থাকলে archive fallback ব্যবহার হবে।\n\n" +
-        "Install করতে এই মেসেজে reply দিয়ে লিখো: Update now"
+        (alreadyCurrent ? "তোমার bot-এ main repo-র latest commit ইতিমধ্যে আছে।" : "Install করতে এই মেসেজে reply দিয়ে লিখো: Update now")
       );
-      if (sent?.messageID) global.GoatBot.onReply.set(sent.messageID, {
+      if (!alreadyCurrent && sent?.messageID) global.GoatBot.onReply.set(sent.messageID, {
         name: "update", author: String(event.senderID), threadID: String(event.threadID), latestSHA: remoteSHA
       });
     } catch (error) {
