@@ -104,12 +104,12 @@ module.exports = {
 
     // ─────────────── BAN ───────────────
     let target, reason;
-    if (event.messageReply?.senderID) {
-      target = event.messageReply.senderID;
-      reason = args.join(" ").trim();
-    } else if (Object.keys(event.mentions || {}).length) {
+    if (Object.keys(event.mentions || {}).length) {
       target = Object.keys(event.mentions)[0];
       reason = args.join(" ").replace(event.mentions[target], "").trim();
+    } else if (event.messageReply?.senderID) {
+      target = event.messageReply.senderID;
+      reason = args.join(" ").trim();
     } else if (!isNaN(args[0]) && args[0]) {
       target = args[0];
       reason = args.slice(1).join(" ").trim();
