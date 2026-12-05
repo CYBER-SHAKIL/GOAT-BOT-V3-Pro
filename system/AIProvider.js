@@ -4,11 +4,7 @@ const axios = require('axios');
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-const OPENROUTER_MODELS = [
-  'google/gemini-2.5-flash',
-  'openai/gpt-4o-mini',
-  'meta-llama/llama-3.3-70b-instruct:free'
-];
+const OPENROUTER_MODELS = ['openai/gpt-4o-mini'];
 
 const getOpenRouterKey = () => (process.env.OPENROUTER_API_KEY || '').trim();
 const getGeminiKey = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
@@ -46,7 +42,7 @@ async function chat(messages, options = {}) {
             'HTTP-Referer': 'https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro',
             'X-Title': 'GOAT BOT V3 PRO'
           },
-          timeout: options.timeout || 20000
+          timeout: options.timeout || 15000
         });
         const text = response.data?.choices?.[0]?.message?.content;
         if (typeof text === 'string' && text.trim()) {
@@ -81,7 +77,7 @@ async function chat(messages, options = {}) {
           },
           {
             headers: { 'Content-Type': 'application/json', 'X-goog-api-key': geminiKey },
-            timeout: options.timeout || 20000
+            timeout: options.timeout || 15000
           }
         );
         const text = response.data?.candidates?.[0]?.content?.parts
@@ -92,6 +88,8 @@ async function chat(messages, options = {}) {
         const status = error.response?.status;
         const detail = error.response?.data?.error?.message || error.message;
         errors.push(`Gemini ${model}${status ? ` (${status})` : ''}: ${String(detail).slice(0, 180)}`);
+        // Only try the secondary Gemini model when the primary model ID is unavailable.
+        if (status !== 404) break;
       }
     }
   }
