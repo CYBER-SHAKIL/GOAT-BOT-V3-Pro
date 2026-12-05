@@ -1,4 +1,4 @@
-const { Groq } = require('groq-sdk');
+const { chat: askProvider } = require('../../system/AIProvider');
 const fs = require('fs-extra');
 const path = require('path');
 
@@ -14,24 +14,12 @@ const saveTeaches = (data) => {
     fs.writeFileSync(TEACH_FILE, JSON.stringify(data, null, 2));
 };
 
-const askGroq = async (text) => {
-    if (!process.env.GROQ_API_KEY) return null;
-    try {
-        const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-        const res = await groq.chat.completions.create({
-            model: "openai/gpt-oss-20b",
-            messages: [
-                { role: "system", content: "তুমি SHAKIL এর Baby Bot। তুমি বাংলায় মিষ্টি, ভালোবাসাময় এবং মজাদার উত্তর দাও। সংক্ষিপ্ত থাকো।" },
-                { role: "user", content: text }
-            ],
-            max_tokens: 300,
-            temperature: 0.9
-        });
-        return res.choices[0]?.message?.content?.trim() || null;
-    } catch (error) {
-        console.error("[baby] Groq request failed:", error?.status, error?.message || error);
-        return null;
-    }
+const askAI = async (text) => {
+    const result = await askProvider([
+        { role: "system", content: "তুমি SHAKIL এর Baby Bot। বাংলায় মজার, বন্ধুসুলভ ও সংক্ষিপ্ত উত্তর দাও।" },
+        { role: "user", content: text }
+    ], { maxTokens: 300, temperature: 0.9 });
+    return result.text;
 };
 
 const findTeachMatch = (text) => {
@@ -150,7 +138,7 @@ module.exports = {
                 }, messageID);
             }
 
-            const reply = await askGroq(question);
+            const reply = await askAI(question);
             return api.sendMessage(reply || "😔 AI এখন busy! একটু পরে try করুন।", threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
             }, messageID);
@@ -170,8 +158,8 @@ module.exports = {
                     if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
                 }, event.messageID);
             }
-            const reply = await askGroq(text);
-            return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", event.threadID, (err, info) => {
+            const reply = await askAI(text);
+            return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। OPENROUTER_API_KEY অথবা GEMINI_API_KEY পরীক্ষা করুন।", event.threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
             }, event.messageID);
         } catch (error) {
@@ -199,7 +187,7 @@ module.exports = {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
                     }, event.messageID);
                 }
-                const reply = await askGroq(text);
+                const reply = await askAI(text);
                 return api.sendMessage(reply || "⚠️ AI উত্তর দিতে পারেনি। GROQ_API_KEY এবং Groq API access পরীক্ষা করুন।", event.threadID, (err, info) => {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
                     }, event.messageID);
