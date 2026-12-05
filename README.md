@@ -24,7 +24,7 @@
 
 <br>
 
-[![Facebook](https://img.shields.io/badge/Facebook_Page-MD_SHAKIL_HOSSEN-1877F2?style=flat-square&logo=facebook)](https://www.facebook.com/61588178231072)
+[![Facebook](https://img.shields.io/badge/Facebook_Page-MD_SHAKIL_HOSSEN-1877F2?style=flat-square&logo=facebook)](https://www.facebook.com/profile.php?id=61595978663077)
 [![Country](https://img.shields.io/badge/Country-Bangladesh_🇧🇩-006a4e?style=flat-square)](.)
 [![Base](https://img.shields.io/badge/Base-GoatBot_V2_Custom_Fork-ff6b6b?style=flat-square)](.)
 
@@ -308,7 +308,7 @@ Edit `config.json`:
   "prefix": "-",
   "adminBot": ["YOUR_FACEBOOK_UID"],
   "OWNER_NAME": "SHAKIL",
-  "OWNER_FB": "https://www.facebook.com/61588178231072",
+  "OWNER_FB": "https://www.facebook.com/profile.php?id=61595978663077",
   "language": "en",
   "autoRestart": {
     "time": 21600000
@@ -420,8 +420,8 @@ Use the included `render.yaml`. Set `NODE_VERSION=20.20.0` in environment.
 |:-----:|:------|
 | 🧑 Name | 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 |
 | 🌍 Country | Bangladesh 🇧🇩 |
-| 🆔 UID | `61590868708526` |
-| 📘 Facebook | [MD SHAKIL HOSSEN](https://www.facebook.com/61588178231072) |
+| 🆔 UID | `61595978663077` |
+| 📘 Facebook | [MD SHAKIL HOSSEN](https://www.facebook.com/profile.php?id=61595978663077) |
 | ⚡ Platform | Facebook Messenger |
 | 🔧 Base | GoatBot V3 — Custom Fork by CYBER SHAKIL |
 | 🤖 Bot Account | `61590672960902` |
@@ -434,8 +434,8 @@ Use the included `render.yaml`. Set `NODE_VERSION=20.20.0` in environment.
 
 <div align="center">
 
-[![Facebook](https://img.shields.io/badge/Facebook-MD_SHAKIL_HOSSEN-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://www.facebook.com/61588178231072)
-[![Bot Page](https://img.shields.io/badge/Bot_Page-SHAKIL_BOT_V3-FF6B9D?style=for-the-badge&logo=messenger&logoColor=white)](https://www.facebook.com/61588178231072)
+[![Facebook](https://img.shields.io/badge/Facebook-MD_SHAKIL_HOSSEN-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://www.facebook.com/profile.php?id=61595978663077)
+[![Bot Page](https://img.shields.io/badge/Bot_Page-SHAKIL_BOT_V3-FF6B9D?style=for-the-badge&logo=messenger&logoColor=white)](https://www.facebook.com/profile.php?id=61595978663077)
 
 </div>
 
