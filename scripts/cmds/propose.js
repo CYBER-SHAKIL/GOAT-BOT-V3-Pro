@@ -2,6 +2,7 @@ const axios = require('axios');
 const fs = require('fs-extra');
 const path = require('path');
 const { createCanvas, loadImage } = require('canvas');
+const { getTargetUID } = require('../../system/TargetResolver');
 
 module.exports = {
     config: {
@@ -18,8 +19,7 @@ module.exports = {
     onStart: async function ({ api, event, args, usersData }) {
         const { threadID, messageID, senderID, mentions, type, messageReply } = event;
         
-        let mentionID = type === "message_reply" ? messageReply.senderID : 
-                         Object.keys(mentions).length > 0 ? Object.keys(mentions)[0] : args[0];
+        const mentionID = getTargetUID(event, args);
 
         if (!mentionID) return api.sendMessage("Please mention someone or reply to a message! 💍", threadID, messageID);
 
