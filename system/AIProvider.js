@@ -1,12 +1,13 @@
 'use strict';
 
 const axios = require('axios');
+const { getKey } = require('./APIKeys');
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 const OPENROUTER_MODELS = ['openai/gpt-4o-mini'];
 
-const getOpenRouterKey = () => (process.env.OPENROUTER_API_KEY || '').trim();
-const getGeminiKey = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+const getOpenRouterKey = () => getKey('OPENROUTER');
+const getGeminiKey = () => getKey('GEMINI');
 
 function toGeminiContents(messages) {
   const system = messages.find(m => m.role === 'system')?.content || '';
