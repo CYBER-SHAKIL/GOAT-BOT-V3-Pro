@@ -1,6 +1,7 @@
 const fs = require("fs");
 const axios = require("axios");
 const path = require("path");
+const { getTargetUID } = require("../../system/TargetResolver");
 
 const baseApiUrl = async () => { throw new Error("❌ Image API সাময়িকভাবে বন্ধ আছে। একটু পরে try করুন।"); };
 module.exports = {
@@ -49,7 +50,7 @@ module.exports = {
                 const authorName = String.fromCharCode(77, 97, 104, 77, 85, 68);
                 
 
-                const mention = Object.keys(event.mentions)[0] || (event.messageReply && event.messageReply.senderID);
+                const mention = getTargetUID(event, args);
                 if (!mention) return message.reply(getLang("noTarget"));
 
                 const user1 = mention;
