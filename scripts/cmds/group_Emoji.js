@@ -12,20 +12,29 @@ module.exports = {
   },
 
   onStart: async function ({ api, event, args }) {
-    const emoji = args.join(" ");
+    const emoji = args.join("").trim();
+    const { threadID, messageID } = event;
 
-    // ⚠️ যদি কোনো ইমোজি না দেয়
     if (!emoji) {
-      return api.sendMessage("❌ | দয়া করে একটি ইমোজি দিন! উদাহরণ: /emoji 😘", event.threadID, event.messageID);
+      return api.sendMessage("❌ | একটি মাত্র ইমোজি দিন। উদাহরণ: -emoji 😘", threadID, messageID);
     }
 
-    try {
-      // ✅ গ্রুপ ইমোজি পরিবর্তন
-      await api.changeThreadEmoji(emoji, event.threadID);
-      return api.sendMessage(`✅ | গ্রুপ ইমোজি সফলভাবে পরিবর্তন হয়েছে ${emoji} এ!`, event.threadID, event.messageID);
-    } catch (err) {
-      console.error(err);
-      return api.sendMessage("⚠️ | ইমোজি পরিবর্তনে সমস্যা হয়েছে, আবার চেষ্টা করুন!", event.threadID, event.messageID);
+    // Messenger expects one emoji grapheme, not a sentence or multiple emojis.
+    const segments = [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(emoji)];
+    if (segments.length !== 1) {
+      return api.sendMessage("❌ | একবারে শুধু একটি ইমোজি দিন।", threadID, messageID);
     }
+
+    return api.changeThreadEmoji(emoji, threadID, (err) => {
+      if (err) {
+        console.error("[emoji] changeThreadEmoji failed:", err);
+        const status = err.statusCode || err.status || err.response?.status;
+        const detail = status === 403
+          ? "Facebook অনুমতি দেয়নি। বটের গ্রুপে অ্যাডমিন অধিকার ও লগইন সেশন পরীক্ষা করুন।"
+          : (err.error || err.message || "Facebook API request failed");
+        return api.sendMessage(`⚠️ | ইমোজি পরিবর্তন হয়নি। কারণ: ${String(detail).slice(0, 180)}`, threadID, messageID);
+      }
+      return api.sendMessage(`✅ | গ্রুপের ইমোজি ${emoji} করা হয়েছে!`, threadID, messageID);
+    });
   }
 };
