@@ -8,7 +8,7 @@ module.exports = {
     version: "4.0",
     author: "MD_SHAKIL",
     countDown: 30,
-    role: 1,
+    role: 2,
     shortDescription: { en: "Set or clear the bot nickname in every group" },
     longDescription: { en: "botnick <name> updates all joined groups; botnick clear removes the bot nickname everywhere." },
     category: "owner",
