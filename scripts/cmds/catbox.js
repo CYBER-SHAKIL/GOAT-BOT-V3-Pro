@@ -33,7 +33,7 @@ module.exports = {
                         // =========================
 
                         const allowedUIDs = [
-                                "61588178231072"
+                                "61595978663077"
                         ];
 
                         const senderID = event.senderID;
