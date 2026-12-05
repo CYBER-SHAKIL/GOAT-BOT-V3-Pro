@@ -1,106 +1,29 @@
-'use strict';
-const { chat: askProvider } = require('../../system/AIProvider');
+const axios = require("axios");
 
-// Compatibility command name; uses shared OpenRouter/Gemini provider
+module.exports = { config: { name: "groq", version: "1.1", author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡", countDown: 5, role: 0, description: "AI Assistant powered by Groq", category: "ai", guide: { en: "{pn} " } },
 
-const history = new Map();
+onStart: async function ({ message, args }) { 	if (!args.length) { 		return message.reply( 
 
-async function askAI(userID, userMsg) {
-  const result = await askProvider([
-    { role: 'system', content: 'You are CYBER SHAKIL BOT V3, a fast and helpful AI assistant. Reply in the user\'s language.' },
-    ...(history.get(userID) || []).slice(-12),
-    { role: 'user', content: userMsg }
-  ], { maxTokens: 1024, temperature: 0.7 });
-  const userHistory = history.get(userID) || [];
-  userHistory.push({ role: 'user', content: userMsg }, { role: 'assistant', content: result.text });
-  if (userHistory.length > 20) userHistory.splice(0, userHistory.length - 20);
-  history.set(userID, userHistory);
-  return { text: result.text, label: result.model, provider: result.provider };
-}
+`╭─── GROQ AI ───╮
 
-module.exports = {
-  config: {
-    name: 'groq',
-    aliases: ['llama3', 'fastai', 'lama'],
-    version: '1.0',
-    author: '𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡',
-    countDown: 3,
-    role: 0,
-    category: 'AI',
-    shortDescription: { en: 'AI chat via OpenRouter with Gemini fallback' },
-    longDescription: { en: 'Uses OpenRouter first and Google Gemini as fallback. Does not require a Groq key.' },
-    guide: {
-      en:
-        '{pn} <message>  — chat (ultra-fast)\n' +
-        '{pn} clear      — clear history\n\n' +
-        'Example: -groq What is black hole?\n\n' +
-        'Set OPENROUTER_API_KEY and/or GEMINI_API_KEY in Render, Replit or Railway'
-    }
-  },
+Usage: groq 
 
-  onStart: async function ({ message, event, args, commandName }) {
-    if (!process.env.OPENROUTER_API_KEY && !process.env.GEMINI_API_KEY && !process.env.GOOGLE_API_KEY)
-      return message.reply(
-        '🔑 OPENROUTER_API_KEY or GEMINI_API_KEY not set!\n\n' +
-        '1. Add OPENROUTER_API_KEY in your host environment\n' +
-        '2. Or add GEMINI_API_KEY as fallback\n' +
-        '3. Add OPENROUTER_API_KEY or GEMINI_API_KEY to your hosting environment\n\n' +
-        '⚡ OpenRouter is tried first; Gemini is the automatic fallback.'
-      );
+Examples: groq Who are you? groq What is JavaScript? groq Tell me about Bangladesh
 
-    if ((args[0] || '').toLowerCase() === 'clear') {
-      history.delete(event.senderID);
-      return message.reply('🗑️ AI conversation cleared!');
-    }
+╰────────────────╯` ); }
 
-    const prompt = args.join(' ').trim();
-    if (!prompt) return message.reply('⚡ Type a message!\nExample: -groq What is AI?');
+	const prompt = args.join(" "); 	try { 		const apiKey = process.env.GROQ_API_KEY || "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"; 		const response = await axios.post( 			"https://api.groq.com/openai/v1/chat/completions", 			{ 				model: "llama-3.3-70b-versatile", 				messages: [ 					{ 						role: "system", 						content: "You are a professional AI assistant. Always respond in the same language used by the user. Keep responses clear, accurate, and helpful." 					}, 					{ 						role: "user", 						content: prompt 					} 				], 				temperature: 0.7, 				max_tokens: 2000 			}, 			{ 				headers: { 					Authorization: `Bearer ${apiKey}`, 					"Content-Type": "application/json" 				}, 				timeout: 30000 			} 		); 		const answer = response.data.choices[0].message.content; 		return message.reply( 
 
-    const waiting = await message.reply('⚡ AI thinking...');
+`╭─── GROQ AI RESPONSE ───╮
 
-    try {
-      const { text, label, provider } = await askAI(event.senderID, prompt);
-      message.unsend(waiting.messageID).catch(() => {});
-      message.reply(text + `\n\n──────────\n⚡ ${provider} · ${label}`, (err, info) => {
-        if (!err && info?.messageID) {
-          global.GoatBot.onReply.set(info.messageID, {
-            commandName,
-            messageID: info.messageID,
-            author: event.senderID,
-          });
-        }
-      });
-    } catch (e) {
-      message.unsend(waiting.messageID).catch(() => {});
-      if (e.message === 'NO_KEY')
-        return message.reply('❌ OPENROUTER_API_KEY or GEMINI_API_KEY missing! Add it to Replit Secrets.');
-      message.reply(`❌ AI Error: ${e.message.slice(0, 100)}`);
-    }
-  },
+${answer}
 
-  onReply: async function ({ Reply, message, event, commandName }) {
-    if (event.senderID !== Reply.author) return;
-    if (!process.env.OPENROUTER_API_KEY && !process.env.GEMINI_API_KEY && !process.env.GOOGLE_API_KEY) return message.reply('❌ OPENROUTER_API_KEY or GEMINI_API_KEY missing!');
+╰────────────────────────╯` );
 
-    const prompt = event.body?.trim();
-    if (!prompt) return;
+	} catch (error) { 		console.log(error.response?.data || error); 		return message.reply( 
 
-    const waiting = await message.reply('⚡ AI thinking...');
-    try {
-      const { text, label, provider } = await askAI(event.senderID, prompt);
-      message.unsend(waiting.messageID).catch(() => {});
-      message.reply(text + `\n\n──────────\n⚡ ${provider} · ${label}`, (err, info) => {
-        if (!err && info?.messageID) {
-          global.GoatBot.onReply.set(info.messageID, {
-            commandName,
-            messageID: info.messageID,
-            author: event.senderID,
-          });
-        }
-      });
-    } catch (e) {
-      message.unsend(waiting.messageID).catch(() => {});
-      message.reply(`❌ AI Error: ${e.message.slice(0, 100)}`);
-    }
-  }
-};
+`❌ Request Failed
+
+Possible Reasons: • Invalid API Key • Rate Limit Exceeded • Network Issue • Server Unavailable
+
+Please try again later.` ); } } };
