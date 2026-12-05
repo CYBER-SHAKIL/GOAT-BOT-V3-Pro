@@ -72,7 +72,7 @@ for (const pathDir of [dirConfig, dirConfigCommands]) {
         }
 }
 const config = require(dirConfig);
-const { MAIN_OWNER_UID, getMainOwnerUID, getOwnerUIDs } = require("./scripts/cmds/Admin.js");
+const { MAIN_OWNER_UID, getMainOwnerUID, getOwnerUIDs } = require("./scripts/cmds/admin.js");
 if (config.whiteListMode?.whiteListIds && Array.isArray(config.whiteListMode.whiteListIds))
         config.whiteListMode.whiteListIds = config.whiteListMode.whiteListIds.map(id => id.toString());
 
