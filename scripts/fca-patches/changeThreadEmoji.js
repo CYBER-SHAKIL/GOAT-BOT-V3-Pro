@@ -4,6 +4,7 @@ const utils = require("../utils");
 
 module.exports = function (defaultFuncs, api, ctx) {
     return function changeThreadEmoji(emoji, threadID, callback) {
+        const hasCallback = typeof callback === "function";
         let resolveFunc = () => {};
         let rejectFunc = () => {};
         const returnPromise = new Promise((resolve, reject) => {
@@ -11,7 +12,7 @@ module.exports = function (defaultFuncs, api, ctx) {
             rejectFunc = reject;
         });
 
-        if (typeof callback !== "function") {
+        if (!hasCallback) {
             callback = function (err) {
                 if (err) return rejectFunc(err);
                 return resolveFunc();
@@ -44,6 +45,6 @@ module.exports = function (defaultFuncs, api, ctx) {
                 callback(err);
             });
 
-        return returnPromise;
+        return hasCallback ? undefined : returnPromise;
     };
 };
