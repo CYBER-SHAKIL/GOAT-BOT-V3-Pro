@@ -35,6 +35,10 @@ module.exports = {
                         ["scripts/cmds/Shell3.js", "Owner-only shell command"],
                         ["scripts/cmds/fix.js", "Owner-only bot repair command"],
                         ["scripts/cmds/Owner2.js", "Owner information command"],
+                        ["system/AIProvider.js", "Shared OpenRouter and Gemini AI fallback"],
+                        ["scripts/cmds/ai.js", "General AI chat command"],
+                        ["scripts/cmds/Bot.js", "Bot keyword AI reply"],
+                        ["scripts/cmds/Baby.js", "Baby keyword AI reply"],
                         ["scripts/events/autoRelogin.js", "Connection watchdog and owner alerts"]
                 ];
                 const rows = files
