@@ -1,6 +1,8 @@
 const axios = require("axios");
 const fs = require("fs-extra");
 const { loadImage, createCanvas } = require("canvas");
+const { getTargetUID } = require("../../system/TargetResolver");
+const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 module.exports = {
   config: {
@@ -12,7 +14,7 @@ module.exports = {
     longDescription: "Generate a premium style birthday wish card with avatar",
     category: "birthday",
     guide: {
-      en: "{pn} @tag"
+      en: "{pn} @mention / reply"
     }
   },
 
@@ -40,7 +42,7 @@ module.exports = {
       const bgPath = __dirname + "/cache/bgc.png";
       const avtPath = __dirname + "/cache/avt.png";
 
-      const mentionID = Object.keys(event.mentions)[0] || event.senderID;
+      const mentionID = getTargetUID(event, [], { allowSelf: true });
 
       const targetName = await usersData.getName(mentionID);
       const senderName = await usersData.getName(event.senderID);
@@ -49,13 +51,8 @@ module.exports = {
       const bgURL = "https://i.postimg.cc/k4RS69d8/20230921-195836.png";
 
       // Fetch avatar
-      const avtData = (
-        await axios.get(
-          `https://graph.facebook.com/${mentionID}/picture?width=720&height=720&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`,
-          { responseType: "arraybuffer" }
-        )
-      ).data;
-      fs.writeFileSync(avtPath, Buffer.from(avtData, "utf-8"));
+      const avtData = await getAvatarBuffer(api, mentionID);
+      fs.writeFileSync(avtPath, avtData);
 
       // Fetch bg
       const bgData = (await axios.get(bgURL, { responseType: "arraybuffer" }))
