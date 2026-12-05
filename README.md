@@ -144,8 +144,8 @@
 | `-admin add/remove/list` | Manage bot admins | Owner |
 | `-ban @user` | Ban user from bot | Admin |
 | `-unban @user` | Unban user | Admin |
-| `-kick @user` | Remove user from group | Admin |
-| `-kickall` | Remove all non-admins | Admin |
+| `-kick @mention / reply / UID` | Remove a selected group member | Admin |
+| `-kick all` | Remove all non-admin members | Admin |
 | `-kick all` | Same as kickall | Admin |
 | `-allnick <name>` | Set nickname for all members | Admin |
 | `-all <message>` | Tag all group members | Admin |
