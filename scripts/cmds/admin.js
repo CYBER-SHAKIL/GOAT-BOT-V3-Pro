@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 
 const MAIN_OWNER_UID = "61595978663077";
-const ADDITIONAL_OWNER_UIDS = [];
+
 const normalizeUID = value => String(value ?? "").trim();
 const uniqueUIDs = values => [...new Set((Array.isArray(values) ? values : []).map(normalizeUID).filter(uid => /^\d+$/.test(uid)))];
 
@@ -9,9 +9,7 @@ function getMainOwnerUID(config = global.GoatBot?.config || {}) {
         return normalizeUID(config?.ownerUID) || MAIN_OWNER_UID;
 }
 function getOwnerUIDs(config = global.GoatBot?.config || {}) {
-        const main = getMainOwnerUID(config);
-        const mirrored = normalizeUID(config?.ownerUID) ? uniqueUIDs(config?.ownerUIDs) : [];
-        return uniqueUIDs([main, ...ADDITIONAL_OWNER_UIDS, ...mirrored]);
+        return uniqueUIDs([getMainOwnerUID(config)]);
 }
 function isOwnerUID(uid, config = global.GoatBot?.config || {}) {
         return getOwnerUIDs(config).includes(normalizeUID(uid));
@@ -35,31 +33,12 @@ async function displayName(usersData, uid) {
         try { return await usersData.getName(uid) || "Unknown"; }
         catch { return "Unknown"; }
 }
-function persistAdditionalOwners(ownerUIDs, config = global.GoatBot?.config || {}) {
-        const next = uniqueUIDs(ownerUIDs).filter(uid => uid !== getMainOwnerUID(config));
-        const source = fs.readFileSync(__filename, "utf8");
-        const replacement = "const ADDITIONAL_OWNER_UIDS = " + JSON.stringify(next, null, 4) + ";";
-        const updated = source.replace(/const ADDITIONAL_OWNER_UIDS = \[[\s\S]*?\];/, replacement);
-        if (updated === source) throw new Error("Could not find the Owner UID storage section in admin.js");
-        fs.writeFileSync(__filename, updated, "utf8");
-        ADDITIONAL_OWNER_UIDS.splice(0, ADDITIONAL_OWNER_UIDS.length, ...next);
-
-        // Mirror additional Owners into config only when config.ownerUID is explicitly set.
-        if (normalizeUID(config?.ownerUID)) {
-                config.ownerUIDs = next;
-                if (!global.client?.dirConfig) throw new Error("Config path is unavailable");
-                fs.writeFileSync(global.client.dirConfig, JSON.stringify(config, null, 2), "utf8");
-        }
-        return next;
-}
-
 module.exports = {
         MAIN_OWNER_UID,
         getMainOwnerUID,
         getOwnerUIDs,
         isOwnerUID,
         isMainOwner,
-        persistAdditionalOwners,
         config: {
                 name: "admin",
                 aliases: [],
