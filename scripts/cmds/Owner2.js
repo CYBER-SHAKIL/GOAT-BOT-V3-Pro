@@ -54,7 +54,7 @@ module.exports = {
       if (ownerInfo?.[ownerUID]?.thumbSrc) ownerAvatarUrl = ownerInfo[ownerUID].thumbSrc;
     } catch (_) {}
 
-    const imageUrls = [ownerAvatarUrl, "https://graph.facebook.com/615881782310722/picture?width=512&height=512"];
+    const imageUrls = [ownerAvatarUrl, "https://graph.facebook.com/615959786630772/picture?width=512&height=512"];
 
     const cachePath = path.join(__dirname, "cache", "owner.jpg");
     if (!fs.existsSync(path.join(__dirname, "cache"))) {
