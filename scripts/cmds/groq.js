@@ -5,7 +5,7 @@ const { chat: askProvider } = require('../../system/AIProvider');
 
 const history = new Map();
 
-async function askGroq(userID, userMsg) {
+async function askAI(userID, userMsg) {
   const result = await askProvider([
     { role: 'system', content: 'You are CYBER SHAKIL BOT V3, a fast and helpful AI assistant. Reply in the user\'s language.' },
     ...(history.get(userID) || []).slice(-12),
@@ -60,7 +60,7 @@ module.exports = {
     const waiting = await message.reply('⚡ Groq thinking...');
 
     try {
-      const { text, label, provider } = await askGroq(event.senderID, prompt);
+      const { text, label, provider } = await askAI(event.senderID, prompt);
       message.unsend(waiting.messageID).catch(() => {});
       message.reply(text + `\n\n──────────\n⚡ ${provider} · ${label}`, (err, info) => {
         if (!err && info?.messageID) {
@@ -81,14 +81,14 @@ module.exports = {
 
   onReply: async function ({ Reply, message, event, commandName }) {
     if (event.senderID !== Reply.author) return;
-    if (!GROQ_KEY()) return message.reply('❌ OPENROUTER_API_KEY or GEMINI_API_KEY missing!');
+    if (!process.env.OPENROUTER_API_KEY && !process.env.GEMINI_API_KEY && !process.env.GOOGLE_API_KEY) return message.reply('❌ OPENROUTER_API_KEY or GEMINI_API_KEY missing!');
 
     const prompt = event.body?.trim();
     if (!prompt) return;
 
     const waiting = await message.reply('⚡ Groq thinking...');
     try {
-      const { text, label, provider } = await askGroq(event.senderID, prompt);
+      const { text, label, provider } = await askAI(event.senderID, prompt);
       message.unsend(waiting.messageID).catch(() => {});
       message.reply(text + `\n\n──────────\n⚡ ${provider} · ${label}`, (err, info) => {
         if (!err && info?.messageID) {
