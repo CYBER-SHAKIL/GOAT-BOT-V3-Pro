@@ -2,6 +2,7 @@
 
 const axios = require('axios');
 const log = require('../logger/log.js');
+const { getKey } = require('./APIKeys');
 
 const MODELS = {
   GPT: {
@@ -58,11 +59,11 @@ class AIRouter {
   selectModel(errorType = 'unknown') {
     const primary = ERROR_TYPE_MAP[errorType] || 'GROK';
     const model = MODELS[primary];
-    if (model && process.env[model.envKey]) {
+    if (model && getKey(model.envKey)) {
       return { key: primary, ...model };
     }
     for (const key of FALLBACK_ORDER) {
-      if (key !== primary && process.env[MODELS[key].envKey]) {
+      if (key !== primary && getKey(MODELS[key].envKey)) {
         return { key, ...MODELS[key] };
       }
     }
@@ -103,7 +104,7 @@ class AIRouter {
       max_tokens: 4096
     }, {
       headers: {
-        Authorization: `Bearer ${process.env[model.envKey]}`,
+        Authorization: `Bearer ${getKey(model.envKey)}`,
         'Content-Type': 'application/json'
       },
       timeout: 30000
@@ -118,7 +119,7 @@ class AIRouter {
       messages: [{ role: 'user', content: prompt }]
     }, {
       headers: {
-        'x-api-key': process.env[model.envKey],
+        'x-api-key': getKey(model.envKey),
         'anthropic-version': '2023-06-01',
         'Content-Type': 'application/json'
       },
@@ -133,7 +134,7 @@ class AIRouter {
     }, {
       headers: {
         'Content-Type': 'application/json',
-        'X-goog-api-key': process.env[model.envKey]
+        'X-goog-api-key': getKey(model.envKey)
       },
       timeout: 30000
     });
@@ -177,7 +178,7 @@ Return ONLY the fixed JavaScript code, no explanation, no markdown, no code fenc
 
   getAvailableModels() {
     return Object.entries(MODELS)
-      .filter(([, m]) => process.env[m.envKey])
+      .filter(([, m]) => getKey(m.envKey))
       .map(([key, m]) => ({ key, name: m.name }));
   }
 }
