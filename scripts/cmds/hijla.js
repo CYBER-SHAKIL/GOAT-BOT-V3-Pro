@@ -25,7 +25,7 @@ module.exports = {
 /* --- [ 🔐 FILE_CREATOR_INFORMATION ] ---
  * 🤖 BOT NAME: SHAKIL BOT
  * 👤 OWNER: MD SHAKIL HOSSEN 
- * 🔗 FACEBOOK: https://www.facebook.com/https://www.facebook.com/profile.php?id=61595978663077
+ * 🔗 FACEBOOK: https://www.facebook.com/profile.php?id=61595978663077
  * 📞 WHATSAPP: +8801934640061
  * 📍 LOCATION: CHUADANGA, BANGLADESH
  * 🛠️ PROJECT: SHAKIL BOT PROJECT (2026)
