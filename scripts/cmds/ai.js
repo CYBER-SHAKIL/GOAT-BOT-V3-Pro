@@ -1,72 +1,12 @@
 'use strict';
-const axios = require('axios');
-
-const OPENROUTER_KEY = () => process.env.OPENROUTER_API_KEY || '';
-const GROQ_KEY       = () => process.env.GROQ_API_KEY || '';
+const { chat: askProvider, getOpenRouterKey, getGeminiKey } = require('../../system/AIProvider');
 
 // Priority order: premium → free fallbacks
-const OR_MODELS = [
-  'openai/gpt-4.1',
-  'anthropic/claude-sonnet-4',
-  'anthropic/claude-3.5-sonnet',
-  'google/gemini-2.5-pro-preview',
-  'openai/gpt-4o',
-  'meta-llama/llama-3.1-8b-instruct:free',
-  'mistralai/mistral-7b-instruct:free',
-  'google/gemma-3-12b-it:free',
-];
 
 const conversations = new Map();
 
-async function askOpenRouter(messages) {
-  if (!OPENROUTER_KEY()) throw new Error('NO_OR_KEY');
-  for (const model of OR_MODELS) {
-    try {
-      const res = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-        model,
-        messages,
-        max_tokens: 1000,
-        temperature: 0.7,
-      }, {
-        headers: {
-          'Authorization': `Bearer ${OPENROUTER_KEY()}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://github.com/CYBER-SHAKIL',
-          'X-Title': 'CYBER SHAKIL BOT V3',
-        },
-        timeout: 30000,
-      });
-      const text = res.data?.choices?.[0]?.message?.content;
-      if (text) return { text, model };
-    } catch (_) { continue; }
-  }
-  throw new Error('OR_FAILED');
-}
-
-async function askGroq(messages) {
-  if (!GROQ_KEY()) throw new Error('NO_GROQ_KEY');
-  const res = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
-    model: 'llama3-70b-8192',
-    messages,
-    max_tokens: 1000,
-    temperature: 0.7,
-  }, {
-    headers: {
-      'Authorization': `Bearer ${GROQ_KEY()}`,
-      'Content-Type': 'application/json',
-    },
-    timeout: 20000,
-  });
-  const text = res.data?.choices?.[0]?.message?.content;
-  if (!text) throw new Error('GROQ_EMPTY');
-  return { text, model: 'groq/llama3-70b' };
-}
-
 async function askAI(messages) {
-  // Try OpenRouter first, then Groq as fallback
-  try { return await askOpenRouter(messages); } catch (_) {}
-  try { return await askGroq(messages); } catch (_) {}
-  throw new Error('All AI models failed. Set OPENROUTER_API_KEY or GROQ_API_KEY.');
+  return askProvider(messages, { maxTokens: 1000, temperature: 0.7 });
 }
 
 module.exports = {
@@ -77,7 +17,7 @@ module.exports = {
     author:   '𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡',
     countDown: 5,
     role:     0,
-    shortDescription: { en: 'Chat with AI (GPT-4.1 / Claude / Llama3)' },
+    shortDescription: { en: 'Chat with AI (OpenRouter / Gemini)' },
     longDescription:  { en: 'Multi-model AI — GPT-4.1, Claude Sonnet, Llama3, Gemini. Remembers conversation context. Falls back through free models automatically.' },
     category: 'AI',
     guide: {
@@ -93,7 +33,7 @@ module.exports = {
     en: {
       noInput:   '💬 Type a message!\n\nExample: -ai What is Bangladesh?',
       thinking:  '💭 Thinking...',
-      noKey:     '🔑 No AI key configured! Set OPENROUTER_API_KEY or GROQ_API_KEY.',
+      noKey:     '🔑 No AI key configured! Set OPENROUTER_API_KEY or GEMINI_API_KEY.',
       error:     '❌ AI Error: %1',
       cleared:   '🗑️ Conversation history cleared!',
       noHistory: 'No conversation history yet.',
@@ -101,7 +41,7 @@ module.exports = {
   },
 
   onStart: async function ({ message, args, getLang, event }) {
-    if (!OPENROUTER_KEY() && !GROQ_KEY())
+    if (!getOpenRouterKey() && !getGeminiKey())
       return message.reply(getLang('noKey'));
 
     const key = `${event.threadID}_${event.senderID}`;
@@ -136,12 +76,12 @@ module.exports = {
     if (hist.length > 20) hist.splice(0, hist.length - 20);
 
     try {
-      const { text, model } = await askAI([systemMsg, ...hist]);
+      const { text, model, provider } = await askAI([systemMsg, ...hist]);
       hist.push({ role: 'assistant', content: text });
       conversations.set(key, hist);
 
       const modelShort = model.split('/').pop().replace(/:free$/, ' ✦free');
-      return message.reply(`${text}\n\n──────────\n🤖 ${modelShort}`);
+      return message.reply(`${text}\n\n──────────\n🤖 ${provider} · ${modelShort}`);
     } catch (err) {
       return message.reply(getLang('error', err.message));
     }
