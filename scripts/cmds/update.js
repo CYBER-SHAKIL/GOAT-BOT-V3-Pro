@@ -14,7 +14,9 @@ const LAST_UPDATE_FILE = path.join(ROOT, ".goat-last-update.json");
 function formatBD(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "সময় পাওয়া যায়নি";
-  const datePart = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" }).format(date);\n  const timePart = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit", hour12: true }).format(date);\n  return datePart + ", " + timePart + " (Bangladesh Time)";
+  const datePart = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" }).format(date);
+  const timePart = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit", hour12: true }).format(date);
+  return datePart + ", " + timePart + " (Bangladesh Time)";
 }
 function readLastUpdate() {
   try { const saved = JSON.parse(fs.readFileSync(LAST_UPDATE_FILE, "utf8")); return saved && saved.at ? saved.at : null; }
@@ -208,8 +210,9 @@ module.exports = {
       return message.reply("❌ Update check failed: " + error.message);
     }
   },
-  onReply: async function ({ message, event, handleReply }) {
-    if (!isMainOwner(event.senderID) || String(event.senderID) !== String(handleReply.author))
+  onReply: async function ({ message, event, Reply }) {
+    const handleReply = Reply;
+    if (!handleReply || !isMainOwner(event.senderID) || String(event.senderID) !== String(handleReply.author))
       return message.reply("❌ শুধু যে Main Owner update check করেছে, সে-ই install করতে পারবে।");
     if (!["update now", "upgrade"].includes(String(event.body || "").trim().toLowerCase()))
       return message.reply("Update বাতিল। Install করতে reply দিয়ে 'Update now' অথবা 'Upgrade' লিখো।");
