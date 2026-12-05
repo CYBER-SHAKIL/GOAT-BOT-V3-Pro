@@ -194,7 +194,10 @@ module.exports = {
             }
 
             const rand = randomReplies[Math.floor(Math.random() * randomReplies.length)];
-            return api.sendMessage(rand, event.threadID, event.messageID);
+            return api.sendMessage(rand, event.threadID, (err, info) => {
+                if (!err && info?.messageID)
+                    global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
+            }, event.messageID);
         } catch (error) {
             console.error("[baby] onChat failed:", error?.status, error?.message || error);
         }
