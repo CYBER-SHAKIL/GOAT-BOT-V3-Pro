@@ -17,18 +17,17 @@ module.exports = {
   },
 
   onStart: async function ({ message, usersData, event, args, api }) {
-    const { senderID, messageReply, messageID } = event;
-
-    if (!messageReply) return message.reply("Please reply to a message to create double chat!");
+    const { senderID, messageReply, messageID, mentions = {} } = event;
+    const targetID = String(messageReply?.senderID || Object.keys(mentions)[0] || "");
+    if (!targetID) return message.reply("কাউকে reply অথবা mention করে ব্যবহার করো।");
 
     message.reaction("⏳", messageID);
 
     try {
       // রিপ্লাই দেওয়া ব্যক্তির তথ্য (Target)
-      const targetID = messageReply.senderID;
       const targetName = await usersData.getName(targetID);
       const targetAvatar = `https://graph.facebook.com/${targetID}/picture?width=512&height=512&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
-      const targetMsg = messageReply.body || "No text";
+      const targetMsg = messageReply?.body || "Hello!";
 
       // আপনার তথ্য (You)
       const myName = await usersData.getName(senderID);
@@ -68,9 +67,10 @@ module.exports = {
         ]
       };
 
-      const res = await axios.post("https://bot.lyo.su/quote/generate", quoteData);
+      const res = await axios.post("https://bot.lyo.su/quote/generate", quoteData, { timeout: 30000 });
       const pathImg = __dirname + `/fake_double_${messageID}.png`;
-      fs.writeFileSync(pathImg, Buffer.from(res.data.result.image, 'base64'));
+      if (!res.data?.result?.image) throw new Error("Quote image API returned no image");
+      fs.writeFileSync(pathImg, Buffer.from(res.data.result.image, "base64"));
 
       message.reaction("✅", messageID);
       await message.reply({
@@ -78,10 +78,10 @@ module.exports = {
         attachment: fs.createReadStream(pathImg)
       });
       
-      return fs.unlinkSync(pathImg);
+      try { fs.unlinkSync(pathImg); } catch (_) {}
 
     } catch (err) {
-      console.error(err);
+      console.error("[xreply]", err?.stack || err);
       message.reaction("❌", messageID);
       return message.reply("Error! Try again later.");
     }
