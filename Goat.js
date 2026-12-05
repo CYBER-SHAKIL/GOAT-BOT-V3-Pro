@@ -73,7 +73,6 @@ for (const pathDir of [dirConfig, dirConfigCommands]) {
 }
 const config = require(dirConfig);
 const { MAIN_OWNER_UID, getMainOwnerUID, getOwnerUIDs } = require("./scripts/cmds/admin.js");
-const LEGACY_OWNER_UID = "61590868708526";
 if (config.whiteListMode?.whiteListIds && Array.isArray(config.whiteListMode.whiteListIds))
         config.whiteListMode.whiteListIds = config.whiteListMode.whiteListIds.map(id => id.toString());
 
@@ -104,9 +103,9 @@ if (process.env.VIP_USERS) {
 })();
 // Keep owner separate from bot-admin and VIP lists; ignore the previous owner UID.
 config.adminBot = [...new Set((Array.isArray(config.adminBot) ? config.adminBot : []).map(String))]
-        .filter(uid => !getOwnerUIDs(config).includes(uid) && uid !== LEGACY_OWNER_UID);
+        .filter(uid => !getOwnerUIDs(config).includes(uid));
 config.vipUsers = [...new Set((Array.isArray(config.vipUsers) ? config.vipUsers : []).map(String))]
-        .filter(uid => !getOwnerUIDs(config).includes(uid) && uid !== LEGACY_OWNER_UID);
+        .filter(uid => !getOwnerUIDs(config).includes(uid));
 
 // ──────────────────────────────────────────────────────────────────────────────
 
