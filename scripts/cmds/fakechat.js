@@ -1,7 +1,8 @@
 const fs = require("fs-extra");
 const path = require("path");
-const fetch = require("node-fetch");
 const { createCanvas, loadImage } = require("canvas");
+const { getTargetUID } = require("../../system/TargetResolver");
+const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 const balancePath = __dirname + "/coinxbalance.json";
 if (!fs.existsSync(balancePath))
@@ -20,13 +21,11 @@ function setBalance(userID, balance) {
   fs.writeFileSync(balancePath, JSON.stringify(data, null, 2));
 }
 
-// DP loader
-async function loadUserDP(uid) {
+// DP loader: use the FCA-provided avatar URL first, then a safe placeholder.
+async function loadUserDP(api, uid) {
   try {
-    const url = `https://graph.facebook.com/${uid}/picture?height=1500&width=1500&access_token=6628568379|c1e620fa708a1d5696fb991c1bde5662`;
-    const buffer = await fetch(url).then(res => res.arrayBuffer());
-    return await loadImage(Buffer.from(buffer));
-  } catch (e) {
+    return await loadImage(await getAvatarBuffer(api, uid));
+  } catch (_) {
     return await loadImage("https://i.postimg.cc/kgjgP6QX/messenger-dp.png");
   }
 }
@@ -84,11 +83,8 @@ module.exports = {
     const input = args.join(" ").split("-").map(a => a.trim());
     let [target, text1, text2 = ""] = input;
 
-    let uid;
-    if (event.mentions && Object.keys(event.mentions).length > 0)
-      uid = Object.keys(event.mentions)[0];
-    else if (/^\d{6,}$/.test(target)) uid = target;
-    else return message.reply("❌ Invalid UID!");
+    const uid = getTargetUID(event, [target], { allowSelf: false });
+    if (!uid) return message.reply("❌ কাউকে mention/reply করো অথবা UID দাও।");
 
     let name = "User";
     try {
@@ -104,7 +100,7 @@ module.exports = {
     setBalance(senderID, bal - cost);
 
     // Load DP
-    const dp = await loadUserDP(uid);
+    const dp = await loadUserDP(api, uid);
 
     // Canvas
     const width = 1080, height = 1500;
