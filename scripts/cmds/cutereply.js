@@ -19,14 +19,9 @@ const last = {};
 
 const TRIGGERS = [
   {
-    words: ["shakil", "Shakil", "SHAKIL", "শাকিল"],
-    text: "👉আমার বস♻️ 𝗦𝗛𝗔𝗞𝗜𝗟 এখন বিজি আছে । তার ইনবক্সে মেসেজ দিয়ে রাখো [https://www.facebook.com/profile.php?id=61595978663077] 🔰 ♪√বস ফ্রি হলে আসবে,! 😜🐒",
-    images: []
-  },
-  {
-    words: ["@Samia", "@Samia R jamai", "@সিৃঁ'জুৃঁ'কাৃঁ সিৃঁ'জুৃঁ"],
+    words: ["@Shakil", "Samia R jamai", "শাকিল"],
     text: "-আমাকে মেনশন দিয়ে লাভ নাই- কারণ আমি একটা মেসেঞ্জার চ্যাট রোবট,🤖 আমাকে বানানো হয়েছে শুধুমাত্র আপনাদেরকে বিনোদনের জন্য, আমাকে বানিয়েছেন আমার বস SHAKIL-😽🫶 [https://www.facebook.com/profile.php?id=61595978663077] 🌺",
-    images: []
+    images: ["https://files.catbox.moe/1vk65o.jpg"]
   }
 ];
 
