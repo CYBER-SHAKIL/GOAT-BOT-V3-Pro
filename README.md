@@ -20,7 +20,7 @@
 <br>
 
 > ### 👑 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 — CYBER SHAKIL
-> *The most powerful Bangladeshi Facebook Messenger Bot, built on GoatBot V3*
+> *The most powerful Bangladeshi Facebook Messenger Bot, built on GOAT BOT V3*
 
 <br>
 
@@ -307,7 +307,7 @@ Edit `config.json`:
 {
   "prefix": "-",
   "adminBot": ["YOUR_FACEBOOK_UID"],
-  "OWNER_NAME": "SHAKIL",
+  "OWNER_NAME": "ᴍᴅ sʜᴀᴋɪʟ ʜᴏssᴇɴ",
   "OWNER_FB": "https://www.facebook.com/profile.php?id=61595978663077",
   "language": "en",
   "autoRestart": {
@@ -423,8 +423,7 @@ Use the included `render.yaml`. Set `NODE_VERSION=20.20.0` in environment.
 | 🆔 UID | `61595978663077` |
 | 📘 Facebook | [MD SHAKIL HOSSEN](https://www.facebook.com/profile.php?id=61595978663077) |
 | ⚡ Platform | Facebook Messenger |
-| 🔧 Base | GoatBot V3 — Custom Fork by CYBER SHAKIL |
-| 🤖 Bot Account | `61590672960902` |
+| 🔧 Base | GOATBOT V3 — Custom Fork by CYBER SHAKIL |
 
 </div>
 
@@ -449,13 +448,13 @@ Use the included `render.yaml`. Set `NODE_VERSION=20.20.0` in environment.
 
 <br><br>
 
-**🔒 All versions not released from this official repo are FAKE**
+**🔒 All versions not released from this official repo are FAKE** (**🔒 এই অফিসিয়াল রিপো থেকে প্রকাশিত হয়নি এমন সমস্ত সংস্করণ নকল**)
 
 <br>
 
-![Visitor Count](https://visitor-badge.laobi.icu/badge?page_id=CYBER-SHAKIL.Goat-bot-v3&style=flat-square&color=blueviolet)
-[![Stars](https://img.shields.io/github/stars/CYBER-SHAKIL/Goat-bot-v3?style=flat-square&color=yellow&label=⭐%20Stars)](https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro)
-[![Forks](https://img.shields.io/github/forks/CYBER-SHAKIL/Goat-bot-v3?style=flat-square&color=orange&label=🍴%20Forks)](https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro)
+![Visitor Count](https://visitor-badge.laobi.icu/badge?page_id=CYBER-SHAKIL/GOAT-BOT-V3-Pro&style=flat-square&color=blueviolet)
+[![Stars](https://img.shields.io/github/stars/CYBER-SHAKIL/GOAT-BOT-V3-Pro?style=flat-square&color=yellow&label=⭐%20Stars)](https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro)
+[![Forks](https://img.shields.io/github/forks/CYBER-SHAKIL/GOAT-BOT-V3-Pro?style=flat-square&color=orange&label=🍴%20Forks)](https://github.com/CYBER-SHAKIL/GOAT-BOT-V3-Pro)
 
 <br>
 
