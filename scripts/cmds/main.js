@@ -2,52 +2,48 @@ const fs = require("fs");
 const path = require("path");
 
 module.exports = {
-        config: {
-                name: "main",
-                aliases: ["mainfile", "corefiles"],
-                version: "1.0",
-                author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
-                countDown: 5,
-                role: 0,
-                shortDescription: { en: "Show the bot's main/core files" },
-                longDescription: { en: "Lists important startup, config, handler and role-management files." },
-                category: "system",
-                guide: { en: "{pn}" }
-        },
-        onStart: async function ({ message }) {
-                const root = process.cwd();
-                const files = [
-                        ["index.js", "Main entry point"],
-                        ["Goat.js", "Bot startup and initialization"],
-                        ["config.json", "Bot configuration"],
-                        ["configCommands.json", "Command configuration"],
-                        ["package.json", "Dependencies and scripts"],
-                        ["bot/login/login.js", "Facebook login and session"],
-                        ["bot/login/loadScripts.js", "Loads commands and event scripts"],
-                        ["bot/handler/handlerEvents.js", "Message/event handler and role checks"],
-                        ["scripts/cmds/admin.js", "Bot Admin management; combined role list"],
-                        ["scripts/cmds/vip.js", "Standalone VIP list and management"],
-                        ["scripts/cmds/Addowner.js", "Main Owner-only additional Owner manager"],
-                        ["scripts/cmds/Gcadmin.js", "Facebook group admin manager"],
-                        ["scripts/cmds/setting.js", "General bot settings panel"],
-                        ["scripts/events/vip.js", "VIP event and cache handler"],
-                        ["scripts/cmds/Shell.js", "Owner-only file manager"],
-                        ["scripts/cmds/Shell3.js", "Owner-only shell command"],
-                        ["scripts/cmds/fix.js", "Owner-only bot repair command"],
-                        ["scripts/cmds/Owner2.js", "Owner information command"],
-                        ["system/AIProvider.js", "Shared OpenRouter and Gemini AI fallback"],
-                        ["scripts/cmds/ai.js", "General AI chat command"],
-                        ["scripts/cmds/sysinfo.js", "System monitor command"],
-                        ["scripts/cmds/up.js", "Uptime dashboard command"],
-                        ["scripts/cmds/up2.js", "Second uptime dashboard"],
-                        ["scripts/cmds/up3.js", "Third uptime dashboard"],
-                        ["scripts/cmds/Bot.js", "Bot keyword AI reply"],
-                        ["scripts/cmds/Baby.js", "Baby keyword AI reply"],
-                        ["scripts/events/autoRelogin.js", "Connection watchdog and owner alerts"]
-                ];
-                const rows = files
-                        .filter(([file]) => fs.existsSync(path.join(root, file)))
-                        .map(([file, description], index) => (index + 1) + ". " + file + "\n   ↳ " + description);
-                return message.reply("📂 BOT MAIN FILES\n━━━━━━━━━━━━━━━━━━\n" + rows.join("\n\n") + "\n\nTotal: " + rows.length + " core files");
-        }
+  config: {
+    name: "main",
+    aliases: ["mainfile", "corefiles", "commandfiles"],
+    version: "2.0",
+    author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
+    countDown: 5,
+    role: 0,
+    shortDescription: { en: "Show all command files automatically" },
+    longDescription: { en: "Lists every JavaScript command file currently present in scripts/cmds. New files appear and deleted files disappear automatically." },
+    category: "system",
+    guide: { en: "{pn} [page]" }
+  },
+
+  onStart: async function ({ message, args }) {
+    const commandDir = path.join(process.cwd(), "scripts", "cmds");
+    if (!fs.existsSync(commandDir)) return message.reply("❌ scripts/cmds directory পাওয়া যায়নি।");
+
+    const files = fs.readdirSync(commandDir)
+      .filter(file => file.endsWith(".js"))
+      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+    if (!files.length) return message.reply("📂 কোনো command file পাওয়া যায়নি।");
+
+    const pageSize = 35;
+    const totalPages = Math.ceil(files.length / pageSize);
+    const requestedPage = Number.parseInt(args[0], 10);
+    const page = Number.isFinite(requestedPage) ? Math.min(Math.max(requestedPage, 1), totalPages) : 1;
+    const start = (page - 1) * pageSize;
+    const current = files.slice(start, start + pageSize);
+
+    const body = current.map((file, index) => {
+      const number = start + index + 1;
+      return number + ". " + path.basename(file, ".js") + ".js";
+    }).join("\n");
+
+    return message.reply(
+      "📂 SHAKIL BOT — COMMAND FILES\n" +
+      "━━━━━━━━━━━━━━━━━━━━\n" +
+      body + "\n\n" +
+      `📦 Total files: ${files.length}\n📄 Page: ${page}/${totalPages}\n` +
+      (totalPages > 1 ? `Next: -main ${Math.min(page + 1, totalPages)} | Previous: -main ${Math.max(page - 1, 1)}` : "") +
+      "\n\nℹ️ এই list scripts/cmds folder থেকে live scan হয়; নতুন file add বা delete করলে list নিজে থেকেই update হবে।"
+    );
+  }
 };
