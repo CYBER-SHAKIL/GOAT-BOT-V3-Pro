@@ -50,7 +50,7 @@ module.exports = {
       "https://i.imgur.com/6Q2REDp.jpeg",
       "https://files.catbox.moe/qg25b3.mp4",
       "https://files.catbox.moe/dslsa0.jpg",
-      ""
+      "https://files.catbox.moe/q2us0o.png"
       // ,"https://files.catbox.moe/video2.mp4"
       // ,"https://files.catbox.moe/video3.mp4"
     ];
