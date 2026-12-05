@@ -22,7 +22,7 @@ module.exports = {
       if (typeof value === "object")
         return normalizeID(value.id ?? value.userID ?? value.uid ?? value.senderID);
       const id = String(value).trim();
-      return /^\\d+$/.test(id) ? id : "";
+      return /^\d+$/.test(id) ? id : "";
     };
 
     try {
@@ -54,7 +54,7 @@ module.exports = {
       if (replyUID) targets.add(replyUID);
 
       for (const arg of rawArgs) {
-        for (const match of (arg.match(/\\b\\d{6,}\\b/g) || [])) {
+        for (const match of (arg.match(/\b\d{6,}\b/g) || [])) {
           const uid = normalizeID(match);
           if (uid) targets.add(uid);
         }
