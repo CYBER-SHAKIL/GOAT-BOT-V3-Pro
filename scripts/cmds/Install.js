@@ -66,7 +66,7 @@ module.exports = {
     version: "3.0",
     author: "Rx Abdullah",
     countDown: 3,
-    role: 2,
+    role: 3,
     hasPrefix: false,
     description: "Install command via reply / code / url",
     category: "owner"
