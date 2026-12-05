@@ -267,7 +267,7 @@ function handleStatus(message) {
     `  🔑 AI Key  : ${hasKey ? '✅ Set' : '❌ Missing'}\n` +
     `  🏷️ Version : V3.0.0\n` +
     `  👑 Owner   : 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡\n` +
-    `  🆔 UID     : 61590868708526\n` +
+    `  🆔 UID     : 61595978663077\n` +
     `╚════════════════════╝`
   );
 }
