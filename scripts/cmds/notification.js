@@ -1,136 +1,93 @@
 const { getStreamsFromAttachment } = global.utils;
+const MEDIA_TYPES = ["photo", "png", "animated_image", "video", "audio", "file"];
 
 module.exports = {
   config: {
     name: "notification",
     aliases: ["notify", "noti"],
-    version: "2.0",
+    version: "2.1",
     author: "SHAKIL | Modified by 𝗦𝗛𝗔𝗞𝗜𝗟",
     countDown: 5,
     role: 2,
-    description: {
-      en: "Send notification from admin to all groups. Replies are forwarded to admin."
-    },
+    description: { en: "Broadcast a message or replied media to all bot groups" },
     category: "owner",
-    guide: {
-      en: "{pn} <message>"
-    },
-    envConfig: {
-      delayPerGroup: 250
-    }
+    guide: { en: "{pn} <text> — or reply to text/photo/video/GIF/voice with {pn}" },
+    envConfig: { delayPerGroup: 350 }
   },
 
   langs: {
     en: {
-      missingMessage: "Please enter the message you want to send to all groups",
-      notification: "📢 Notification from Bot Admin\n(Reply to send feedback to admin)",
+      missingMessage: "⚠️ Reply to a message/media or type the notification text.",
       sendingNotification: "⏳ Sending notification to %1 groups...",
-      sentNotification: "✅ Sent to %1 groups successfully",
-      errorSendingNotification: "❌ Error sending to %1 groups:\n%2",
-      replyReceived: "💬 Reply from %1\n📌 Group: %2\n────────────\n%3",
-      replyForwarded: "✅ Your reply has been forwarded to admin!"
+      sentNotification: "✅ Successfully sent to %1 groups.",
+      errorSendingNotification: "❌ Failed for %1 groups."
     }
   },
 
-  onStart: async function ({ message, api, event, args, commandName, envCommands, threadsData, usersData, getLang }) {
-    const delayPerGroup = envCommands?.[commandName]?.delayPerGroup ?? envCommands?.notification?.delayPerGroup ?? 250;
-    const repliedMessage = event.messageReply || null;
-    const notificationText = String(args.length ? args.join(" ") : (repliedMessage?.body || ""));
+  onStart: async function ({ message, api, event, args, commandName, envCommands, threadsData, getLang }) {
+    const delay = Math.max(150, Number(
+      envCommands?.[commandName]?.delayPerGroup ??
+      envCommands?.notification?.delayPerGroup ?? 350
+    ));
+
+    const replied = event.messageReply || null;
     const sourceAttachments = [
       ...(event.attachments || []),
-      ...(repliedMessage?.attachments || [])
-    ].filter(item => ["photo", "png", "animated_image", "video", "audio"].includes(item.type));
+      ...(replied?.attachments || [])
+    ].filter(item => item?.url && (!item.type || MEDIA_TYPES.includes(item.type)));
 
-    if (!notificationText.trim() && sourceAttachments.length === 0)
+    const textParts = [];
+    if (replied?.body?.trim()) textParts.push(replied.body.trim());
+    if (args?.length) textParts.push(args.join(" ").trim());
+    const notificationText = textParts.filter(Boolean).join("\\n\\n");
+
+    if (!notificationText && sourceAttachments.length === 0)
       return message.reply(getLang("missingMessage"));
 
-    const attachmentStreams = sourceAttachments.length
-      ? await getStreamsFromAttachment(sourceAttachments)
-      : [];
+    const body = [
+      "🔔 𝗡𝗢𝗧𝗜𝗙𝗜𝗖𝗔𝗧𝗜𝗢𝗡",
+      "━━━━━━━━━━━━━━━━━━",
+      notificationText,
+      "━━━━━━━━━━━━━━━━━━",
+      "📢 From: GOAT BOT Admin"
+    ].filter(Boolean).join("\\n");
 
-    const formSend = {
-      body: `${getLang("notification")}\n────────────────\n${notificationText.trim()}`,
-      ...(attachmentStreams?.length ? { attachment: attachmentStreams } : {})
-    };
-
-    const allThreadID = (await threadsData.getAll()).filter(
-      t => t.isGroup && t.members.find(m => m.userID == api.getCurrentUserID())?.inGroup
+    const allThreads = await threadsData.getAll();
+    const groups = allThreads.filter(thread =>
+      thread.isGroup &&
+      thread.members?.some(member =>
+        String(member.userID) === String(api.getCurrentUserID()) && member.inGroup !== false
+      )
     );
-    message.reply(getLang("sendingNotification", allThreadID.length));
 
-    let sendSucces = 0;
-    const sendError = [];
-    const wattingSend = [];
+    await message.reply(getLang("sendingNotification", groups.length));
 
-    for (const thread of allThreadID) {
-      const tid = thread.threadID;
+    let success = 0;
+    let failed = 0;
+    for (const thread of groups) {
       try {
-        wattingSend.push({
-          threadID: tid,
-          threadName: thread.threadName || tid,
-          pending: api.sendMessage(formSend, tid, (err, info) => {
-            if (!err && info?.messageID) {
-              global.GoatBot.onReply.set(info.messageID, {
-                commandName,
-                threadID: tid,
-                threadName: thread.threadName || tid,
-                authorID: event.senderID
-              });
-            }
-          })
-        });
-        await new Promise(resolve => setTimeout(resolve, delayPerGroup));
-      } catch (e) {
-        sendError.push(tid);
+        // Streams are one-shot. Recreate them for every destination group.
+        const attachment = sourceAttachments.length
+          ? await getStreamsFromAttachment(sourceAttachments)
+          : [];
+        const payload = {
+          body,
+          ...(attachment.length ? { attachment } : {})
+        };
+        await api.sendMessage(payload, thread.threadID);
+        success++;
+      } catch (error) {
+        failed++;
+        console.error("[NOTIFICATION SEND ERROR]", thread.threadID, error?.message || error);
       }
+      await new Promise(resolve => setTimeout(resolve, delay));
     }
 
-    for (const sended of wattingSend) {
-      try {
-        await sended.pending;
-        sendSucces++;
-      } catch (e) {
-        const { errorDescription } = e;
-        if (!sendError.some(item => item.errorDescription == errorDescription))
-          sendError.push({ threadIDs: [sended.threadID], errorDescription });
-        else
-          sendError.find(item => item.errorDescription == errorDescription).threadIDs.push(sended.threadID);
-      }
-    }
-
-    let msg = "";
-    if (sendSucces > 0)
-      msg += getLang("sentNotification", sendSucces) + "\n";
-    if (sendError.length > 0)
-      msg += getLang("errorSendingNotification",
-        sendError.reduce((a, b) => a + (b.threadIDs?.length || 1), 0),
-        sendError.reduce((a, b) => a + `\n - ${b.errorDescription || b}\n  + ${(b.threadIDs || [b]).join("\n  + ")}`, "")
-      );
-    message.reply(msg);
-  },
-
-  onReply: async function ({ api, event, Reply, usersData, getLang }) {
-    const { threadID: fromGroupID, threadName: fromGroupName, authorID } = Reply;
-
-    const senderName = (await usersData.get(event.senderID))?.name || "Unknown";
-    const replyText = event.body || "(no text)";
-
-    const adminMsg = getLang("replyReceived", senderName, fromGroupName || fromGroupID, replyText);
-
-    const adminBots = global.GoatBot?.config?.adminBot || [];
-    for (const adminID of adminBots) {
-      try {
-        await api.sendMessage(adminMsg, adminID);
-      } catch (_) {}
-    }
-
-    const ownerThread = global.GoatBot?.config?.ownerThread;
-    if (ownerThread) {
-      try {
-        await api.sendMessage(adminMsg, ownerThread);
-      } catch (_) {}
-    }
-
-    await api.sendMessage(getLang("replyForwarded"), event.threadID, event.messageID);
+    return message.reply(
+      "📣 𝗕𝗥𝗢𝗔𝗗𝗖𝗔𝗦𝗧 𝗥𝗘𝗦𝗨𝗟𝗧\\n━━━━━━━━━━━━━━━━━━\\n" +
+      "✅ Sent: " + success + "\\n" +
+      "❌ Failed: " + failed + "\\n" +
+      "👥 Total groups: " + groups.length
+    );
   }
 };
