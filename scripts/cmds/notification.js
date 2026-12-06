@@ -74,7 +74,15 @@ module.exports = {
           body,
           ...(attachment.length ? { attachment } : {})
         };
-        await api.sendMessage(payload, thread.threadID);
+        const sentInfo = await api.sendMessage(payload, thread.threadID);
+        if (sentInfo?.messageID) {
+          global.GoatBot.onReply.set(sentInfo.messageID, {
+            commandName,
+            threadID: thread.threadID,
+            threadName: thread.threadName || thread.threadID,
+            authorID: event.senderID
+          });
+        }
         success++;
       } catch (error) {
         failed++;
@@ -89,5 +97,36 @@ module.exports = {
       "❌ Failed: " + failed + "\\n" +
       "👥 Total groups: " + groups.length
     );
+  },
+
+  onReply: async function ({ api, event, Reply, usersData }) {
+    const senderName = await usersData.getName(event.senderID).catch(() => "Unknown");
+    const groupName = Reply.threadName || Reply.threadID;
+    const attachments = (event.attachments || []).filter(item => item?.url);
+    const replyBody = [
+      "💬 𝗡𝗢𝗧𝗜𝗙𝗜𝗖𝗔𝗧𝗜𝗢𝗡 𝗥𝗘𝗣𝗟𝗬",
+      "━━━━━━━━━━━━━━━━━━",
+      "👤 " + senderName,
+      "👥 " + groupName,
+      event.body || "(Media reply)"
+    ].join("\\n");
+
+    const recipients = [...new Set([
+      ...(global.GoatBot?.config?.adminBot || []).map(String),
+      require("./admin.js").getMainOwnerUID(global.GoatBot?.config || {})
+    ])];
+    let forwarded = false;
+    for (const uid of recipients) {
+      try {
+        const attachment = attachments.length ? await getStreamsFromAttachment(attachments) : [];
+        await api.sendMessage({
+          body: replyBody,
+          ...(attachment.length ? { attachment } : {})
+        }, uid);
+        forwarded = true;
+      } catch (_) {}
+    }
+    if (forwarded)
+      return api.sendMessage("✅ Reply sent to bot admin.", event.threadID, event.messageID);
   }
 };
