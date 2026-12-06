@@ -1,3 +1,6 @@
+const axios = require("axios");
+const { Readable } = require("stream");
+
 const IMAGE_URLS = [
   "https://i.imgur.com/ZOloNAC.jpeg",
   "https://i.imgur.com/LTB5bEf.jpeg",
@@ -9,7 +12,7 @@ const IMAGE_URLS = [
   "https://i.imgur.com/EOSKEF5.jpeg"
 ];
 
-// Shuffle-bag: every image is used once before the list is shuffled again.
+// Shuffle-bag: use every image once before reshuffling.
 let imageDeck = [];
 let lastImage = null;
 
@@ -29,10 +32,26 @@ function nextImage() {
   return lastImage;
 }
 
+async function getImageAttachment(url) {
+  const response = await axios.get(url, {
+    responseType: "arraybuffer",
+    timeout: 20000,
+    maxContentLength: 15 * 1024 * 1024,
+    headers: { "User-Agent": "Mozilla/5.0 GOAT-BOT-V3-Pro" }
+  });
+  const contentType = String(response.headers["content-type"] || "");
+  if (!contentType.startsWith("image/")) {
+    throw new Error("Image host did not return an image (" + contentType + ")");
+  }
+  const stream = Readable.from(Buffer.from(response.data));
+  stream.path = "prefix-" + Date.now() + "." + (contentType.split("/")[1].split(";")[0] || "jpg");
+  return stream;
+}
+
 module.exports = {
   config: {
     name: "prefix",
-    version: "2.0",
+    version: "2.1",
     author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
     role: 0,
@@ -50,33 +69,43 @@ module.exports = {
 
     let boxPrefix = botPrefix;
     try {
-      if (global.utils?.getPrefix) {
-        boxPrefix = global.utils.getPrefix(threadID) || botPrefix;
-      }
+      boxPrefix = global.utils.getPrefix(threadID) || botPrefix;
     } catch (_) {}
 
     let boxName = "Unknown";
     try {
-      const threadInfo = await api.getThreadInfo(threadID);
-      boxName = threadInfo?.threadName || "Unnamed Group";
+      const info = await api.getThreadInfo(threadID);
+      boxName = info?.threadName || "Unnamed Group";
     } catch (_) {}
 
-    let botAdminName = "Not set";
-    try {
-      const adminIDs = (config.adminBot || []).map(String);
-      const displayAdminID = adminIDs.find(id => id !== botID) || adminIDs[0];
-      if (displayAdminID && usersData?.getName) {
-        botAdminName = await usersData.getName(displayAdminID);
-      } else if (displayAdminID) {
-        botAdminName = displayAdminID;
+    const adminIDs = [...new Set((config.adminBot || []).map(String))]
+      .filter(uid => /^\d+$/.test(uid) && uid !== botID);
+    let botAdminName = "";
+    for (const uid of adminIDs) {
+      try {
+        const name = await usersData.getName(uid);
+        if (name) {
+          botAdminName = name;
+          break;
+        }
+      } catch (_) {}
+    }
+    // The main owner is the fallback contact when no separate Bot Admin is configured.
+    if (!botAdminName) {
+      try {
+        const ownerUID = require("./admin.js").getMainOwnerUID(config);
+        botAdminName = (await usersData.getName(ownerUID)) || "MD SHAKIL HOSSEN";
+        botAdminName += " (Owner)";
+      } catch (_) {
+        botAdminName = "MD SHAKIL HOSSEN (Owner)";
       }
-    } catch (_) {}
+    }
 
-    const ownerName = "MD SHAKIL HOSSEN";
+    const botName = config.nickNameBot || "GOAT BOT V3 Pro";
+    const ownerName = "ᙏᗪ SᕼᗩKIᒪ ᕼOSSᙓᑎ";
     const ownerFacebook = "https://www.facebook.com/profile.php?id=61595978663077";
     const ownerMessenger = "https://m.me/61595978663077";
     const whatsapp = "https://wa.me/+8801602892579";
-    const botName = config.nickNameBot || "GOAT BOT V3 Pro";
 
     const body =
 `🌟━━━━━━━━━━━━━━━━━🌟
@@ -106,12 +135,11 @@ module.exports = {
 🌟━━━━━━━━━━━━━━━━━🌟`;
 
     try {
-      const imageURL = nextImage();
-      const attachment = await global.utils.getStreamFromURL(imageURL);
+      const attachment = await getImageAttachment(nextImage());
       return message.reply({ body, attachment });
     } catch (error) {
-      // Keep the information command useful even if an image host is temporarily unavailable.
-      return message.reply(body);
+      console.error("[PREFIX IMAGE ERROR]", error?.message || error);
+      return message.reply(body + "\\n\\n⚠️ Image temporarily unavailable.");
     }
   }
 };
