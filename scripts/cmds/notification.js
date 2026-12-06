@@ -1,5 +1,4 @@
 const { getStreamsFromAttachment } = global.utils;
-const MEDIA_TYPES = ["photo", "png", "animated_image", "video", "audio", "file"];
 
 module.exports = {
   config: {
@@ -34,7 +33,7 @@ module.exports = {
     const sourceAttachments = [
       ...(event.attachments || []),
       ...(replied?.attachments || [])
-    ].filter(item => item?.url && (!item.type || MEDIA_TYPES.includes(item.type)));
+    ].filter(item => item?.url); // Include all media types, including voice notes.
 
     const textParts = [];
     if (replied?.body?.trim()) textParts.push(replied.body.trim());
