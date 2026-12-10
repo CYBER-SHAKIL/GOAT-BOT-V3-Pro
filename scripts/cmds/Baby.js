@@ -196,6 +196,13 @@ module.exports = {
             const text = event.body.replace(/^(shakil|baby|bby|শাকিল|bbu|jan|sona|জান|জানু|বেবি|janu|bbz)\s*/i, "").trim();
             const quoted = event.messageReply?.body;
 
+            if (!text && quoted) {
+                const reply = await askAI(makePrompt("", quoted));
+                return api.sendMessage(reply || "⚠️ AI service busy/error. পরে আবার চেষ্টা করুন।", event.threadID, (err, info) => {
+                    if (!err && info?.messageID) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
+                }, event.messageID);
+            }
+
             if (text) {
                 const taught = findTeachMatch(text);
                 if (taught) {
