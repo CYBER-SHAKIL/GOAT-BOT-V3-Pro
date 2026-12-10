@@ -22,6 +22,15 @@ const askAI = async (text) => {
     return result.text;
 };
 
+const reactWing = (api, messageID) => {
+    try { api.setMessageReaction?.("🪽", messageID, () => {}, true); } catch (error) {
+        console.error("[baby] reaction failed:", error?.message || error);
+    }
+};
+const makePrompt = (text, quoted) => quoted
+    ? `এই মেসেজটির প্রসঙ্গ বুঝে স্বাভাবিক মানুষের মতো সংক্ষিপ্ত, প্রাসঙ্গিক বাংলায় উত্তর দাও।\nমূল মেসেজ: "${String(quoted).slice(0, 1800)}"\nব্যবহারকারীর কথা: "${String(text || "এই মেসেজটির উত্তর দাও").slice(0, 1000)}"`
+    : text;
+
 const findTeachMatch = (text) => {
     const teaches = getTeaches();
     const lowerText = text.toLowerCase();
@@ -81,6 +90,13 @@ module.exports = {
     onStart: async function ({ api, event, args, usersData, getLang, commandName }) {
         const { threadID, messageID, senderID } = event;
         try {
+            reactWing(api, messageID);
+            if (!args[0] && event.messageReply?.body) {
+                const reply = await askAI(makePrompt("", event.messageReply.body));
+                return api.sendMessage(reply || "😔 AI এখন busy! একটু পরে try করুন।", threadID, (err, info) => {
+                    if (!err && info?.messageID) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
+                }, messageID);
+            }
             if (!args[0]) {
                 return api.sendMessage(getLang("noInput"), threadID, (err, info) => {
                     if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
@@ -138,7 +154,7 @@ module.exports = {
                 }, messageID);
             }
 
-            const reply = await askAI(question);
+            const reply = await askAI(makePrompt(question, event.messageReply?.body));
             return api.sendMessage(reply || "😔 AI এখন busy! একটু পরে try করুন।", threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
             }, messageID);
@@ -158,7 +174,7 @@ module.exports = {
                     if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
                 }, event.messageID);
             }
-            const reply = await askAI(text);
+            const reply = await askAI(makePrompt(text, quoted));
             return api.sendMessage(reply || "⚠️ AI service busy/error. Render Logs দেখুন।", event.threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
             }, event.messageID);
@@ -169,16 +185,16 @@ module.exports = {
     },
 
     onChat: async function ({ api, event, commandName, isUserCallCommand }) {
-        if (isUserCallCommand || event.type === "message_reply") return;
+        if (isUserCallCommand) return;
         try {
             if (!event.body) return;
-            if (event.type === "message_reply") return;
             const msgLower = event.body.toLowerCase();
             if (!triggerWords.some(word => msgLower.startsWith(word))) return;
 
-            api.setMessageReaction("🪽", event.messageID, () => {}, true);
+            reactWing(api, event.messageID);
 
             const text = event.body.replace(/^(shakil|baby|bby|শাকিল|bbu|jan|sona|জান|জানু|বেবি|janu|bbz)\s*/i, "").trim();
+            const quoted = event.messageReply?.body;
 
             if (text) {
                 const taught = findTeachMatch(text);
