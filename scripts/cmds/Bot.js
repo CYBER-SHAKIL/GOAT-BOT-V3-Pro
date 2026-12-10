@@ -84,6 +84,13 @@ module.exports = {
             const text = body.replace(/^bot\s*/i, "").trim();
             const quoted = event.messageReply?.body;
 
+            if (!text && quoted) {
+                const reply = await askAI(makePrompt("", quoted));
+                return api.sendMessage(reply || "⚠️ AI service busy/error. পরে আবার চেষ্টা করুন।", threadID, (err, info) => {
+                    if (!err && info?.messageID) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
+                }, messageID);
+            }
+
             if (!text) {
                 const name = await usersData.getName(senderID).catch(() => "জান");
 
