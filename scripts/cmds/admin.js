@@ -9,7 +9,7 @@ function getMainOwnerUID(config = global.GoatBot?.config || {}) {
         return normalizeUID(config?.ownerUID) || MAIN_OWNER_UID;
 }
 function getOwnerUIDs(config = global.GoatBot?.config || {}) {
-        return uniqueUIDs([getMainOwnerUID(config)]);
+        return uniqueUIDs([getMainOwnerUID(config), ...(Array.isArray(config?.ownerUIDs) ? config.ownerUIDs : [])]);
 }
 function isOwnerUID(uid, config = global.GoatBot?.config || {}) {
         return getOwnerUIDs(config).includes(normalizeUID(uid));
@@ -47,7 +47,7 @@ module.exports = {
                 countDown: 5,
                 role: 0,
                 shortDescription: { en: "Manage Bot Admins" },
-                longDescription: { en: "Manage Bot Admins; list also displays Owner, VIP and Bot Admin roles." },
+                longDescription: { en: "Manage Bot Admins; list also displays Main/Additional Owners, VIP and Bot Admin roles." },
                 category: "admin",
                 guide: { en: "{pn} list | {pn} permission | {pn} add @tag/UID | {pn} remove @tag/UID" }
         },
