@@ -9,6 +9,14 @@ const askAI = async (text) => {
 };
 
 const triggerWords = ["bot"];
+const reactWing = (api, messageID) => {
+    try { api.setMessageReaction?.("🪽", messageID, () => {}, true); } catch (error) {
+        console.error("[bot] reaction failed:", error?.message || error);
+    }
+};
+const makePrompt = (text, quoted) => quoted
+    ? `এই মেসেজটির প্রসঙ্গ বুঝে স্বাভাবিক মানুষের মতো সংক্ষিপ্ত, প্রাসঙ্গিক বাংলায় উত্তর দাও।\nমূল মেসেজ: "${String(quoted).slice(0, 1800)}"\nব্যবহারকারীর কথা: "${String(text || "এই মেসেজটির উত্তর দাও").slice(0, 1000)}"`
+    : text;
 
 module.exports = {
     config: {
@@ -26,7 +34,14 @@ module.exports = {
     onStart: async function ({ api, event, args, usersData, commandName }) {
         const { threadID, messageID, senderID } = event;
         try {
+            reactWing(api, messageID);
             const name = await usersData.getName(senderID);
+            if (!args[0] && event.messageReply?.body) {
+                const reply = await askAI(makePrompt("", event.messageReply.body));
+                return api.sendMessage(reply || "⚠️ AI service busy/error. পরে আবার চেষ্টা করুন।", threadID, (err, info) => {
+                    if (!err && info?.messageID) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
+                }, messageID);
+            }
             if (!args[0]) {
                 return api.sendMessage({
                     body: `𓆩» ${name} «𓆪\nবলুন আমি "বট" আপনাকে কিভাবে সাহায্য করতে পারি? 😘`,
@@ -35,7 +50,7 @@ module.exports = {
                     if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
                 }, messageID);
             }
-            const reply = await askAI(args.join(" "));
+            const reply = await askAI(makePrompt(args.join(" "), event.messageReply?.body));
             return api.sendMessage(reply || "AI provider error: OpenRouter/Gemini API key ও quota পরীক্ষা করুন।", threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
             }, messageID);
@@ -58,14 +73,16 @@ module.exports = {
     },
 
     onChat: async function ({ api, event, usersData, commandName, isUserCallCommand }) {
-        if (isUserCallCommand || event.type === "message_reply") return;
+        if (isUserCallCommand) return;
         const { body, senderID, threadID, messageID } = event;
         if (!body) return;
 
         const lowerBody = body.toLowerCase();
 
         if (triggerWords.some(word => lowerBody.startsWith(word))) {
+            reactWing(api, messageID);
             const text = body.replace(/^bot\s*/i, "").trim();
+            const quoted = event.messageReply?.body;
 
             if (!text) {
                 const name = await usersData.getName(senderID).catch(() => "জান");
@@ -91,7 +108,7 @@ module.exports = {
             }
 
             try {
-                const reply = await askAI(text);
+                const reply = await askAI(makePrompt(text, quoted));
                 api.sendMessage(reply || "⚠️ AI service busy/error. Render Logs দেখুন।", threadID, (err, info) => {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
                     }, messageID);
