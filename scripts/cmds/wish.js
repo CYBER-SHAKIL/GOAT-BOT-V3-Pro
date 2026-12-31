@@ -1,5 +1,6 @@
 const axios = require("axios");
 const fs = require("fs-extra");
+const path = require("path");
 const { loadImage, createCanvas } = require("canvas");
 const { getTargetUID } = require("../../system/TargetResolver");
 const { getAvatarBuffer } = require("../../system/FacebookMedia");
@@ -37,12 +38,18 @@ module.exports = {
     });
   },
 
-  onStart: async function ({ api, event, usersData }) {
+  onStart: async function ({ api, event, args, usersData }) {
     try {
-      const bgPath = __dirname + "/cache/bgc.png";
-      const avtPath = __dirname + "/cache/avt.png";
+      const mentionID = getTargetUID(event, args || [], { allowSelf: false });
+      if (!mentionID) {
+        return api.sendMessage("⚠️ যাকে Wish করতে চাও তাকে @mention করো অথবা তার মেসেজে reply দিয়ে -wish লেখো।", event.threadID, event.messageID);
+      }
 
-      const mentionID = getTargetUID(event, [], { allowSelf: true });
+      const cacheDir = path.join(__dirname, "cache");
+      fs.ensureDirSync(cacheDir);
+      const unique = Date.now() + "_" + String(event.senderID) + "_" + String(mentionID);
+      const bgPath = path.join(cacheDir, "wish_bg_" + unique + ".png");
+      const avtPath = path.join(cacheDir, "wish_avt_" + unique + ".png");
 
       const targetName = await usersData.getName(mentionID);
       const senderName = await usersData.getName(event.senderID);
@@ -55,9 +62,8 @@ module.exports = {
       fs.writeFileSync(avtPath, avtData);
 
       // Fetch bg
-      const bgData = (await axios.get(bgURL, { responseType: "arraybuffer" }))
-        .data;
-      fs.writeFileSync(bgPath, Buffer.from(bgData, "utf-8"));
+      const bgData = (await axios.get(bgURL, { responseType: "arraybuffer", timeout: 15000 })).data;
+      fs.writeFileSync(bgPath, Buffer.from(bgData));
 
       // Canvas
       const bg = await loadImage(bgPath);
@@ -112,9 +118,11 @@ module.exports = {
           attachment: fs.createReadStream(bgPath)
         },
         event.threadID,
-        () => {
-          fs.unlinkSync(bgPath);
-          fs.unlinkSync(avtPath);
+        (error) => {
+          for (const file of [bgPath, avtPath]) {
+            try { if (fs.existsSync(file)) fs.unlinkSync(file); } catch (_) {}
+          }
+          if (error) console.error("[WISH SEND ERROR]", error);
         }
       );
     } catch (e) {
