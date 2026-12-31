@@ -1,6 +1,9 @@
 "use strict";
 
 const moment = require("moment-timezone");
+const fs = require("fs");
+const path = require("path");
+const { createCanvas } = require("canvas");
 
 module.exports.config = {
     name: "autotimer",
@@ -45,7 +48,8 @@ if (!global.__autoTimerState) {
         started: false,
         running: false,
         lastHourKey: null,
-        timeout: null
+        timeout: null,
+        lastNewYearKey: null
     };
 }
 
@@ -130,13 +134,134 @@ async function sendHourlyMessage(api) {
     }
 }
 
-function scheduleNextHour(api) {
+
+async function sendNewYearGreeting(api, now) {
+    const state = global.__autoTimerState;
+    if (now.month() !== 0 || now.date() !== 1 || now.hour() !== 0) return;
+    const year = now.year();
+    const yearKey = String(year);
+    if (state.lastNewYearKey === yearKey) return;
+    state.lastNewYearKey = yearKey;
+
+    const previousYear = year - 1;
+    const greeting = [
+        "╭━━━〔 🎆 𝗛𝗔𝗣𝗣𝗬 𝗡𝗘𝗪 𝗬𝗘𝗔𝗥 〕━━━╮",
+        "",
+        "আলহামদুলিল্লাহ, আরেকটা বছর শেষ হয়ে গেল।",
+        "পুরনো বছরের সব কষ্ট, সব ব্যর্থতা পেছনে ফেলে",
+        "নতুন বছর শুরু হোক নতুন স্বপ্ন আর নতুন আশা নিয়ে।",
+        "",
+        "যারা পাশে ছিলে, সবাইকে মন থেকে ধন্যবাদ।",
+        "যারা দূরে আছো, তোমাদের জন্যও রইলো অনেক দোয়া।",
+        "",
+        year + " সবার জীবনে নিয়ে আসুক শান্তি, সুখ,",
+        "সুস্থতা আর সফলতা। প্রতিটা দিন হোক",
+        "আগের দিনের চেয়ে সুন্দর।",
+        "",
+        "🎇 Happy New Year " + year + " 🎇",
+        "—MD SHAKIL HOSSEN",
+        "",
+        "╰━━━━━━〔 " + previousYear + " → " + year + " 〕━━━━━━╯"
+    ].join("\\n");
+
+    let threads = [];
+    try {
+        threads = await api.getThreadList(1000, null, ["INBOX"]);
+    } catch (error) {
+        console.error("[HappyNewYear] Could not load groups:", error?.stack || error);
+        return;
+    }
+    const groups = (threads || []).filter(thread => thread && thread.isGroup && thread.threadID);
+    let filePath;
+    try {
+        filePath = createNewYearCard(previousYear, year);
+        const results = await Promise.all(groups.map(thread => new Promise(resolve => {
+            let settled = false;
+            const done = error => {
+                if (settled) return;
+                settled = true;
+                resolve({ threadID: thread.threadID, error: error || null });
+            };
+            const timer = setTimeout(() => done(new Error("send timeout")), 30000);
+            try {
+                api.sendMessage({ body: greeting, attachment: fs.createReadStream(filePath) }, thread.threadID, error => {
+                    clearTimeout(timer);
+                    done(error);
+                });
+            } catch (error) {
+                clearTimeout(timer);
+                done(error);
+            }
+        })));
+        const sent = results.filter(item => !item.error).length;
+        console.log("[HappyNewYear] " + previousYear + " -> " + year + ": sent " + sent + "/" + groups.length + " groups.");
+        for (const item of results) if (item.error) console.error("[HappyNewYear] Failed for " + item.threadID + ":", item.error?.message || item.error);
+    } catch (error) {
+        console.error("[HappyNewYear] Greeting error:", error?.stack || error);
+    } finally {
+        if (filePath && fs.existsSync(filePath)) setTimeout(() => fs.existsSync(filePath) && fs.unlinkSync(filePath), 60000);
+    }
+}
+
+function createNewYearCard(previousYear, year) {
+    const width = 1200, height = 800;
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext("2d");
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, "#090b24");
+    bg.addColorStop(0.5, "#24104b");
+    bg.addColorStop(1, "#071b35");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+    for (let i = 0; i < 100; i++) {
+        const x = (i * 137) % width, y = (i * 83) % height;
+        ctx.beginPath();
+        ctx.fillStyle = i % 2 ? "rgba(255,190,70,.8)" : "rgba(90,220,255,.75)";
+        ctx.arc(x, y, (i % 4) + 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.strokeStyle = "#f8c65c";
+    ctx.lineWidth = 8;
+    ctx.shadowColor = "#f8c65c";
+    ctx.shadowBlur = 28;
+    ctx.beginPath();
+    ctx.roundRect(35, 35, width - 70, height - 70, 38);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f9d77e";
+    ctx.font = "bold 48px Arial";
+    ctx.fillText("A NEW CHAPTER BEGINS", width / 2, 190);
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "#9c6cff";
+    ctx.shadowBlur = 35;
+    ctx.font = "bold 112px Arial";
+    ctx.fillText("HAPPY NEW YEAR", width / 2, 345);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 105px Arial";
+    ctx.fillText(String(year), width / 2, 485);
+    ctx.fillStyle = "#f8d77e";
+    ctx.font = "bold 44px Arial";
+    ctx.fillText(previousYear + "  →  " + year, width / 2, 590);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 34px Arial";
+    ctx.fillText("MD SHAKIL HOSSEN", width / 2, 690);
+    const dir = path.join(__dirname, "cache");
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, "happy_new_year_" + year + "_" + Date.now() + ".png");
+    fs.writeFileSync(file, canvas.toBuffer("image/png"));
+    return file;
+}
+\nfunction scheduleNextHour(api) {
     const state = global.__autoTimerState;
     const now = moment().tz(TIME_ZONE);
     const nextHour = now.clone().startOf("hour").add(1, "hour");
     const delay = Math.max(1000, nextHour.diff(now));
     state.timeout = setTimeout(async () => {
+        const tick = moment().tz(TIME_ZONE);
         await sendHourlyMessage(api);
+        await sendNewYearGreeting(api, tick);
         scheduleNextHour(api);
     }, delay);
     if (typeof state.timeout.unref === "function") state.timeout.unref();
