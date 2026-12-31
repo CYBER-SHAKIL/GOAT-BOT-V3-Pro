@@ -8,7 +8,8 @@ const { log, getText } = global.utils;
 const { config } = global.GoatBot;
 
 module.exports = async (server) => {
-	const { channelName, verifyToken } = config.serverUptime.socket;
+	const { channelName } = config.serverUptime.socket;
+	const verifyToken = process.env.SERVER_UPTIME_VERIFY_TOKEN || config.serverUptime.socket.verifyToken;
 	let io;
 
 	try {
