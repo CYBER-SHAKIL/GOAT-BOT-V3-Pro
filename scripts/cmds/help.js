@@ -4,7 +4,7 @@ const { commands, aliases } = global.GoatBot;
 module.exports = {
   config: {
     name: "help",
-    aliases: ["cmdlist", "menu", "cmd"],
+    aliases: ["cmdlist", "menu"],
     version: "6.0.0",
     author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 3,
@@ -39,7 +39,7 @@ module.exports = {
         (categories[category] ||= []).push(name);
       }
 
-      let body = "╭━━━〔 📚 𝗦𝗛𝗔𝗞𝗜𝗟 𝗕𝗢𝗧 𝗛𝗘𝗟𝗣 〕━━━╮\n";
+      let body = "╭━━━〔 📚𝗚𝗢𝗔𝗧 𝗕𝗢𝗧 𝗛𝗘𝗟𝗣 〕━━━╮\n";
       body += "┃ ✨ কমান্ড ব্যবহার শিখতে লিখুন / Learn any command:\n";
       body += `┃   ${prefix}help <command>\n`;
       body += "┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
