@@ -1,53 +1,47 @@
 const axios = require("axios");
 const fs = require("fs-extra");
 const path = require("path");
+const { Readable } = require("stream");
 const { loadImage, createCanvas } = require("canvas");
 const { getTargetUID } = require("../../system/TargetResolver");
 const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
+function wrapText(ctx, text, maxWidth) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    const candidate = line ? line + " " + word : word;
+    if (line && ctx.measureText(candidate).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 module.exports = {
   config: {
     name: "wish",
-    version: "2.0",
+    version: "2.1",
     author: "MD_SHAKIL",
     role: 0,
     shortDescription: "Beautiful happy birthday wish",
     longDescription: "Generate a premium style birthday wish card with avatar",
     category: "birthday",
-    guide: {
-      en: "{pn} @mention / reply"
-    }
-  },
-
-  wrapText(ctx, text, maxWidth) {
-    return new Promise(resolve => {
-      if (ctx.measureText(text).width < maxWidth) return resolve([text]);
-      const words = text.split(" ");
-      const lines = [];
-      let line = "";
-
-      for (let word of words) {
-        const testLine = line + word + " ";
-        if (ctx.measureText(testLine).width > maxWidth) {
-          lines.push(line.trim());
-          line = word + " ";
-        } else line = testLine;
-      }
-      lines.push(line.trim());
-      resolve(lines);
-    });
+    guide: { en: "{pn} @mention / reply / UID" }
   },
 
   onStart: async function ({ api, event, args = [], usersData }) {
-    const path = require("path");
-    const fs = require("fs-extra");
-    const { getTargetUID } = require("../../system/TargetResolver");
     let bgPath = "";
     let avtPath = "";
     try {
       const mentionID = getTargetUID(event, args, { allowSelf: false });
       if (!mentionID) {
-        return await api.sendMessage(
+        return api.sendMessage(
           "⚠️ যাকে Wish করতে চাও তাকে @mention করো, অথবা তার মেসেজে reply দিয়ে -wish লেখো।",
           event.threadID,
           event.messageID
@@ -60,14 +54,20 @@ module.exports = {
       bgPath = path.join(cacheDir, "wish_bg_" + unique + ".png");
       avtPath = path.join(cacheDir, "wish_avt_" + unique + ".png");
 
-      const targetName = (await usersData.getName(mentionID)) || "বন্ধু";
-      const senderName = (await usersData.getName(event.senderID)) || "বন্ধু";
-      const bgURL = "https://i.postimg.cc/k4RS69d8/20230921-195836.png";
+      let targetName = "বন্ধু";
+      let senderName = "বন্ধু";
+      try { targetName = (await usersData.getName(mentionID)) || targetName; } catch (_) {}
+      try { senderName = (await usersData.getName(event.senderID)) || senderName; } catch (_) {}
 
-      const avtData = await getAvatarBuffer(api, mentionID);
-      await fs.writeFile(avtPath, avtData);
-      const bgResponse = await axios.get(bgURL, { responseType: "arraybuffer", timeout: 15000 });
-      await fs.writeFile(bgPath, Buffer.from(bgResponse.data));
+      const bgURL = "https://i.postimg.cc/k4RS69d8/20230921-195836.png";
+      const [avatarBuffer, bgResponse] = await Promise.all([
+        getAvatarBuffer(api, mentionID),
+        axios.get(bgURL, { responseType: "arraybuffer", timeout: 20000, maxRedirects: 5 })
+      ]);
+      await Promise.all([
+        fs.writeFile(avtPath, avatarBuffer),
+        fs.writeFile(bgPath, Buffer.from(bgResponse.data))
+      ]);
 
       const bg = await loadImage(bgPath);
       let avt;
@@ -77,7 +77,8 @@ module.exports = {
         const JimpModule = require("jimp");
         const Jimp = JimpModule.Jimp || JimpModule;
         const normalized = await Jimp.read(avtPath);
-        avt = await loadImage(await normalized.getBuffer("image/png"));
+        const pngBuffer = await normalized.getBuffer("image/png");
+        avt = await loadImage(pngBuffer);
       }
 
       const canvas = createCanvas(bg.width, bg.height);
@@ -94,29 +95,31 @@ module.exports = {
       ctx.font = "bold 40px Arial";
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "left";
-      const nameLines = await this.wrapText(ctx, String(targetName), 900);
-      nameLines.slice(0, 3).forEach((line, index) => ctx.fillText(line, 550, 420 + index * 52));
+      wrapText(ctx, targetName, 900).slice(0, 3)
+        .forEach((line, index) => ctx.fillText(line, 550, 420 + index * 52));
 
       const imageBuffer = canvas.toBuffer("image/png");
       const caption =
-        `🎉💐✨ Happy Birthday, ${targetName}! ✨💐🎉\\n\\n` +
-        "🌟 আজকের এই দিনটা তোমার জন্য অতি বিশেষ! 🌟\\n" +
-        "কারণ আজ তোমার জন্মদিন — Happiness & Blessings এর দিন! 🎂💝\\n\\n" +
-        "💖 তোমার হাসি যেন সবসময় এমনই উজ্জ্বল থাকে,\\n" +
-        "💖 স্বপ্নগুলো সত্যি হোক,\\n" +
-        "💖 জীবনটা রঙে ভরে উঠুক ✨✨\\n\\n" +
-        "🩷 Many Many Happy Returns Of The Day! 🎉\\n" +
-        "🕊️ আল্লাহ তোমার জন্য সুন্দর পথ সহজ করে দিন!\\n\\n" +
+        `🎉💐✨ Happy Birthday, ${targetName}! ✨💐🎉\n\n` +
+        "🌟 আজকের এই দিনটা তোমার জন্য অতি বিশেষ! 🌟\n" +
+        "কারণ আজ তোমার জন্মদিন — Happiness & Blessings এর দিন! 🎂💝\n\n" +
+        "💖 তোমার হাসি যেন সবসময় এমনই উজ্জ্বল থাকে,\n" +
+        "💖 স্বপ্নগুলো সত্যি হোক,\n" +
+        "💖 জীবনটা রঙে ভরে উঠুক ✨✨\n\n" +
+        "🩷 Many Many Happy Returns Of The Day! 🎉\n" +
+        "🕊️ আল্লাহ তোমার জন্য সুন্দর পথ সহজ করে দিন!\n\n" +
         `— Best Wishes From: ${senderName} 💙`;
 
-      await api.sendMessage({
-        body: caption,
-        mentions: [{ id: mentionID, tag: targetName }],
-        attachment: require("stream").Readable.from(imageBuffer)
-      }, event.threadID, event.messageID);
+      await new Promise((resolve, reject) => {
+        api.sendMessage({
+          body: caption,
+          mentions: [{ id: mentionID, tag: String(targetName) }],
+          attachment: Readable.from([imageBuffer])
+        }, event.threadID, event.messageID, error => error ? reject(error) : resolve());
+      });
     } catch (error) {
       console.error("[WISH ERROR]", error?.stack || error);
-      await api.sendMessage(
+      return api.sendMessage(
         "❌ Wish তৈরি করা যায়নি: " + String(error?.message || error).slice(0, 180),
         event.threadID,
         event.messageID
