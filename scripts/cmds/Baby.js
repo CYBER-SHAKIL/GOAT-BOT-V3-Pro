@@ -53,7 +53,7 @@ const sendNamedReply = async ({ api, event, commandName, usersData, body, includ
 
     const tag = `‎𓆩» ${userName} «𓆪`;
     const message = includeMention && event.senderID
-        ? { body: `${tag}\\n${body}`, mentions: [{ tag, id: String(event.senderID) }] }
+        ? { body: `${tag}\n${body}`, mentions: [{ tag, id: String(event.senderID) }] }
         : { body };
     return api.sendMessage(message, event.threadID, (err, info) => {
         if (err) {
