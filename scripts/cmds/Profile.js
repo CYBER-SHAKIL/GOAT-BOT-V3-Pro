@@ -12,9 +12,9 @@ function clean(value) {
 function genderLabel(value) {
   if (value === undefined || value === null || value === "") return "Not available";
   const v = String(value).toLowerCase();
-  if (v === "1" || v.includes("female") || v === "f") return "Female";
-  if (v === "2" || v.includes("male") || v === "m") return "Male";
-  if (v === "0" || v.includes("unknown")) return "Not specified";
+  if (v.includes("female") || v === "f") return "Female";
+  if (v.includes("male") || v === "m") return "Male";
+  if (v.includes("unknown")) return "Not specified";
   return String(value);
 }
 function resolveLink(link) {
