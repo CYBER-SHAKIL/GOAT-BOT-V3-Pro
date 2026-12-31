@@ -1,15 +1,3 @@
-const axios = require("axios");
-
-// Fetching dynamic API URL from GitHub (used only for teach; no AI replies)
-const getBaseApiUrl = async () => {
-    try {
-        const base = await axios.get("https://raw.githubusercontent.com/mahmudx7/HINATA/main/baseApiUrl.json", { timeout: 8000 });
-        return base.data.mahmud;
-    } catch (e) {
-        return "https://noobs-api.top";
-    }
-};
-
 const triggerWords = ["bot"];
 
 const randomReplies = [
@@ -49,44 +37,23 @@ module.exports = {
     config: {
         name: "bot",
         aliases: ["Bot", "বট"],
-        version: "11.1.1",
+        version: "11.1.2",
         author: "SHAKIL-HOSSEN",
         countDown: 0,
         role: 0,
-        description: "Bot responds with preset funny dialogues. No AI responses.",
+        description: "Bot responds with preset funny dialogues. No API or AI responses.",
         category: "fun",
         guide: {
-            en: "{pn} [text]\n{pn} teach [question] - [answer]"
+            en: "{pn}"
         }
     },
 
-    onStart: async function ({ api, event, args, usersData }) {
+    onStart: async function ({ api, event, usersData }) {
         const { threadID, messageID, senderID } = event;
         reactWing(api, messageID);
 
         try {
             const name = await usersData.getName(senderID).catch(() => "বন্ধু");
-            const action = String(args[0] || "").toLowerCase();
-
-            if (action === "teach") {
-                const input = args.slice(1).join(" ");
-                const [trigger, ...responsesArr] = input.split(" - ");
-                const responses = responsesArr.join(" - ").trim();
-
-                if (!trigger?.trim() || !responses) {
-                    return api.sendMessage("⚠️ Format: -bot teach ask - reply", threadID, messageID);
-                }
-
-                const baseUrl = await getBaseApiUrl();
-                await axios.post(`${baseUrl}/api/jan/teach`, {
-                    trigger: trigger.trim(),
-                    responses,
-                    userID: senderID
-                }, { timeout: 10000 });
-
-                return api.sendMessage(`✅ Added: ${trigger.trim()} -> ${responses}`, threadID, messageID);
-            }
-
             const reply = pickReply();
             return api.sendMessage({
                 body: `𓆩» ${name} «𓆪\n\n${reply}`,
