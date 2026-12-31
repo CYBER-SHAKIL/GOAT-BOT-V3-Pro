@@ -15,7 +15,7 @@ module.exports = {
     en: {
       leaveType1: "left the group",
       leaveType2: "was removed from the group",
-      defaultLeaveMessage: "𝗘𝗫𝗜𝗧 𝗟𝗢𝗚\n😈 {userName} group থেকে silent exit নিয়েছে!\nযাই হোক, দরজা খোলা — comeback করলে attitude না, activity দেখাইও। ✌️"
+      defaultLeaveMessage: "𝗘𝗫𝗜𝗧 𝗟𝗢𝗚\n😈 ${boldName} group থেকে silent exit নিয়েছে!\nযাই হোক, দরজা খোলা — comeback করলে attitude না, activity দেখাইও। ✌️"
     }
   },
 
