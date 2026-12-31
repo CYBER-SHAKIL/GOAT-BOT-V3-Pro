@@ -30,9 +30,29 @@ module.exports = {
 
     const userName = (await usersData.getName(uid)) || event.logMessageData?.leftParticipantName || "Unknown member";
     const isKicked = uid != event.author;
+    const cleanName = String(userName || "Unknown member").replace(/\\s+/g, " ").trim();
+    const shortName = cleanName.length > 28 ? cleanName.slice(0, 27) + "…" : cleanName;
     const leaveMessage = isKicked
-      ? `╭━━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━━╮\n\n${userName}-এর group journey এখানেই শেষ! 😏\nভাই, তোমার drama-র episode অনেক হলো —\nএবার group-কে একটু শান্তিতে থাকতে দাও! 😂\n\n╰━━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━━━╯`
-      : `╭━━━〔 🚪 𝗘𝗫𝗜𝗧 𝗥𝗘𝗣𝗢𝗥𝗧 〕━━━╮\n\n${userName} চুপিচুপি group ছেড়ে গেল নাকি! 😂\nভাবছিলে কেউ notice করবে না?\nআরে ভাই, exit নিলেও খবর কিন্তু ঠিকই চলে আসে! 🤣\nযাও, ঘুরে এসো — দরজা খোলা,\nতবে comeback-এ মিষ্টি নিয়ে আসতে হবে! 😜\n\n╰━━━〔 𝗦𝗛𝗔𝗞𝗜𝗟 𝗦𝗤𝗨𝗔𝗗 〕━━━╯`;
+      ? [
+          "╭━━〔 🚫 GROUP EXIT 〕━━╮",
+          "┃ " + shortName + "-এর group",
+          "┃ journey এখানেই শেষ! 😏",
+          "┃ ভাই, তোমার drama-র",
+          "┃ episode অনেক হলো —",
+          "┃ এবার group-কে একটু",
+          "┃ শান্তিতে থাকতে দাও! 😂",
+          "╰━━━━━━━━━━━━━━━━━━━━╯"
+        ].join("\\n")
+      : [
+          "╭━━〔 🚪 EXIT REPORT 〕━━╮",
+          "┃ " + shortName + " চুপিচুপি",
+          "┃ group ছেড়ে গেল নাকি! 😂",
+          "┃ ভাবছিলে কেউ notice",
+          "┃ করবে না? আরে ভাই,",
+          "┃ খবর কিন্তু ঠিকই আসে! 🤣",
+          "┃ comeback-এ মিষ্টি চাই! 😜",
+          "╰━━━━━━━━━━━━━━━━━━━━╯"
+        ].join("\\n");
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
