@@ -238,8 +238,8 @@ async function createRandomWelcomeVideo(data) {
 		// Keep the source video's animation/audio and overlay the personalized welcome layout.
 		await execFileAsync("ffmpeg", [
 			"-y", "-i", rawPath, "-i", cardPath,
-			"-filter_complex", "[0:v][1:v]overlay=(W-w)/2:(H-h)/2:format=auto",
-			"-map", "0:a?", "-map", "0:v:0", "-c:v", "libx264", "-preset", "veryfast",
+			"-filter_complex", "[0:v][1:v]overlay=(W-w)/2:(H-h)/2:format=auto[v]",
+			"-map", "0:a?", "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast",
 			"-crf", "21", "-c:a", "aac", "-shortest", outputPath
 		], { timeout: 120000, maxBuffer: 1024 * 1024 * 4 });
 		await fs.remove(rawPath).catch(() => {});
