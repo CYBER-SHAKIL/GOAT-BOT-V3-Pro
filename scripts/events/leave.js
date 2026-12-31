@@ -31,8 +31,8 @@ module.exports = {
     const userName = await usersData.getName(uid);
     const isKicked = uid != event.author;
     const leaveMessage = isKicked
-      ? `╭━━〔 🚪 𝗘𝗫𝗜𝗧 𝗡𝗢𝗧𝗜𝗖𝗘 〕━━╮\n\n『 ${userName} 』কে group থেকে remove করা হয়েছে।\nকিছু chapter এখানেই শেষ হয় — no hard feelings. 🙂\n\n╰━━〔 𝗦𝗛𝗔𝗞𝗜𝗟 𝗚𝗥𝗢𝗨𝗣 〕━━╯`
-      : `╭━━〔 😈 𝗘𝗫𝗜𝗧 𝗡𝗢𝗧𝗜𝗖𝗘 〕━━╮\n\n『 ${userName} 』 নিজেই exit নিলো!\nভাবছো quietly চলে গেলে কেউ notice করবে না? Bot কিন্তু attendance mark করে ফেলেছে. 😂\n\nযাই হোক, comeback করলে এবার একটু active থেকো — শুধু entry-exit দিয়ে legend হওয়া যায় না! ✌️\n\n╰━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━━╯`;
+      ? `╭━━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━━╮\n\n『 ${userName} 』-এর এই chapter আপাতত এখানেই শেষ!\nNo worries, group চলবে নিজের গতিতে. 😌\n\n╰━━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 〕━━━╯`
+      : `╭━━━〔 🚪 𝗘𝗫𝗜𝗧 𝗥𝗘𝗣𝗢𝗥𝗧 〕━━━╮\n\n『 ${userName} 』 ভাবলো, exit নিলেই story শেষ? 😂\nআরে ভাই, এটা group — railway station না যে আসা-যাওয়া করলেই headline হবে! 😏\n\nতবুও take care… comeback হলে এবার একটু স্থির থেকো. 🔥\n\n╰━━━〔 𝗦𝗛𝗔𝗞𝗜𝗟 𝗦𝗤𝗨𝗔𝗗 〕━━━╯`;
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
@@ -44,21 +44,36 @@ module.exports = {
       const ctx = canvas.getContext("2d");
 
       const bg = ctx.createLinearGradient(0, 0, W, H);
-      bg.addColorStop(0, "#080b18");
-      bg.addColorStop(0.55, "#17172b");
-      bg.addColorStop(1, "#26152a");
+      bg.addColorStop(0, "#101044");
+      bg.addColorStop(0.35, "#4b176f");
+      bg.addColorStop(0.7, "#b51f69");
+      bg.addColorStop(1, "#ff8b35");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      const glow = ctx.createRadialGradient(260, 300, 20, 260, 300, 360);
-      glow.addColorStop(0, "rgba(255,90,120,0.28)");
-      glow.addColorStop(1, "rgba(255,90,120,0)");
+      const glow = ctx.createRadialGradient(270, 315, 10, 270, 315, 390);
+      glow.addColorStop(0, "rgba(255,255,255,0.28)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = "rgba(255,255,255,0.13)";
+      // Colourful confetti and layered neon framing.
+      for (let i = 0; i < 150; i++) {
+        const x = (i * 97 + 31) % W;
+        const y = (i * 53 + 19) % H;
+        ctx.fillStyle = ["#ffd166", "#06d6a0", "#4cc9f0", "#ffffff", "#ff4d8d"][i % 5];
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.arc(x, y, 2 + (i % 4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "rgba(255,255,255,0.75)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(20, 20, W - 40, H - 40);
+      ctx.strokeStyle = "rgba(255,220,120,0.8)";
       ctx.lineWidth = 2;
-      ctx.strokeRect(22, 22, W - 44, H - 44);
+      ctx.strokeRect(34, 34, W - 68, H - 68);
 
       let avatar = null;
       try {
@@ -93,11 +108,11 @@ module.exports = {
       ctx.textAlign = "left";
       ctx.fillStyle = "#ff8ba3";
       ctx.font = "bold 25px Arial";
-      ctx.fillText("SOMEONE HIT THE EXIT 😂", 500, 155);
+      ctx.fillText("THE EXIT SCENE 🎬", 500, 155);
 
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 68px Arial";
-      ctx.fillText("EXIT LOG", 495, 245);
+      ctx.fillText("BYE BYE!", 495, 245);
 
       let displayName = String(userName || "Unknown member");
       ctx.font = "bold 37px Arial";
@@ -112,15 +127,15 @@ module.exports = {
 
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 25px Arial";
-      ctx.fillText(isKicked ? "CHAPTER CLOSED. NO HARD FEELINGS. ✨" : "Quiet exit? Bot noticed. 😂", 500, 465);
+      ctx.fillText(isKicked ? "ONE EXIT, ZERO DRAMA ✨" : "Quiet exit? Bot noticed. 😂", 500, 465);
 
       ctx.fillStyle = "#ffd2dc";
       ctx.font = "23px Arial";
-      ctx.fillText(isKicked ? "সবাই ভালো থাকুন, group-এর vibe চলুক!" : "শুধু entry-exit দিয়ে legend হওয়া যায় না! 😈", 500, 520);
+      ctx.fillText(isKicked ? "সবাই ভালো থাকুন, group-এর vibe চলুক!" : "GROUP VIBE GOES ON! 😎", 500, 520);
 
       ctx.fillStyle = "rgba(255,255,255,0.8)";
       ctx.font = "bold 19px Arial";
-      ctx.fillText("— MD SHAKIL HOSSEN", 500, 575);
+      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", 500, 575);
 
       await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
       await message.reply({
