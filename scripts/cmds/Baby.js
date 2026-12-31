@@ -43,20 +43,10 @@ const findTeachMatch = (text) => {
 const triggerWords = ["baby", "shakil", "bby", "শাকিল", "bbu", "jan", "sona", "জান", "জানু", "বেবি", "janu", "bbz"];
 
 const randomReplies = [
-    "কি খবর জান 😼", "বার বার ডাকিস কেন 😒", "বল কি লাগবে 🐸",
-    "আমি বস 𝗦𝗛𝗔𝗞𝗜𝗟 এর সাথে বিজি 😎", "কি করতেছো সবাই 👀",
-    "আমাকে ডাকলে কিস করে দিবো কিন্তু 😘",
-    "Bot না , জানু বল জানু 😘", "বার বার Disturb করেছিস কোনো 😾",
-    "হা বলো 😒, কি করতে পারি 😐😑?", "এতো ডাকছিস কোনো? গালি শুনবি নাকি? 🤬",
-    "আমি এখন বস ‌「 ✦ 𝗦𝗛𝗔𝗞𝗜𝗟 ✦ 」এর সাথে বিজি আছি 😕",
-    "উফফ বুঝলাম না এতো ডাকছেন কেনো 😤",
-    "Bolo Babu, তুমি কি আমাকে ভালোবাসো? 🙈💋",
-    "বেশি bot bot করলে leave নিবো কিন্তু 😒",
-    "Bot না জানু, বল 😌", "হা জানু , এইদিক এ আসো কিস দেই 🤭 😘",
-    "আমি গরীব এর সাথে কথা বলি না 😼",
-    "এত কাছেও এসো না, প্রেম এ পরে যাবো তো 🙈",
-    "দূরে যা, তোর কোনো কাজ নাই 😉", "কি হলো, মিস টিস করছিস নাকি 🤣",
-    "হা বলো, শুনছি আমি 😏", "বলো কি করতে পারি তোমার জন্য 😊"
+    "কি খবর? 😄", "বলুন, কীভাবে সাহায্য করতে পারি? 🤖",
+    "আমি শুনছি! 👀", "কী জানতে চান? 💬",
+    "আবার ডাকলেন? حاضر! 😎", "আমি প্রস্তুত—বলুন! ⚡",
+    "সব ঠিকঠাক তো? 🌟", "একটু বিস্তারিত বলুন, দেখি কী করা যায়।"
 ];
 
 module.exports = {
@@ -98,8 +88,9 @@ module.exports = {
                 }, messageID);
             }
             if (!args[0]) {
-                return api.sendMessage(getLang("noInput"), threadID, (err, info) => {
-                    if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
+                const rand = randomReplies[Math.floor(Math.random() * randomReplies.length)];
+                return api.sendMessage(rand, threadID, (err, info) => {
+                    if (!err && info?.messageID) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
                 }, messageID);
             }
 
@@ -174,7 +165,7 @@ module.exports = {
                     if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
                 }, event.messageID);
             }
-            const reply = await askAI(makePrompt(text, quoted));
+            const reply = await askAI(makePrompt(text, event.messageReply?.body));
             return api.sendMessage(reply || "⚠️ AI service busy/error. Render Logs দেখুন।", event.threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
             }, event.messageID);
@@ -188,8 +179,9 @@ module.exports = {
         if (isUserCallCommand) return;
         try {
             if (!event.body) return;
-            const msgLower = event.body.toLowerCase();
-            if (!triggerWords.some(word => msgLower.startsWith(word))) return;
+            const msgLower = event.body.toLowerCase().trim();
+            const matchedTrigger = triggerWords.find(word => msgLower === word || msgLower.startsWith(`${word} `));
+            if (!matchedTrigger) return;
 
             reactWing(api, event.messageID);
 
