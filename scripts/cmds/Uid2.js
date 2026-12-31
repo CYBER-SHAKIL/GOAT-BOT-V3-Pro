@@ -1,6 +1,7 @@
 const fs = require("fs-extra");
 const path = require("path");
 const axios = require("axios");
+const { Jimp } = require("jimp");
 const { createCanvas, loadImage } = require("canvas");
 
 
@@ -130,7 +131,9 @@ if (!avatarBuffer) {
 }
 if (!avatarBuffer) throw new Error("Profile photo unavailable");
 
-const avatarImg = await loadImage(Buffer.from(avatarBuffer));
+const avatarImage = await Jimp.read(Buffer.from(avatarBuffer));
+const normalizedAvatar = await avatarImage.getBuffer("image/png");
+const avatarImg = await loadImage(normalizedAvatar);
 
 
 // Hexagon Avatar Frame
@@ -214,7 +217,7 @@ attachment: fs.createReadStream(cachePath)
 } catch (error) {
 console.error(error);
 api.unsendMessage(processMsg.messageID);
-return api.sendMessage("❌ Error generating UID card: " + error.message, threadID, messageID);
+return api.sendMessage("❌ Error generating UID card: " + error.message, threadID, () => {}, messageID);
 }
 }
 };
