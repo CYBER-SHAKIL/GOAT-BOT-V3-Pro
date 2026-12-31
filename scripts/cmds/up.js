@@ -841,7 +841,7 @@ async function renderPage(page, sysData, th) {
 module.exports = {
   config: {
     name: "up",
-    aliases: [],
+    aliases: ["uptime"],
     version: "3.0",
     author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
     role: 0,
