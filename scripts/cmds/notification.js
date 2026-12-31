@@ -45,9 +45,9 @@ module.exports = {
 
     const body = [
       "📢 𝗡𝗢𝗧𝗜𝗙𝗜𝗖𝗔𝗧𝗜𝗢𝗡",
-      "━━━━━━━━━━━━━━━━━━",
+      "━━━━━━━━━━━━━━",
       "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
-      "━━━━━━━━━━━━━━━━━━",
+      "━━━━━━━━━━━━━━",
       notificationText
     ].join("\n");
 
@@ -101,7 +101,7 @@ module.exports = {
     const attachments = (event.attachments || []).filter(item => item?.url);
     const replyBody = [
       "💬 𝗡𝗢𝗧𝗜𝗙𝗜𝗖𝗔𝗧𝗜𝗢𝗡 𝗥𝗘𝗣𝗟𝗬",
-      "━━━━━━━━━━━━━━━━━━",
+      "━━━━━━━━━━━━━━",
       "👤 " + senderName,
       "👥 " + groupName,
       event.body || "(Media reply)"
