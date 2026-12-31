@@ -77,7 +77,10 @@ module.exports = {
         const { body, senderID, threadID, messageID } = event;
         if (!body) return;
 
-        const lowerBody = body.toLowerCase();
+        const lowerBody = body.toLowerCase().trim();
+
+        // Bare trigger is handled by onStart; do not send a second onChat reply.
+        if (lowerBody === "bot" || lowerBody === "বট") return;
 
         if (triggerWords.some(word => lowerBody.startsWith(word))) {
             reactWing(api, messageID);
