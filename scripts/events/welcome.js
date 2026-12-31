@@ -66,11 +66,11 @@ module.exports = {
 				welcomeMessage = "╭━━━〔 🔥 𝗥𝗘-𝗘𝗡𝗧𝗥𝗬 𝗨𝗡𝗟𝗢𝗖𝗞𝗘𝗗 🔥 〕━━━╮\n\n😏 {userName} আবার ফিরে এসেছে!\nআগের episode শেষ হয়নি নাকি? 😂\n\n🖤 Welcome back — এবার একটু বেশি active থেকো!\n╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯";
 			}
 			welcomeMessage = welcomeMessage
-				.replace(/\\{userName\\}/g, userName)
-				.replace(/\\{userTag\\}/g, userName)
-				.replace(/\\{threadName\\}/g, threadName)
-				.replace(/\\{memberCount\\}/g, memberCount)
-				.replace(/\\{inviterName\\}/g, inviterName);
+				.replace(/\{userName\}/g, userName)
+				.replace(/\{userTag\}/g, userName)
+				.replace(/\{threadName\}/g, threadName)
+				.replace(/\{memberCount\}/g, memberCount)
+				.replace(/\{inviterName\}/g, inviterName);
 
 			let welcomeImagePath = null;
 			try {
