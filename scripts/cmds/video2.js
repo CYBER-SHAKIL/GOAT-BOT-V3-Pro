@@ -69,8 +69,6 @@ async function getVideoLink(videoID) {
     if (snapUrl) return { url: snapUrl, title: "YouTube Video", quality: "Auto", source: "SnapYT" };
   } catch (_) {}
 
-  const ytUrl = `https://www.youtube.com/watch?v=${videoID}`;
-
   // Source 1: D1PT0 dynamic base API
   try {
     const baseRes = await axios.get(
