@@ -207,7 +207,7 @@ const sendReply = async (api, body, threadID, replyToID, commandName = "bot", au
 
     const tag = `‎𓆩» ${userName} «𓆪`;
     const message = includeMention && author
-        ? { body: `${tag}\\n${body}`, mentions: [{ tag, id: String(author) }] }
+        ? { body: `${tag}\n${body}`, mentions: [{ tag, id: String(author) }] }
         : { body };
 
     return api.sendMessage(message, threadID, (error, info) => {
