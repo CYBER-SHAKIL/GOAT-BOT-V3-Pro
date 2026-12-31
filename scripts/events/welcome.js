@@ -65,7 +65,7 @@ module.exports = {
 
 			let { welcomeMessage = getLang("defaultWelcomeMessage") } = threadData.data;
 			if (isWelcomeBack) {
-				welcomeMessage = "╭━━━〔 ✨ 𝗪𝗘𝗟𝗖𝗢𝗠𝗘 𝗕𝗔𝗖𝗞 ✨ 〕━━━╮\\n\\n🎉 {userName}\\n💖 Welcome back to our group!\\n\\n🏡 We’re happy to have you here again.\\n╰━━━━━━━━━━━━━━━━━━━━╯";
+				welcomeMessage = "╭━━━〔 ✨ 𝗪𝗘𝗟𝗖𝗢𝗠𝗘 𝗕𝗔𝗖𝗞 ✨ 〕━━━╮\\n\\n🎉 {userName}\\n💖 Welcome back to our group!\\n🏡 আবারও তোমাকে আমাদের গ্রুপে পেয়ে ভালো লাগছে।\\n🤗 Stay active, spread positivity & enjoy your time with everyone!\\n╰━━━━━━━━━━━━━━━━━━━━╯";
 			}
 			welcomeMessage = welcomeMessage
 				.replace(/\\{userName\\}/g, userName)
