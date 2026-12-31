@@ -64,9 +64,7 @@ module.exports = {
         ctx.strokeRect(22, 22, W - 44, H - 44);
 
         ctx.fillStyle = "rgba(255,255,255,0.045)";
-        ctx.beginPath();
-        ctx.roundRect(54, 54, W - 108, H - 108, 30);
-        ctx.fill();
+        ctx.fillRect(54, 54, W - 108, H - 108);
 
         let avatar = null;
         try {
