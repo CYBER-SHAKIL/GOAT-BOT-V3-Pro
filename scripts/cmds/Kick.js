@@ -9,7 +9,7 @@ module.exports = {
     description: { en: "Kick member(s) from group" },
     category: "box chat",
     guide: {
-      en: "{pn} @mention — kick mentioned user(s)\\n{pn} (reply) — kick replied user\\n{pn} [UID] — kick by user ID"
+      en: "{pn} @mention — kick mentioned user(s)\n{pn} (reply) — kick replied user\n{pn} [UID] — kick by user ID"
     }
   },
 
@@ -62,9 +62,9 @@ module.exports = {
 
       if (!targets.size) {
         return message.reply(
-          "কাকে kick করতে হবে?\\n" +
-          "• Mention: -kick @Name\\n" +
-          "• Reply: -kick (কাউকে reply করে)\\n" +
+          "কাকে kick করতে হবে?\n" +
+          "• Mention: -kick @Name\n" +
+          "• Reply: -kick (কাউকে reply করে)\n" +
           "• UID: -kick 100000000000000"
         );
       }
@@ -91,9 +91,18 @@ module.exports = {
         await sleep(350);
       }
 
-      const lines = [`✅ Removed: ${kicked}`, `❌ Failed: ${failed.length}`];
-      for (const item of failed.slice(0, 5)) lines.push(`• ${item.uid}: ${item.reason}`);
-      return message.reply(lines.join("\\n"));
+      const lines = [
+        "👢 𝗞𝗜𝗖𝗞 𝗥𝗘𝗦𝗨𝗟𝗧",
+        "━━━━━━━━━━━━━━━━",
+        "✅ Removed: " + kicked,
+        "❌ Failed: " + failed.length
+      ];
+      for (const item of failed.slice(0, 5)) {
+        const reason = String(item.reason || "Unknown error").replace(/[\r\n]+/g, " ").slice(0, 90);
+        lines.push("• " + item.uid + ": " + reason);
+      }
+      lines.push("━━━━━━━━━━━━━━━━", "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡");
+      return message.reply(lines.join("\n"));
     } catch (error) {
       console.error("[Kick.js]", error?.stack || error);
       return message.reply("❌ Kick failed: " + (error?.message || "Unknown error"));
