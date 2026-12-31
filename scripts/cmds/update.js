@@ -158,8 +158,35 @@ async function installUpdate(message, remoteSHA) {
       } else throw error;
     }
     await fs.writeJson(LAST_UPDATE_FILE, { at: new Date().toISOString(), commit: remoteSHA }, { spaces: 2 });
-    await message.reply("✅ Update complete!\n🕒 Last update: " + formatBD(readLastUpdate()) + "\n🔄 Bot এখন automatically restart নিচ্ছে...");
-    setTimeout(() => process.exit(2), 1800);
+    const isRender = Boolean(process.env.RENDER || process.env.RENDER_SERVICE_ID);
+    const deployHook = process.env.RENDER_DEPLOY_HOOK_URL;
+    if (isRender) {
+      if (!deployHook) {
+        await message.reply(
+          "✅ Update files complete!\\n" +
+          "⚠️ Render redeploy চালুর জন্য RENDER_DEPLOY_HOOK_URL সেট করা নেই।\\n" +
+          "Bot-কে বন্ধ করছি না—Render Dashboard থেকে Deploy latest commit চালু করো, অথবা Deploy Hook URL environment variable-এ যোগ করো।"
+        );
+        return;
+      }
+      try {
+        await axios.post(deployHook, null, { timeout: 20000 });
+        await message.reply(
+          "✅ Update complete!\\n🕒 Last update: " + formatBD(readLastUpdate()) +
+          "\\n🚀 Render redeploy request পাঠানো হয়েছে। Deployment শেষ হলে Bot নিজে চালু হবে।"
+        );
+        return;
+      } catch (deployError) {
+        await message.reply(
+          "⚠️ Source update হয়েছে, কিন্তু Render redeploy request ব্যর্থ: " +
+          String(deployError.message || deployError).slice(0, 180) +
+          "\\nBot বন্ধ করা হয়নি। Render Dashboard থেকে Deploy latest commit চালু করো।"
+        );
+        return;
+      }
+    }
+    await message.reply("✅ Update complete!\\n🕒 Last update: " + formatBD(readLastUpdate()) + "\\n🔄 Bot restart request পাঠানো হচ্ছে...");
+
   } catch (error) {
     if (configBackup) fs.writeFileSync(configPath, configBackup);
     if (commandsBackup) fs.writeFileSync(commandsPath, commandsBackup);
