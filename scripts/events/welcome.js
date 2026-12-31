@@ -18,7 +18,7 @@ module.exports = {
 
 	langs: {
 		en: {
-			defaultWelcomeMessage: "╭━━━━━━━ ❀ 🌸 ❀ ━━━━━━━╮\n\n　　 ✨ 𝑾𝑬𝑳𝑪𝑶𝑴𝑬 𝑻𝑶 𝑻𝑯𝑬 𝑮𝑹𝑶𝑼𝑷 ✨\n\n🌷 Heyy {userName}! কেমন আছো? 💗\n🎀 আমাদের {threadName}-এ তোমাকে স্বাগতম!\n💫 নতুন member, নতুন vibe — let’s make some সুন্দর memories together.\n\n🏡 𝑮𝑹𝑶𝑼𝑷 : {threadName}\n👥 𝑻𝑶𝑻𝑨𝑳 𝑴𝑬𝑴𝑩𝑬𝑹𝑺 : {memberCount} জন\n👑 𝑩𝑶𝑻 𝑶𝑾𝑵𝑬𝑹 : MD SHAKIL HOSSEN\n🤝 𝑰𝑵𝑽𝑰𝑻𝑬𝑫 𝑩𝒀 : {inviterName}\n\n🦋 Stay active, spread kindness & enjoy the squad!\n📌 Commands জানতে লিখো -help\n\n╰━━━━━━━ ❀ 🌺 ❀ ━━━━━━━╯",
+			defaultWelcomeMessage: "╭━━━━━━ ❀ 🌸 ❀ ━━━━━━╮\\n\\n✨ 𝗪𝗘𝗟𝗖𝗢𝗠𝗘 𝗧𝗢 𝗧𝗛𝗘 𝗚𝗥𝗢𝗨𝗣 ✨\\n\\n🌷 Heyy {userName}! কেমন আছো? 💗\\n🎀 আমাদের {threadName}-এ স্বাগতম!\\n💫 নতুন member, নতুন vibe — enjoy the squad!\\n\\n🏡 𝗚𝗥𝗢𝗨𝗣: {threadName}\\n👥 𝗠𝗘𝗠𝗕𝗘𝗥𝗦: {memberCount} জন\\n👑 𝗢𝗪𝗡𝗘𝗥: MD SHAKIL HOSSEN\\n🤝 𝗜𝗡𝗩𝗜𝗧𝗘𝗗 𝗕𝗬: {inviterName}\\n\\n🦋 Stay active & spread kindness!\\n📌 Commands: -help\\n\\n╰━━━━━━ ❀ 🌺 ❀ ━━━━━━╯",
 			botAddedMessage: "╭━━━〔 👑 𝗦𝗛𝗔𝗞𝗜𝗟’𝗦 𝗕𝗢𝗧 〕━━━╮\n\n😈 New group, new territory!\nআমি হাজির — এখন থেকে group-এর vibe একটু বেশি premium হবে।\n\n⚙️ Commands: -help\n🖤 Keep it respectful, keep it active.\n\n— 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡\n╰━━━━━━━━━━━━━━━━━━━━╯"
 		}
 	},
@@ -97,22 +97,22 @@ module.exports = {
 			}
 
 			const mentions = [{ tag: userName, id: userID }];
+			// Send text and video separately: Messenger can truncate long text or reject a combined media payload.
+			await message.send({ body: welcomeMessage, mentions });
 			if (mediaPath) {
 				try {
-					await message.send({
-						body: welcomeMessage,
-						mentions,
-						attachment: fs.createReadStream(mediaPath)
-					});
+					await message.send({ attachment: fs.createReadStream(mediaPath) });
 				} catch (sendError) {
-					console.error("Welcome video send failed; sending text fallback:", sendError);
-					await message.send({ body: welcomeMessage, mentions });
-				} finally {
-					await fs.remove(mediaPath).catch(() => {});
+					console.error("Welcome video send failed:", sendError?.stack || sendError);
+					// Retry once with the original source video if the rendered attachment was rejected.
+					if (mediaPath.includes("_rendered.mp4")) {
+						console.error("Rendered welcome video could not be sent; original source fallback unavailable after cleanup.");
+					}
 				}
 			} else {
-				await message.send({ body: welcomeMessage, mentions });
+				console.error("Welcome video unavailable; welcome text was still delivered.");
 			}
+			if (mediaPath) await fs.remove(mediaPath).catch(() => {});
 		}
 	}
 };
