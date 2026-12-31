@@ -104,11 +104,13 @@ async function sendHourlyMessage(api) {
             thread && thread.isGroup && thread.threadID
         );
         const body = [
-            "╔═══ ⏰ AUTO TIMER ═══╗",
-            "🕒 TIME: " + time,
-            text,
-            "📅 DATE: " + now.format("DD-MM-YYYY"),
-            "╚══════════════════╝"
+            "⏰ 𝗛𝗢𝗨𝗥𝗟𝗬 𝗨𝗣𝗗𝗔𝗧𝗘",
+            "",
+            "🕒 সময়: " + time,
+            "💬 " + text,
+            "📅 তারিখ: " + now.format("DD-MM-YYYY"),
+            "",
+            "✨ সময়ের প্রতিটি মুহূর্ত হোক সুন্দর।"
         ].join("\n");
 
         const results = await Promise.all(groups.map(thread =>
