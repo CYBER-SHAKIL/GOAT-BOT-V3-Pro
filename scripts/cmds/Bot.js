@@ -186,6 +186,24 @@ const reactWing = (api, messageID) => {
     }
 };
 
+const sendReply = (api, body, threadID, replyToID, commandName = "bot", author = "") => {
+    return api.sendMessage(body, threadID, (error, info) => {
+        if (error) {
+            console.error("[bot] sendMessage failed:", error?.stack || error);
+            return;
+        }
+        if (!info?.messageID) return;
+        try {
+            global.GoatBot?.onReply?.set(info.messageID, {
+                commandName,
+                author: String(author || "")
+            });
+        } catch (registerError) {
+            console.error("[bot] reply registration failed:", registerError?.stack || registerError);
+        }
+    }, replyToID);
+};
+
 module.exports = {
     config: {
         name: "bot",
@@ -199,48 +217,34 @@ module.exports = {
         guide: { en: "{pn}" }
     },
 
-    onStart: async function ({ api, event, usersData }) {
-        const { threadID, messageID, senderID } = event;
-        reactWing(api, messageID);
-        try {
-            const name = await usersData.getName(senderID).catch(() => "বন্ধু");
-            return api.sendMessage({
-                body: "𓆩» " + name + " «𓆪\n\n" + pickReply(),
-                mentions: [{ tag: name, id: senderID }]
-            }, threadID, messageID);
-        } catch (error) {
-            console.error("[bot] onStart failed:", error?.message || error);
-            return api.sendMessage("❌ Bot command-এ সমস্যা হয়েছে।", threadID, messageID);
-        }
+    onStart: async function ({ api, event }) {
+        reactWing(api, event.messageID);
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID);
     },
 
     onReply: async function ({ api, event }) {
         if (api.getCurrentUserID?.() === event.senderID) return;
         reactWing(api, event.messageID);
-        return api.sendMessage(pickReply(), event.threadID, event.messageID);
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID);
     },
 
-    onChat: async function ({ api, event, usersData, isUserCallCommand }) {
-        if (isUserCallCommand || !event.body) return;
+    onChat: async function ({ api, event, isUserCallCommand }) {
+        if (isUserCallCommand || typeof event.body !== "string") return;
         const body = normalizeText(event.body);
         if (!body) return;
 
+        // Exact preset keywords first; then ordinary "bot ..." calls.
         if (Object.prototype.hasOwnProperty.call(specificReplies, body)) {
             reactWing(api, event.messageID);
-            return api.sendMessage(specificReplies[body], event.threadID, event.messageID);
+            return sendReply(api, specificReplies[body], event.threadID, event.messageID, "bot", event.senderID);
         }
 
-        const matched = triggerWords.find(word => body === word || body.startsWith(word + " "));
+        const matched = triggerWords.some(word =>
+            body === word || body.startsWith(word + " ")
+        );
         if (!matched) return;
+
         reactWing(api, event.messageID);
-        try {
-            const name = await usersData.getName(event.senderID).catch(() => "বন্ধু");
-            return api.sendMessage({
-                body: "𓆩» " + name + " «𓆪\n\n" + pickReply(),
-                mentions: [{ tag: name, id: event.senderID }]
-            }, event.threadID, event.messageID);
-        } catch (error) {
-            console.error("[bot] onChat failed:", error?.message || error);
-        }
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID);
     }
 };
