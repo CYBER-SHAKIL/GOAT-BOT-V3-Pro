@@ -4,30 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
 
-const fontDir = path.join(__dirname, "fonts");
-
-function ensureFont(filename, url) {
-  const fp = path.join(fontDir, filename);
-  if (!fs.existsSync(fp)) {
-    try {
-      fs.mkdirSync(fontDir, { recursive: true });
-      execSync(`curl -L -o "${fp}" "${url}"`, { stdio: "pipe" });
-    } catch {}
-  }
-  return fp;
-}
-
-ensureFont("NotoColorEmoji.ttf", "https://github.com/googlefonts/noto-emoji/raw/main/fonts/NotoColorEmoji.ttf");
-ensureFont("CourierPrime-Regular.ttf", "https://github.com/google/fonts/raw/main/ofl/courierprime/CourierPrime-Regular.ttf");
-ensureFont("CourierPrime-Bold.ttf", "https://github.com/google/fonts/raw/main/ofl/courierprime/CourierPrime-Bold.ttf");
-ensureFont("CourierPrime-Italic.ttf", "https://github.com/google/fonts/raw/main/ofl/courierprime/CourierPrime-Italic.ttf");
-ensureFont("CourierPrime-BoldItalic.ttf", "https://github.com/google/fonts/raw/main/ofl/courierprime/CourierPrime-BoldItalic.ttf");
-
-registerFont(path.join(fontDir, "CourierPrime-Regular.ttf"), { family: "UI" });
-registerFont(path.join(fontDir, "CourierPrime-Bold.ttf"),    { family: "UI", weight: "bold" });
-try {
-  registerFont(path.join(fontDir, "NotoColorEmoji.ttf"), { family: "Emoji" });
-} catch {}
+// Use Canvas built-in/system fonts. Avoid downloading or registering missing fonts during command loading.
 
 const themeMap = {};
 
