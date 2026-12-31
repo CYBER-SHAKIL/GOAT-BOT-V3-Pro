@@ -3,78 +3,96 @@ const path = require("path");
 const axios = require("axios");
 
 const cache = new Map();
+const SETTINGS_FILE = path.join(process.cwd(), "database", "data", "autodeletemsg.json");
 
-// ensure cache folder
 fs.ensureDirSync(path.join(__dirname, "cache"));
+
+function isAutoDeleteEnabled() {
+  try {
+    const settings = fs.readJsonSync(SETTINGS_FILE);
+    return settings && settings.globalEnabled === true;
+  } catch (_) {
+    return false;
+  }
+}
 
 module.exports = {
   config: {
     name: "resend",
-    version: "4.1",
-    author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
+    version: "4.2",
+    author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     role: 0,
     category: "events"
   },
 
-  // 🔧 REQUIRED (empty হলেও থাকতে হবে)
   onStart: async () => {},
 
   onChat: async ({ api, event, usersData }) => {
+    // Do not cache or resend messages while the global feature is OFF.
+    if (!isAutoDeleteEnabled()) return;
 
-    // Save message
     if (event.type === "message" || event.type === "message_reply") {
       cache.set(event.messageID, {
         body: event.body,
         senderID: event.senderID,
         attachments: event.attachments
       });
+
+      // Keep memory bounded; stale cached messages are not useful indefinitely.
+      if (cache.size > 1500) {
+        const oldestKey = cache.keys().next().value;
+        cache.delete(oldestKey);
+      }
+      return;
     }
 
-    // Detect unsend
-    if (event.type === "message_unsend") {
-      const msg = cache.get(event.messageID);
-      if (!msg) return;
+    if (event.type !== "message_unsend") return;
 
-      let name = "Unknown User";
-      try {
-        const user = await usersData.get(msg.senderID);
-        name = user.name;
-      } catch (e) {}
+    const msg = cache.get(event.messageID);
+    if (!msg) return;
+    cache.delete(event.messageID);
 
-      let text = `😏 ভাবছস ডিলিট দিলে বাঁচবি?
+    let name = "Unknown User";
+    try {
+      const user = await usersData.get(msg.senderID);
+      name = user?.name || name;
+    } catch (_) {}
 
-আমি থাকতে তোর msg গায়েব হবে না! ${name}
+    const text = `╭━━〔 🗑️ 𝗗𝗘𝗟𝗘𝗧𝗘𝗗 𝗠𝗘𝗦𝗦𝗔𝗚𝗘 〕━━╮
 
+👤 Sender: ${name}
 
- ${msg.body || "No text"}`;
+💬 Message:
+${msg.body || "No text"}
 
-      // Attachment handle
-      if (msg.attachments && msg.attachments.length > 0) {
-        const streams = [];
+╰━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━━╯`;
 
-        for (let file of msg.attachments) {
-          try {
-            const filePath = path.join(__dirname, "cache", file.filename || Date.now());
-
-            const res = await axios.get(file.url, { responseType: "arraybuffer" });
-            fs.writeFileSync(filePath, Buffer.from(res.data));
-
-            streams.push(fs.createReadStream(filePath));
-          } catch (e) {}
+    if (msg.attachments && msg.attachments.length > 0) {
+      const streams = [];
+      const tempFiles = [];
+      for (const file of msg.attachments) {
+        try {
+          if (!file?.url) continue;
+          const filePath = path.join(__dirname, "cache", `resend-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+          const response = await axios.get(file.url, {
+            responseType: "arraybuffer",
+            timeout: 30000
+          });
+          fs.writeFileSync(filePath, Buffer.from(response.data));
+          tempFiles.push(filePath);
+          streams.push(fs.createReadStream(filePath));
+        } catch (error) {
+          console.error("[Resend] Attachment recovery failed:", error.message);
         }
-
-        return api.sendMessage(
-          { body: text, attachment: streams },
-          event.threadID,
-          () => {
-            streams.forEach(s => {
-              try { fs.unlinkSync(s.path); } catch {}
-            });
-          }
-        );
       }
 
-      api.sendMessage(text, event.threadID);
+      return api.sendMessage(
+        { body: text, attachment: streams },
+        event.threadID,
+        () => tempFiles.forEach(filePath => fs.remove(filePath).catch(() => {}))
+      );
     }
+
+    return api.sendMessage(text, event.threadID);
   }
 };
