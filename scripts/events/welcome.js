@@ -46,7 +46,13 @@ module.exports = {
 
 			const userName = user.fullName;
 			const inviterName = await usersData.getName(inviterID);
-			const memberCount = (event.participantIDs || event.logMessageData?.addedParticipants || []).length || 0;
+			let memberCount = (event.participantIDs || []).length || 0;
+			try {
+				const liveGroupInfo = await api.getThreadInfo(threadID);
+				if (Array.isArray(liveGroupInfo.participantIDs)) memberCount = liveGroupInfo.participantIDs.length;
+			} catch (countError) {
+				console.error("Welcome member count lookup failed:", countError);
+			}
 
 			let isWelcomeBack = false;
 			const autoreaddFile = path.join(__dirname, "..", "cmds", "autoreadd.json");
