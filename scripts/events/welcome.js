@@ -75,16 +75,11 @@ module.exports = {
 				console.error("Welcome-back marker error:", markerError);
 			}
 
-			let { welcomeMessage = getLang("defaultWelcomeMessage") } = threadData.data || {};
-			if (isWelcomeBack) {
-				welcomeMessage = "╭━━━〔 🔥 𝗥𝗘-𝗘𝗡𝗧𝗥𝗬 𝗨𝗡𝗟𝗢𝗖𝗞𝗘𝗗 🔥 〕━━━╮\n\n😏 {userName} আবার ফিরে এসেছে!\nআগের episode শেষ হয়নি নাকি? 😂\n\n🖤 Welcome back — এবার একটু বেশি active থেকো!\n╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯";
-			}
-			welcomeMessage = welcomeMessage
-				.replace(/\{userName\}/g, userName)
-				.replace(/\{userTag\}/g, userName)
-				.replace(/\{threadName\}/g, threadName)
-				.replace(/\{memberCount\}/g, memberCount)
-				.replace(/\{inviterName\}/g, inviterName);
+			const welcomeMessage = [
+				`🌸 Welcome ${userName}! 💗`,
+					`${isWelcomeBack ? "তোমাকে আবার" : "তোমাকে"} ${threadName}-এ স্বাগতম! সবার সঙ্গে সুন্দর সময় কাটুক। ✨`,
+					"— MD SHAKIL HOSSEN"
+			].join("\n");
 
 			let mediaPath = null;
 			try {
@@ -228,17 +223,16 @@ function fitText(ctx, text, maxPx, maxSize = 34, minSize = 14, bold = true) {
 	return { text: t, size };
 }
 
-async function createRandomWelcomeVideo(data) {
-	const urls = [
-		"https://files.catbox.moe/im51lq.mp4",
-		"https://files.catbox.moe/po4vnd.mp4"
-	];
-	const selected = urls[Math.floor(Math.random() * urls.length)];
-	const isSecond = selected.includes("po4vnd.mp4");
+async function createRandomWelcomeVideo() {
+	const url = "https://files.catbox.moe/im51lq.mp4";
 	const dir = path.join(__dirname, "cache");
 	await fs.ensureDir(dir);
-	const rawPath = path.join(dir, `welcome_video_${isSecond ? "2" : "1"}_${Date.now()}.mp4`);
-	const response = await axios.get(selected, { responseType: "stream", timeout: 30000, maxContentLength: 100 * 1024 * 1024 });
+	const rawPath = path.join(dir, `welcome_video_${Date.now()}.mp4`);
+	const response = await axios.get(url, {
+		responseType: "stream",
+		timeout: 30000,
+		maxContentLength: 100 * 1024 * 1024
+	});
 	await new Promise((resolve, reject) => {
 		const out = fs.createWriteStream(rawPath);
 		response.data.pipe(out);
@@ -246,27 +240,7 @@ async function createRandomWelcomeVideo(data) {
 		out.on("error", reject);
 		response.data.on("error", reject);
 	});
-	if (!isSecond) return rawPath;
-
-	let cardPath;
-	try {
-		cardPath = await createWelcomeCard(data);
-		const outputPath = path.join(dir, `welcome_video_2_${Date.now()}_rendered.mp4`);
-		// Keep the source video's animation/audio and overlay the personalized welcome layout.
-		await execFileAsync("ffmpeg", [
-			"-y", "-i", rawPath, "-i", cardPath,
-			"-filter_complex", "[1:v]format=rgba[card];[0:v][card]overlay=(W-w)/2:(H-h)/2:format=auto:shortest=1[v]",
-			"-map", "0:a?", "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast",
-			"-crf", "21", "-c:a", "aac", "-shortest", outputPath
-		], { timeout: 120000, maxBuffer: 1024 * 1024 * 4 });
-		// Keep the original beside the rendered file until delivery completes; it is the send fallback.
-		return outputPath;
-	} catch (error) {
-		console.error("Welcome video overlay unavailable; sending original second video:", error.message);
-		return rawPath;
-	} finally {
-		if (cardPath) await fs.remove(cardPath).catch(() => {});
-	}
+	return rawPath;
 }
 
 async function createWelcomeCard({ userName, threadName, memberCount, inviterName, newUserID, inviterID, threadID, api }) {
