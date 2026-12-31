@@ -70,10 +70,7 @@ module.exports = {
       save(data);
 
       await api.addUserToGroup(leftUser, tid);
-      api.sendMessage({
-        body: "╭━━━〔 ✨ 𝗪𝗘𝗟𝗖𝗢𝗠𝗘 𝗕𝗔𝗖𝗞 ✨ 〕━━━╮\n\n🎉 " + userName + "\n💖 Welcome back to our group!\n\n🏡 We’re happy to have you here again.\n╰━━━━━━━━━━━━━━━━━━━━╯",
-        mentions: [{ tag: userName, id: leftUser }]
-      }, tid);
+      // The welcome event sends the styled welcome-back card.
     } catch (error) {
       const latest = load();
       if (latest.__welcomeBack?.[tid]?.userID === String(leftUser)) {
