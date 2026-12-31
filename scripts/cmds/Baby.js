@@ -23,6 +23,14 @@ const randomReplies = [
 ];
 
 const pickReply = () => randomReplies[Math.floor(Math.random() * randomReplies.length)];
+const firstMentionForUser = (event) => {
+    const root = global.GoatBot || (global.GoatBot = {});
+    if (!(root.firstBotBabyMentions instanceof Set)) root.firstBotBabyMentions = new Set();
+    const key = String(event.threadID || "") + ":" + String(event.senderID || "");
+    if (root.firstBotBabyMentions.has(key)) return false;
+    root.firstBotBabyMentions.add(key);
+    return true;
+};
 
 const reactWing = (api, messageID) => {
     try {
@@ -32,7 +40,7 @@ const reactWing = (api, messageID) => {
     }
 };
 
-const sendNamedReply = async ({ api, event, commandName, usersData, body }) => {
+const sendNamedReply = async ({ api, event, commandName, usersData, body, includeMention = false }) => {
     let userName = "বন্ধু";
     try {
         if (event.senderID && typeof usersData?.getName === "function") {
@@ -44,10 +52,9 @@ const sendNamedReply = async ({ api, event, commandName, usersData, body }) => {
     }
 
     const tag = `‎𓆩» ${userName} «𓆪`;
-    const message = {
-        body: `${tag}\n${body}`,
-        mentions: event.senderID ? [{ tag, id: String(event.senderID) }] : []
-    };
+    const message = includeMention && event.senderID
+        ? { body: `${tag}\\n${body}`, mentions: [{ tag, id: String(event.senderID) }] }
+        : { body };
     return api.sendMessage(message, event.threadID, (err, info) => {
         if (err) {
             console.error("[baby] sendMessage failed:", err?.stack || err);
@@ -81,13 +88,13 @@ module.exports = {
 
     onStart: async function ({ api, event, commandName, usersData }) {
         reactWing(api, event.messageID);
-        return sendNamedReply({ api, event, commandName, usersData, body: pickReply() });
+        return sendNamedReply({ api, event, commandName, usersData, body: pickReply(), includeMention: firstMentionForUser(event) });
     },
 
     onReply: async function ({ api, event, commandName, usersData }) {
         if (api.getCurrentUserID?.() === event.senderID) return;
         reactWing(api, event.messageID);
-        return sendNamedReply({ api, event, commandName, usersData, body: pickReply() });
+        return sendNamedReply({ api, event, commandName, usersData, body: pickReply(), includeMention: false });
     },
 
     onChat: async function ({ api, event, commandName, isUserCallCommand, usersData }) {
@@ -101,6 +108,6 @@ module.exports = {
         if (!matched) return;
 
         reactWing(api, event.messageID);
-        return sendNamedReply({ api, event, commandName, usersData, body: pickReply() });
+        return sendNamedReply({ api, event, commandName, usersData, body: pickReply(), includeMention: firstMentionForUser(event) });
     }
 };
