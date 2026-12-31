@@ -143,18 +143,18 @@ module.exports = {
     if (forceRefresh || !_cache || now - _cacheTime > CACHE_TTL) {
       const waiting = await message.reply('🔍 Scanning all commands and testing APIs...\nএকটু অপেক্ষা করো ~5-8 সেকেন্ড');
       _cache = await runScan();
-      _cacheTime = now;
+      _cacheTime = Date.now();
       try { message.unsend(waiting.messageID); } catch (e) {}
     }
 
     const { categories } = _cache;
     const total = Object.values(categories).reduce((s, c) => s + c.cmds.length, 0);
     const catKeys = Object.keys(categories);
-    const ageMin = Math.floor((now - _cacheTime) / 60000);
+    const ageMin = Math.floor((Date.now() - _cacheTime) / 60000);
 
     let body = `╭━━━━━━━━━━━━━━━━━━━━━━╮\n`;
-    body += `┃ 🏥 BOT HEALTH REPORT\n`;
-    body += `┃ 📊 Total: ${total} commands\n`;
+    body += `┃ 🏥 GOAT BOT — COMMAND SCAN\n`;
+    body += `┃ 🔎 Scanned: ${total} command files\n`;
     body += `┃ 🕐 ${ageMin === 0 ? 'Just scanned' : `${ageMin}m ago`} (cache 30m)\n`;
     body += `┣━━━━━━━━━━━━━━━━━━━━━━┫\n`;
 
@@ -164,8 +164,8 @@ module.exports = {
     });
 
     body += `┣━━━━━━━━━━━━━━━━━━━━━━┫\n`;
-    body += `┃ Reply number দিয়ে\n`;
-    body += `┃ details দেখো 👇\n`;
+    body += `┃ Number reply দিলে category-র\n`;
+    body += `┃ সব command name দেখাবে 👇\n`;
     body += `┃ "-help3 refresh" = rescan\n`;
     body += `╰━━━━━━━━━━━━━━━━━━━━━━╯`;
 
@@ -185,26 +185,30 @@ module.exports = {
     const { data } = Reply;
     if (event.senderID !== Reply.author) return;
 
-    const num = parseInt(event.body.trim());
-    if (isNaN(num) || num < 1 || num > data.catKeys.length)
-      return message.reply(`⚠️ 1 থেকে ${data.catKeys.length} এর মধ্যে number দাও।`);
+    const replyText = String(event.body || "").trim();
+    const num = Number(replyText);
+    if (!/^\\d+$/.test(replyText) || num < 1 || num > data.catKeys.length)
+      return message.reply(`⚠️ 1 থেকে ${data.catKeys.length} এর মধ্যে number reply দাও।`);
 
     const key = data.catKeys[num - 1];
     const cat = data.categories[key];
-    const cmds = cat.cmds;
+    const cmds = cat.cmds || [];
 
     if (cmds.length === 0)
-      return message.reply(`${cat.emoji} ${cat.label}\n\n✅ এই category-তে কোনো সমস্যা নেই।`);
+      return message.reply(`${cat.emoji} ${cat.label}\\n\\n✅ এই category-তে কোনো command পাওয়া যায়নি।`);
 
-    const PER_PAGE = 20;
-    const pages = Math.ceil(cmds.length / PER_PAGE);
-    let body = `${cat.emoji} ${cat.label} (${cmds.length}টি command):\n`;
-    body += `━━━━━━━━━━━━━━━━━━━━\n`;
-    cmds.slice(0, PER_PAGE).forEach((c, i) => {
-      body += `${i + 1}. ${c}\n`;
-    });
-    if (pages > 1) body += `\n...আরো ${cmds.length - PER_PAGE}টি আছে`;
-
-    message.reply(body);
+    const header = `${cat.emoji} ${cat.label} — ${cmds.length}টি command\\n━━━━━━━━━━━━━━━━━━━━\\n`;
+    let chunk = header;
+    const sends = [];
+    for (let i = 0; i < cmds.length; i++) {
+      const line = `${i + 1}. ${cmds[i]}\\n`;
+      if ((chunk + line).length > 1700 && chunk !== header) {
+        sends.push(chunk.trim());
+        chunk = `${cat.emoji} ${cat.label} (continued)\\n━━━━━━━━━━━━━━━━━━━━\\n`;
+      }
+      chunk += line;
+    }
+    if (chunk.trim()) sends.push(chunk.trim());
+    for (const part of sends) await message.reply(part);
   },
 };
