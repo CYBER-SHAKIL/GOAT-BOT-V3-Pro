@@ -32,13 +32,37 @@ const reactWing = (api, messageID) => {
     }
 };
 
-const registerReply = (info, commandName, author) => {
-    if (!info?.messageID) return;
+const sendNamedReply = async ({ api, event, commandName, usersData, body }) => {
+    let userName = "বন্ধু";
     try {
-        global.GoatBot?.onReply?.set(info.messageID, { commandName, author });
-    } catch (error) {
-        console.error("[baby] failed to register reply:", error?.message || error);
+        if (event.senderID && typeof usersData?.getName === "function") {
+            const foundName = await usersData.getName(event.senderID);
+            if (foundName) userName = String(foundName).trim();
+        }
+    } catch (nameError) {
+        console.error("[baby] could not fetch sender name:", nameError?.message || nameError);
     }
+
+    const tag = `@${userName}`;
+    const message = {
+        body: `${tag}\n${body}`,
+        mentions: event.senderID ? [{ tag, id: String(event.senderID) }] : []
+    };
+    return api.sendMessage(message, event.threadID, (err, info) => {
+        if (err) {
+            console.error("[baby] sendMessage failed:", err?.stack || err);
+            return;
+        }
+        if (!info?.messageID) return;
+        try {
+            global.GoatBot?.onReply?.set(info.messageID, {
+                commandName,
+                author: String(event.senderID || "")
+            });
+        } catch (error) {
+            console.error("[baby] failed to register reply:", error?.message || error);
+        }
+    }, event.messageID);
 };
 
 module.exports = {
@@ -55,24 +79,18 @@ module.exports = {
         guide: { en: "{pn}" }
     },
 
-    onStart: async function ({ api, event, commandName }) {
+    onStart: async function ({ api, event, commandName, usersData }) {
         reactWing(api, event.messageID);
-        const reply = pickReply();
-        return api.sendMessage(reply, event.threadID, (err, info) => {
-            if (!err) registerReply(info, commandName, event.senderID);
-        }, event.messageID);
+        return sendNamedReply({ api, event, commandName, usersData, body: pickReply() });
     },
 
-    onReply: async function ({ api, event, commandName }) {
+    onReply: async function ({ api, event, commandName, usersData }) {
         if (api.getCurrentUserID?.() === event.senderID) return;
         reactWing(api, event.messageID);
-        const reply = pickReply();
-        return api.sendMessage(reply, event.threadID, (err, info) => {
-            if (!err) registerReply(info, commandName, event.senderID);
-        }, event.messageID);
+        return sendNamedReply({ api, event, commandName, usersData, body: pickReply() });
     },
 
-    onChat: async function ({ api, event, commandName, isUserCallCommand }) {
+    onChat: async function ({ api, event, commandName, isUserCallCommand, usersData }) {
         if (isUserCallCommand || !event.body) return;
 
         const message = String(event.body).trim();
@@ -83,9 +101,6 @@ module.exports = {
         if (!matched) return;
 
         reactWing(api, event.messageID);
-        const reply = pickReply();
-        return api.sendMessage(reply, event.threadID, (err, info) => {
-            if (!err) registerReply(info, commandName, event.senderID);
-        }, event.messageID);
+        return sendNamedReply({ api, event, commandName, usersData, body: pickReply() });
     }
 };
