@@ -55,11 +55,11 @@ module.exports.onStart = async function ({ api, event }) {
       api.sendMessage({
         body: "⏰ Current Bangladesh Time\n📅 " + data.dayName + ", " + data.dateStr + "\n🕒 " + data.timeStr + "\n🌐 Asia/Dhaka (GMT+6)",
         attachment: fs.createReadStream(filePath)
-      }, threadID, messageID, error => error ? reject(error) : resolve());
+      }, threadID, error => error ? reject(error) : resolve(), messageID);
     });
   } catch (error) {
     console.error("[Time] Could not send current-time card:", error && (error.stack || error));
-    api.sendMessage("❌ সময়ের কার্ড তৈরি বা পাঠানো যায়নি। একটু পরে আবার চেষ্টা করো।", threadID, messageID);
+    api.sendMessage("❌ সময়ের কার্ড তৈরি বা পাঠানো যায়নি। একটু পরে আবার চেষ্টা করো।", threadID, error => { if (error) console.error("[Time] Error notice failed:", error); }, messageID);
   } finally {
     if (filePath) setTimeout(() => {
       try { if (fs.existsSync(filePath)) fs.unlinkSync(filePath); }
