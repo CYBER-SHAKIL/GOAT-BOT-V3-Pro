@@ -44,12 +44,10 @@ module.exports = {
       return message.reply(getLang("missingMessage"));
 
     const body = [
-      "📢 𝗡𝗢𝗧𝗜𝗙𝗜𝗖𝗔𝗧𝗜𝗢𝗡",
-      "━━━━━━━━━━━━━━",
-      "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
-      "━━━━━━━━━━━━━━",
+      "📢 NOTIFICATION",
+      "From: MD SHAKIL HOSSEN",
       notificationText
-    ].join("\n");
+    ].filter(Boolean).join("\n");
 
     const allThreads = await threadsData.getAll();
     const groups = allThreads.filter(thread =>
@@ -100,8 +98,7 @@ module.exports = {
     const groupName = Reply.threadName || Reply.threadID;
     const attachments = (event.attachments || []).filter(item => item?.url);
     const replyBody = [
-      "💬 𝗡𝗢𝗧𝗜𝗙𝗜𝗖𝗔𝗧𝗜𝗢𝗡 𝗥𝗘𝗣𝗟𝗬",
-      "━━━━━━━━━━━━━━",
+      "💬 NOTIFICATION REPLY",
       "👤 " + senderName,
       "👥 " + groupName,
       event.body || "(Media reply)"
