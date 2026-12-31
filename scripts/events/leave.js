@@ -31,8 +31,8 @@ module.exports = {
     const userName = await usersData.getName(uid);
     const isKicked = uid != event.author;
     const leaveMessage = isKicked
-      ? `╭━━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━━╮\n\n『 ${userName} 』-এর এই chapter আপাতত এখানেই শেষ!\nNo worries, group চলবে নিজের গতিতে. 😌\n\n╰━━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 〕━━━╯`
-      : `╭━━━〔 🚪 𝗘𝗫𝗜𝗧 𝗥𝗘𝗣𝗢𝗥𝗧 〕━━━╮\n\n『 ${userName} 』 ভাবলো, exit নিলেই story শেষ? 😂\nআরে ভাই, এটা group — railway station না যে আসা-যাওয়া করলেই headline হবে! 😏\n\nতবুও take care… comeback হলে এবার একটু স্থির থেকো. 🔥\n\n╰━━━〔 𝗦𝗛𝗔𝗞𝗜𝗟 𝗦𝗤𝗨𝗔𝗗 〕━━━╯`;
+      ? `╭━━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━━╮\n\n${userName}-এর এই chapter আপাতত এখানেই শেষ!\nNo worries, group চলবে নিজের গতিতে. 😌\n\n╰━━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 〕━━━╯`
+      : `╭━━━〔 🚪 𝗘𝗫𝗜𝗧 𝗥𝗘𝗣𝗢𝗥𝗧 〕━━━╮\n\n${userName} ভাবলো, exit নিলেই story শেষ? 😂\nআরে ভাই, এটা group — railway station না যে আসা-যাওয়া করলেই headline হবে! 😏\n\nতবুও take care… comeback হলে এবার একটু স্থির থেকো. 🔥\n\n╰━━━〔 𝗦𝗛𝗔𝗞𝗜𝗟 𝗦𝗤𝗨𝗔𝗗 〕━━━╯`;
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
