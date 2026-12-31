@@ -42,21 +42,23 @@ module.exports = {
 
       const targets = new Set();
 
-      // Mention keys are the actual Facebook UIDs; values are display labels.
-      if (mentions && typeof mentions === "object") {
+      // Resolve only one target source: mention > replied user > numeric UID.
+      if (mentions && typeof mentions === "object" && Object.keys(mentions).length) {
         for (const key of Object.keys(mentions)) {
           const uid = normalizeID(key);
           if (uid) targets.add(uid);
         }
-      }
-
-      const replyUID = normalizeID(messageReply?.senderID);
-      if (replyUID) targets.add(replyUID);
-
-      for (const arg of rawArgs) {
-        for (const match of (arg.match(/\b\d{6,}\b/g) || [])) {
-          const uid = normalizeID(match);
-          if (uid) targets.add(uid);
+      } else {
+        const replyUID = normalizeID(messageReply?.senderID);
+        if (replyUID) {
+          targets.add(replyUID);
+        } else {
+          for (const arg of rawArgs) {
+            for (const match of (arg.match(/\b\d{6,}\b/g) || [])) {
+              const uid = normalizeID(match);
+              if (uid) targets.add(uid);
+            }
+          }
         }
       }
 
