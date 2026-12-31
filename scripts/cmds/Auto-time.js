@@ -13,8 +13,6 @@ module.exports.config = {
 };
 
 const TIME_ZONE = "Asia/Dhaka";
-const HOUR_MS = 60 * 60 * 1000;
-
 const timerData = {
     "12:00 AM": "⌚┆এখন রাত ১২টা বাজে❥︎ দিন শেষ, এখন ঘুমাও 😴🌙",
     "01:00 AM": "⌚┆রাত ১টা বাজে❥︎ ঘুম না দিলে সকালে কষ্ট 😪",
@@ -113,13 +111,13 @@ async function sendHourlyMessage(api) {
             "╚══════════════════╝"
         ].join("\n");
 
-        let sent = 0;
-        for (const thread of groups) {
-            const result = await sendToThread(api, body, thread.threadID);
+        const results = await Promise.all(groups.map(thread =>
+            sendToThread(api, body, thread.threadID).then(result => ({ threadID: thread.threadID, ...result }))
+        ));
+        const sent = results.filter(result => !result.error).length;
+        for (const result of results) {
             if (result.error) {
-                console.error("[AutoTime] Send failed for " + thread.threadID + ":", result.error?.message || result.error);
-            } else {
-                sent++;
+                console.error("[AutoTime] Send failed for " + result.threadID + ":", result.error?.message || result.error);
             }
         }
         console.log("[AutoTime] " + hourKey + " completed; sent " + sent + "/" + groups.length + " groups.");
