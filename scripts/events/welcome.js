@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 module.exports = {
 	config: {
 		name: "welcome",
-		version: "8.2",
+		version: "8.3",
 		author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
 		category: "events"
 	},
@@ -83,7 +83,7 @@ module.exports = {
 					newUserID: userID, inviterID, threadID, api
 				});
 				mediaPath = await createRandomWelcomeVideo();
-				const renderedPath = mediaPath.replace(/\.mp4$/i, "_rendered.mp4");
+				const renderedPath = path.join(path.dirname(mediaPath), "welcome_rendered_" + Date.now() + ".mp4");
 				await execFileAsync("ffmpeg", [
 					"-y", "-i", mediaPath, "-loop", "1", "-i", overlayPath,
 					"-filter_complex",
@@ -92,11 +92,10 @@ module.exports = {
 					"-preset", "ultrafast", "-crf", "24", "-c:a", "aac",
 					"-b:a", "128k", "-shortest", "-movflags", "+faststart", renderedPath
 				], { timeout: 45000, maxBuffer: 1024 * 1024 * 4 });
-				await fs.remove(mediaPath).catch(() => {});
 				mediaPath = renderedPath;
 			} catch (videoError) {
 				console.error("Welcome video preparation failed:", videoError?.stack || videoError);
-				if (mediaPath) await fs.remove(mediaPath).catch(() => {});
+				if (mediaPath && path.basename(mediaPath).startsWith("welcome_rendered_")) await fs.remove(mediaPath).catch(() => {});
 				mediaPath = null;
 			}
 
@@ -237,20 +236,27 @@ async function createRandomWelcomeVideo() {
 	const url = "https://files.catbox.moe/im51lq.mp4";
 	const dir = path.join(__dirname, "cache");
 	await fs.ensureDir(dir);
-	const rawPath = path.join(dir, `welcome_video_${Date.now()}.mp4`);
+	const cachedPath = path.join(dir, "welcome_video_source.mp4");
+	if (await fs.pathExists(cachedPath)) {
+		const stat = await fs.stat(cachedPath);
+		if (stat.size > 100000) return cachedPath;
+		await fs.remove(cachedPath).catch(() => {});
+	}
+	const tempPath = cachedPath + ".download";
 	const response = await axios.get(url, {
 		responseType: "stream",
 		timeout: 30000,
 		maxContentLength: 100 * 1024 * 1024
 	});
 	await new Promise((resolve, reject) => {
-		const out = fs.createWriteStream(rawPath);
+		const out = fs.createWriteStream(tempPath);
 		response.data.pipe(out);
 		out.on("finish", resolve);
 		out.on("error", reject);
 		response.data.on("error", reject);
 	});
-	return rawPath;
+	await fs.rename(tempPath, cachedPath);
+	return cachedPath;
 }
 
 async function createWelcomeCard({ userName, threadName, memberCount, inviterName, newUserID, inviterID, threadID, api }) {
@@ -287,11 +293,11 @@ async function createWelcomeCard({ userName, threadName, memberCount, inviterNam
 		ctx.fillStyle = "rgba(13,8,35,.76)"; roundRect(ctx, x, 145, 315, 420, 25); ctx.fill();
 		ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(229,190,255,.85)"; ctx.lineWidth = 3;
 		roundRect(ctx, x + 12, 157, 291, 396, 19); ctx.stroke();
-		ctx.textAlign = "center"; ctx.fillStyle = "#eacaff"; ctx.font = "bold 18px Arial"; ctx.fillText(title, x + 157, 195);
+		ctx.textAlign = "center"; ctx.fillStyle = "#eacaff"; ctx.font = "bold 23px Arial"; ctx.fillText(title, x + 157, 195);
 		ctx.strokeStyle = "#d66cff"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x + 157, 285, 72, 0, Math.PI * 2); ctx.stroke();
 		if (img) drawCircleAvatar(ctx, img, x + 157, 285, 65);
 		else { ctx.fillStyle = "#33204c"; ctx.beginPath(); ctx.arc(x + 157, 285, 65, 0, Math.PI * 2); ctx.fill(); }
-		const fitted = fitText(ctx, readableText(name || "Member"), 270, 25, 13);
+		const fitted = fitText(ctx, readableText(name || "Member"), 270, 34, 16);
 		ctx.fillStyle = "#fff"; ctx.font = `bold ${fitted.size}px Arial`; ctx.fillText(fitted.text, x + 157, 390);
 		ctx.fillStyle = "#d9c5ef"; ctx.font = "16px Arial"; ctx.fillText(subtitle, x + 157, 430);
 		ctx.restore();
@@ -301,14 +307,14 @@ async function createWelcomeCard({ userName, threadName, memberCount, inviterNam
 
 	ctx.save();
 	ctx.textAlign = "center";
-	ctx.fillStyle = "#fff"; ctx.font = "bold 31px Arial"; ctx.fillText("WELCOME TO THE SQUAD", 600, 70);
-	ctx.fillStyle = "#e8c8ff"; ctx.font = "bold 20px Arial"; ctx.fillText(readableText(threadName), 600, 108);
+	ctx.fillStyle = "#fff"; ctx.font = "bold 43px Arial"; ctx.fillText("WELCOME TO THE SQUAD", 600, 70);
+	ctx.fillStyle = "#e8c8ff"; ctx.font = "bold 27px Arial"; ctx.fillText(readableText(threadName), 600, 108);
 	ctx.shadowColor = "#d96cff"; ctx.shadowBlur = 25;
 	ctx.strokeStyle = "#f2c9ff"; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(600, 315, 108, 0, Math.PI * 2); ctx.stroke();
 	ctx.shadowBlur = 0;
 	if (groupImg) drawCircleAvatar(ctx, groupImg, 600, 315, 99);
 	else { ctx.fillStyle = "#2d1745"; ctx.beginPath(); ctx.arc(600, 315, 99, 0, Math.PI * 2); ctx.fill(); }
-	ctx.fillStyle = "#fff"; ctx.font = "bold 27px Arial"; ctx.fillText(`YOU ARE OUR ${ordinal(Number(memberCount) || 1)} MEMBER!`, 600, 475);
+	ctx.fillStyle = "#fff"; ctx.font = "bold 36px Arial"; ctx.fillText(`YOU ARE OUR ${ordinal(Number(memberCount) || 1)} MEMBER!`, 600, 475);
 	ctx.fillStyle = "#f5d9ff"; ctx.font = "bold 17px Arial"; ctx.fillText("WELCOME • RESPECT • GOOD VIBES", 600, 515);
 	const brandGradient = ctx.createLinearGradient(275, 0, 925, 0);
 	brandGradient.addColorStop(0, "#ffcf5c");
@@ -317,7 +323,7 @@ async function createWelcomeCard({ userName, threadName, memberCount, inviterNam
 	brandGradient.addColorStop(1, "#d8a2ff");
 	ctx.shadowColor = "#e56cff"; ctx.shadowBlur = 22;
 	ctx.fillStyle = brandGradient;
-	ctx.font = "bold 34px Arial";
+	ctx.font = "bold 43px Arial";
 	ctx.fillText("POWERED BY MD SHAKIL HOSSEN", 600, 585);
 	ctx.shadowBlur = 0;
 	ctx.restore();
