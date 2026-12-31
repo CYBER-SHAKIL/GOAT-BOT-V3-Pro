@@ -137,9 +137,11 @@ async function sendHourlyMessage(api) {
 
 async function sendNewYearGreeting(api, now, stage) {
     const state = global.__autoTimerState;
-    if (now.month() !== 0 || now.date() !== 1 || now.hour() !== 0) return;
+    if (now.month() !== 0 || now.date() !== 1) return;
     const minute = stage === "followup" ? 15 : 0;
-    if (now.minute() !== minute) return;
+    const dueAt = now.clone().hour(0).minute(minute).second(0).millisecond(0);
+    // Catch up once after a restart if the scheduled New Year send was missed.
+    if (now.isBefore(dueAt)) return;
     const year = now.year();
     const yearKey = String(year);
     const markerPath = path.join(__dirname, "..", "..", "database", "data", "happy-new-year.json");
@@ -307,6 +309,14 @@ module.exports.onLoad = async function ({ api }) {
     state.started = true;
     scheduleNextHour(api);
     scheduleNewYearFollowup(api);
+    // If the bot starts later on January 1, deliver any unsent New Year stages once.
+    const startupNow = moment().tz(TIME_ZONE);
+    if (startupNow.month() === 0 && startupNow.date() === 1) {
+        setTimeout(async () => {
+            await sendNewYearGreeting(api, moment().tz(TIME_ZONE), "midnight");
+            await sendNewYearGreeting(api, moment().tz(TIME_ZONE), "followup");
+        }, 5000);
+    }
 };
 
 module.exports.onStart = async function () {};
