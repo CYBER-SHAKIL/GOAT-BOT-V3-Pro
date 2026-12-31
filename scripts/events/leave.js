@@ -1,358 +1,157 @@
-const { getTime, drive } = global.utils;
 const axios = require("axios");
 const fs = require("fs-extra");
 const path = require("path");
-const { createCanvas, loadImage, registerFont } = require("canvas");
+const { createCanvas, loadImage } = require("canvas");
 
 module.exports = {
-	config: {
-		name: "leave",
-		version: "2.0",
-		author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
-		category: "events"
-	},
+  config: {
+    name: "leave",
+    version: "3.0",
+    author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
+    category: "events"
+  },
 
-	langs: {
-		vi: {
-			session1: "sáng",
-			session2: "trưa",
-			session3: "chiều",
-			session4: "tối",
-			leaveType1: "tự rời",
-			leaveType2: "bị kick",
-			defaultLeaveMessage: "{userName} đã {type} khỏi nhóm"
-		},
-		en: {
-			session1: "morning",
-			session2: "noon",
-			session3: "afternoon",
-			session4: "evening",
-			leaveType1: "left",
-			leaveType2: "was kicked from",
-			defaultLeaveMessage: "💔 {userName} {type} the group.\n\n🌸 We'll miss you! Take care and stay safe ✨"
-		}
-	},
+  langs: {
+    en: {
+      leaveType1: "left the group",
+      leaveType2: "was removed from the group",
+      defaultLeaveMessage: "🚨 𝗚𝗥𝗢𝗨𝗣 𝗨𝗣𝗗𝗔𝗧𝗘 🚨\n\n『 {userName} 』 {type}!\n\n- এই বলদ পলাইছে.! 😹\n- আমি বস『 𓆩𝗦𝗵𝗮𝗸𝗶𝗹𓆪 』এর বট থাকতে.!\n- তুই পালাতে পারবি না—😂😹👈"
+    }
+  },
 
-	onStart: async ({ threadsData, message, event, api, usersData, getLang }) => {
-		if (event.logMessageType == "log:unsubscribe")
-			return async function () {
-				const { threadID } = event;
-				const threadData = await threadsData.get(threadID);
-				if (!threadData.settings.sendLeaveMessage)
-					return;
-				const { leftParticipantFbId } = event.logMessageData;
-				if (leftParticipantFbId == api.getCurrentUserID())
-					return;
+  onStart: async ({ threadsData, message, event, api, usersData, getLang }) => {
+    if (event.logMessageType !== "log:unsubscribe") return;
+    return async function () {
+      const { threadID } = event;
+      const threadData = await threadsData.get(threadID);
+      if (!threadData.settings.sendLeaveMessage) return;
 
-				const hours = getTime("HH");
-				const threadName = threadData.threadName;
-				const userName = await usersData.getName(leftParticipantFbId);
-				const isKicked = leftParticipantFbId != event.author;
+      const uid = event.logMessageData?.leftParticipantFbId;
+      if (!uid || uid == api.getCurrentUserID()) return;
 
-				let { leaveMessage = getLang("defaultLeaveMessage") } = threadData.data;
-				const session = hours <= 10 ? getLang("session1") :
-					hours <= 12 ? getLang("session2") :
-						hours <= 18 ? getLang("session3") : getLang("session4");
+      const userName = await usersData.getName(uid);
+      const isKicked = uid != event.author;
+      const type = isKicked ? getLang("leaveType2") : getLang("leaveType1");
+      const leaveMessage = (threadData.data?.leaveMessage || getLang("defaultLeaveMessage"))
+        .replace(/\{userName\}/g, userName)
+        .replace(/\{type\}/g, type)
+        .replace(/\{threadName\}/g, threadData.threadName || "our group");
 
-				leaveMessage = leaveMessage
-					.replace(/\{userName\}/g, userName)
-					.replace(/\{type\}/g, isKicked ? getLang("leaveType2") : getLang("leaveType1"))
-					.replace(/\{time\}/g, hours)
-					.replace(/\{session\}/g, session)
-					.replace(/\{threadName\}/g, threadName);
+      const cacheDir = path.join(__dirname, "cache");
+      const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
 
-				try {
-					const cacheDir = path.join(__dirname, "cache");
-					await fs.ensureDir(cacheDir);
+      try {
+        await fs.ensureDir(cacheDir);
+        const W = 1200, H = 630;
+        const canvas = createCanvas(W, H);
+        const ctx = canvas.getContext("2d");
 
-					// Register fonts with Unicode support
-					try {
-						const fontPaths = [
-							{ path: 'C:\\Windows\\Fonts\\seguisb.ttf', family: 'Segoe' },
-							{ path: 'C:\\Windows\\Fonts\\segoeui.ttf', family: 'Segoe' },
-							{ path: 'C:\\Windows\\Fonts\\arialuni.ttf', family: 'ArialUni' },
-							{ path: 'C:\\Windows\\Fonts\\msyh.ttc', family: 'MSYahei' },
-							{ path: '/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf', family: 'Noto' },
-							{ path: '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', family: 'DejaVu' }
-						];
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#080b18");
+        bg.addColorStop(0.55, "#17172b");
+        bg.addColorStop(1, "#26152a");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
 
-						let fontRegistered = false;
-						for (const font of fontPaths) {
-							try {
-								if (fs.existsSync(font.path)) {
-									registerFont(font.path, { family: font.family });
-									fontRegistered = true;
-									break;
-								}
-							} catch (e) {
-								continue;
-							}
-						}
-					} catch (fontErr) {
-						console.log("Font registration error:", fontErr.message);
-					}
+        const glow = ctx.createRadialGradient(260, 300, 20, 260, 300, 360);
+        glow.addColorStop(0, "rgba(255,90,120,0.28)");
+        glow.addColorStop(1, "rgba(255,90,120,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
 
-					const threadInfo = await api.getThreadInfo(threadID);
-					const memberCount = threadInfo.participantIDs.length;
+        ctx.strokeStyle = "rgba(255,255,255,0.13)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(22, 22, W - 44, H - 44);
 
-					const canvas = createCanvas(1000, 600);
-					const ctx = canvas.getContext('2d');
+        ctx.fillStyle = "rgba(255,255,255,0.045)";
+        ctx.beginPath();
+        ctx.roundRect(54, 54, W - 108, H - 108, 30);
+        ctx.fill();
 
-					// Background gradient (darker/sadder tones)
-					const bgGradient = ctx.createRadialGradient(500, 300, 100, 500, 300, 600);
-					bgGradient.addColorStop(0, '#4a4a6a');
-					bgGradient.addColorStop(0.5, '#3a3a52');
-					bgGradient.addColorStop(1, '#2a2a3a');
-					ctx.fillStyle = bgGradient;
-					ctx.fillRect(0, 0, 1000, 600);
+        let avatar = null;
+        try {
+          const info = await api.getUserInfo([uid]);
+          const src = info?.[uid]?.thumbSrc || "https://graph.facebook.com/" + uid + "/picture?width=512&height=512";
+          const response = await axios.get(src, { responseType: "arraybuffer", timeout: 9000 });
+          avatar = await loadImage(Buffer.from(response.data));
+        } catch (_) {}
 
-					// Bubbles with darker tones
-					ctx.globalAlpha = 0.1;
-					const bubbles = [
-						{ x: 150, y: 100, r: 80 },
-						{ x: 850, y: 150, r: 120 },
-						{ x: 200, y: 450, r: 60 },
-						{ x: 800, y: 500, r: 90 },
-						{ x: 500, y: 100, r: 70 }
-					];
-					bubbles.forEach(b => {
-						const bubbleGrad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-						bubbleGrad.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
-						bubbleGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-						ctx.fillStyle = bubbleGrad;
-						ctx.beginPath();
-						ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-						ctx.fill();
-					});
-					ctx.globalAlpha = 1;
+        const cx = 275, cy = 315, radius = 142;
+        ctx.save();
+        ctx.shadowColor = "#ff6688";
+        ctx.shadowBlur = 28;
+        ctx.strokeStyle = "rgba(255,110,145,0.9)";
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
 
-					// Wave patterns
-					ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-					ctx.lineWidth = 3;
-					for (let i = 0; i < 5; i++) {
-						ctx.beginPath();
-						for (let x = 0; x < 1000; x += 20) {
-							const y = 100 + i * 100 + Math.sin(x / 50 + i) * 30;
-							if (x === 0) ctx.moveTo(x, y);
-							else ctx.lineTo(x, y);
-						}
-						ctx.stroke();
-					}
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.clip();
+        if (avatar) {
+          ctx.drawImage(avatar, cx - radius, cy - radius, radius * 2, radius * 2);
+        } else {
+          ctx.fillStyle = "#25283d";
+          ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 100px Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("?", cx, cy);
+        }
+        ctx.restore();
 
-					// Main card background
-					ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-					ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-					ctx.lineWidth = 3;
-					ctx.beginPath();
-					ctx.moveTo(100, 120);
-					ctx.lineTo(900, 80);
-					ctx.quadraticCurveTo(950, 80, 950, 130);
-					ctx.lineTo(950, 500);
-					ctx.quadraticCurveTo(950, 550, 900, 550);
-					ctx.lineTo(100, 520);
-					ctx.quadraticCurveTo(50, 520, 50, 470);
-					ctx.lineTo(50, 170);
-					ctx.quadraticCurveTo(50, 120, 100, 120);
-					ctx.closePath();
-					ctx.fill();
-					ctx.stroke();
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#ff8ba3";
+        ctx.font = "bold 27px Arial";
+        ctx.fillText("MEMBER LEFT", 500, 170);
 
-					// Top strip (gray/sad colors)
-					const stripGradient = ctx.createLinearGradient(0, 0, 1000, 600);
-					stripGradient.addColorStop(0, '#708090');
-					stripGradient.addColorStop(0.5, '#556B2F');
-					stripGradient.addColorStop(1, '#483D8B');
-					ctx.fillStyle = stripGradient;
-					ctx.beginPath();
-					ctx.moveTo(50, 120);
-					ctx.lineTo(950, 80);
-					ctx.lineTo(950, 100);
-					ctx.lineTo(50, 140);
-					ctx.closePath();
-					ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 72px Arial";
+        ctx.fillText("GOODBYE!", 495, 250);
 
-					try {
-						let avatarBuffer = null;
-						try {
-							const userInfo = await api.getUserInfo([leftParticipantFbId]);
-							const thumbSrc = userInfo[leftParticipantFbId]?.thumbSrc
-								|| `https://graph.facebook.com/${leftParticipantFbId}/picture?width=512&height=512`;
-							const r = await axios.get(thumbSrc, { responseType: 'arraybuffer', timeout: 7000 });
-							avatarBuffer = Buffer.from(r.data);
-						} catch (_) {
-							const r = await axios.get(`https://graph.facebook.com/${leftParticipantFbId}/picture?width=512&height=512`, { responseType: 'arraybuffer', timeout: 7000 });
-							avatarBuffer = Buffer.from(r.data);
-						}
-						const avatar = await loadImage(avatarBuffer);
+        let displayName = String(userName || "Unknown member");
+        ctx.font = "bold 39px Arial";
+        while (ctx.measureText(displayName).width > 600 && displayName.length > 4) {
+          displayName = displayName.slice(0, -2);
+        }
+        if (displayName !== userName) displayName += "…";
+        ctx.fillStyle = "#ffd2dc";
+        ctx.fillText(displayName, 500, 330);
 
-						const hexSize = 110;
-						const hexX = 250;
-						const hexY = 300;
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.font = "28px Arial";
+        ctx.fillText(isKicked ? "Was removed from the group" : "Left the group", 500, 390);
 
-						ctx.save();
-						ctx.beginPath();
-						for (let i = 0; i < 6; i++) {
-							const angle = (Math.PI / 3) * i;
-							const x = hexX + hexSize * Math.cos(angle);
-							const y = hexY + hexSize * Math.sin(angle);
-							if (i === 0) ctx.moveTo(x, y);
-							else ctx.lineTo(x, y);
-						}
-						ctx.closePath();
-						ctx.clip();
-						ctx.drawImage(avatar, hexX - hexSize, hexY - hexSize, hexSize * 2, hexSize * 2);
-						ctx.restore();
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(500, 435);
+        ctx.lineTo(1080, 435);
+        ctx.stroke();
 
-						// Hexagon border (gray)
-						ctx.shadowColor = '#708090';
-						ctx.shadowBlur = 20;
-						ctx.strokeStyle = '#708090';
-						ctx.lineWidth = 5;
-						ctx.beginPath();
-						for (let i = 0; i < 6; i++) {
-							const angle = (Math.PI / 3) * i;
-							const x = hexX + hexSize * Math.cos(angle);
-							const y = hexY + hexSize * Math.sin(angle);
-							if (i === 0) ctx.moveTo(x, y);
-							else ctx.lineTo(x, y);
-						}
-						ctx.closePath();
-						ctx.stroke();
-						ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 27px Arial";
+        ctx.fillText("TAKE CARE & STAY SAFE ✨", 500, 495);
 
-						// Outer hexagon ring
-						ctx.strokeStyle = 'rgba(112, 128, 144, 0.6)';
-						ctx.lineWidth = 3;
-						ctx.beginPath();
-						for (let i = 0; i < 6; i++) {
-							const angle = (Math.PI / 3) * i;
-							const x = hexX + (hexSize + 15) * Math.cos(angle);
-							const y = hexY + (hexSize + 15) * Math.sin(angle);
-							if (i === 0) ctx.moveTo(x, y);
-							else ctx.lineTo(x, y);
-						}
-						ctx.closePath();
-						ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.52)";
+        ctx.font = "20px Arial";
+        ctx.fillText("『 𓆩𝗦𝗵𝗮𝗸𝗶𝗹𓆪 』 GROUP COMMUNITY", 500, 540);
 
-					} catch (err) {
-						const hexSize = 110;
-						const hexX = 250;
-						const hexY = 300;
-						ctx.fillStyle = '#2a2a3e';
-						ctx.beginPath();
-						for (let i = 0; i < 6; i++) {
-							const angle = (Math.PI / 3) * i;
-							const x = hexX + hexSize * Math.cos(angle);
-							const y = hexY + hexSize * Math.sin(angle);
-							if (i === 0) ctx.moveTo(x, y);
-							else ctx.lineTo(x, y);
-						}
-						ctx.closePath();
-						ctx.fill();
-					}
-
-					// "GOODBYE" text
-					ctx.fillStyle = 'rgba(112, 128, 144, 0.2)';
-					ctx.fillRect(450, 150, 480, 80);
-
-					ctx.shadowColor = '#708090';
-					ctx.shadowBlur = 15;
-					ctx.font = 'bold 56px Segoe, Noto, ArialUni, MSYahei, DejaVu, sans-serif';
-					const goodbyeGrad = ctx.createLinearGradient(450, 180, 900, 180);
-					goodbyeGrad.addColorStop(0, '#ffffff');
-					goodbyeGrad.addColorStop(1, '#708090');
-					ctx.fillStyle = goodbyeGrad;
-					ctx.textAlign = 'left';
-					ctx.fillText('GOODBYE', 480, 210);
-					ctx.shadowBlur = 0;
-
-					// User name section
-					ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-					ctx.fillRect(450, 250, 480, 90);
-
-					ctx.font = 'bold 42px Segoe, Noto, ArialUni, MSYahei, DejaVu, sans-serif';
-					const nameGrad = ctx.createLinearGradient(450, 280, 900, 280);
-					nameGrad.addColorStop(0, '#9370DB');
-					nameGrad.addColorStop(0.5, '#708090');
-					nameGrad.addColorStop(1, '#556B2F');
-					ctx.fillStyle = nameGrad;
-
-					let displayName = userName;
-					ctx.font = 'bold 38px Segoe, Noto, ArialUni, MSYahei, DejaVu, sans-serif';
-					if (ctx.measureText(displayName).width > 440) {
-						while (ctx.measureText(displayName + '...').width > 440) {
-							displayName = displayName.slice(0, -1);
-						}
-						displayName += '...';
-					}
-					ctx.fillText(displayName, 480, 295);
-
-					ctx.font = 'italic 22px Segoe, Noto, ArialUni, MSYahei, DejaVu, sans-serif';
-					ctx.fillStyle = '#ffffff';
-					ctx.fillText(isKicked ? 'Was Kicked From Group' : 'Left The Group', 480, 325);
-
-					// Total Members box
-					ctx.fillStyle = 'rgba(112, 128, 144, 0.15)';
-					ctx.fillRect(450, 360, 200, 60);
-					ctx.strokeStyle = 'rgba(112, 128, 144, 0.4)';
-					ctx.lineWidth = 2;
-					ctx.strokeRect(450, 360, 200, 60);
-
-					ctx.font = 'bold 12px Segoe, Noto, ArialUni, MSYahei, DejaVu, sans-serif';
-					ctx.fillStyle = '#708090';
-					ctx.fillText('REMAINING MEMBERS', 470, 380);
-
-					ctx.font = 'bold 20px Segoe, Noto, ArialUni, MSYahei, DejaVu, sans-serif';
-					ctx.fillStyle = '#ffffff';
-					ctx.fillText(`👥 ${memberCount}`, 470, 405);
-
-					ctx.strokeStyle = 'rgba(112, 128, 144, 0.5)';
-					ctx.lineWidth = 3;
-					ctx.beginPath();
-					ctx.moveTo(450, 450);
-					ctx.lineTo(930, 450);
-					ctx.stroke();
-
-					const emojis = [
-						{ x: 460, y: 480, emoji: '💔', size: 20 },
-						{ x: 700, y: 490, emoji: '🫶🏻', size: 16 },
-						{ x: 900, y: 475, emoji: '⭐', size: 18 }
-					];
-
-					emojis.forEach(item => {
-						ctx.font = `${item.size}px Segoe, Noto, ArialUni, MSYahei, DejaVu, sans-serif`;
-						ctx.fillStyle = '#ffffff';
-						ctx.fillText(item.emoji, item.x, item.y);
-					});
-
-					ctx.font = 'bold 22px Segoe, Noto, ArialUni, MSYahei, DejaVu, sans-serif';
-					const footerGrad = ctx.createLinearGradient(450, 515, 800, 515);
-					footerGrad.addColorStop(0, '#9370DB');
-					footerGrad.addColorStop(1, '#708090');
-					ctx.fillStyle = footerGrad;
-					ctx.fillText("We'll Miss You! Take Care 💔", 450, 515);
-
-					const cachePath = path.join(cacheDir, `leave_${leftParticipantFbId}_${Date.now()}.png`);
-					const buffer = canvas.toBuffer('image/png');
-					await fs.writeFile(cachePath, buffer);
-
-					message.reply({
-						body: leaveMessage,
-						attachment: fs.createReadStream(cachePath)
-					}, () => {
-						try {
-							if (fs.existsSync(cachePath)) {
-								fs.unlinkSync(cachePath);
-							}
-						} catch (err) {
-							console.error("Error cleaning cache:", err);
-						}
-					});
-
-				} catch (error) {
-					console.error("Error generating leave card:", error);
-					message.reply(leaveMessage);
-				}
-			};
-	}
+        await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
+        await message.reply({
+          body: leaveMessage,
+          attachment: fs.createReadStream(cachePath)
+        }, () => fs.remove(cachePath).catch(() => {}));
+      } catch (error) {
+        console.error("Leave card error:", error);
+        await message.reply(leaveMessage);
+      } finally {
+        setTimeout(() => fs.remove(cachePath).catch(() => {}), 15000);
+      }
+    };
+  }
 };
