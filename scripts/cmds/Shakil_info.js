@@ -5,7 +5,7 @@ const path = require("path");
 module.exports = {
   config: {
     name: "shakilinfo",
-    aliases: ["shakil"],
+    aliases: ["shakilinfox"],
     version: "20.2",
     author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 1,
