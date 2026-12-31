@@ -5,7 +5,7 @@ const MAX_HISTORY = 12;
 module.exports = {
   config: {
     name: 'gpt',
-    aliases: ['askgpt', 'ai'],
+    aliases: ['askgpt'],
     version: '2.0',
     author: 'SHAKIL-HOSSEN',
     countDown: 5,
