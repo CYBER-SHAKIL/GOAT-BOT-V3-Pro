@@ -241,7 +241,7 @@ module.exports = {
     },
 
     onStart: async function ({ api, event, usersData }) {
-        if (body === "bot") reactWing(api, event.messageID);
+        reactWing(api, event.messageID);
         return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData, firstMentionForUser(event));
     },
 
@@ -265,7 +265,7 @@ module.exports = {
         );
         if (!matched) return;
 
-        reactWing(api, event.messageID);
+        if (body === "bot") reactWing(api, event.messageID);
         return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData, firstMentionForUser(event));
     }
 };
