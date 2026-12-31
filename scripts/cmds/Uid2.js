@@ -26,9 +26,7 @@ en: "{pn} [mention | reply | leave blank]"
 
 onStart: async function ({ api, event, args, usersData }) {
 const { threadID, messageID, senderID, type, messageReply, mentions } = event;
-const cacheDir = path.join(__dirname, "cache");
-await fs.ensureDir(cacheDir);
-const cachePath = path.join(cacheDir, `uid_card_${targetID}_${Date.now()}.png`);
+const cachePath = path.join(__dirname, "cache", "uid_card.png");
 
 
 // 1. Find Target User ID
@@ -114,7 +112,7 @@ ctx.fill();
 
 // --- AVATAR HANDLING (Fixes "Profile picture dekhay na") ---
 // We use a high-res public graph token URL or fallback
-const avatarUrl = `https://graph.facebook.com/${targetID}/picture?width=512&height=512`;
+const avatarUrl = `https://graph.facebook.com/${targetID}/picture?width=512&height=512&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
 
 // Download Buffer using Axios (Most reliable method)
 let avatarBuffer;
@@ -128,12 +126,7 @@ const response = await axios.get(fallbackUrl, { responseType: "arraybuffer" });
 avatarBuffer = response.data;
 }
 
-let avatarImg = null;
-try {
-if (avatarBuffer && Buffer.from(avatarBuffer).length > 1000) avatarImg = await loadImage(Buffer.from(avatarBuffer));
-} catch (imageError) {
-console.warn("[uid2] Unsupported avatar image; using fallback:", imageError.message);
-}
+const avatarImg = await loadImage(avatarBuffer);
 
 
 // Hexagon Avatar Frame
@@ -157,20 +150,8 @@ ctx.stroke(); // Double stroke for glow
 ctx.shadowBlur = 0;
 
 // Clip image inside Hexagon
-ctx.clip();
-if (avatarImg) {
+ctx.clip(); 
 ctx.drawImage(avatarImg, centerX - hexSize, centerY - hexSize, hexSize * 2, hexSize * 2);
-} else {
-ctx.fillStyle = "#10252b";
-ctx.fill();
-ctx.fillStyle = "#00ffff";
-ctx.font = "bold 110px Arial";
-ctx.textAlign = "center";
-ctx.textBaseline = "middle";
-ctx.fillText((name || "U").trim().charAt(0).toUpperCase() || "U", centerX, centerY);
-ctx.textAlign = "start";
-ctx.textBaseline = "alphabetic";
-}
 ctx.restore();
 
 
