@@ -135,40 +135,44 @@ async function sendHourlyMessage(api) {
 }
 
 
-async function sendNewYearGreeting(api, now) {
+async function sendNewYearGreeting(api, now, stage) {
     const state = global.__autoTimerState;
     if (now.month() !== 0 || now.date() !== 1 || now.hour() !== 0) return;
+    const minute = stage === "followup" ? 15 : 0;
+    if (now.minute() !== minute) return;
     const year = now.year();
     const yearKey = String(year);
     const markerPath = path.join(__dirname, "..", "..", "database", "data", "happy-new-year.json");
-    if (state.lastNewYearKey === yearKey) return;
-    try {
-        const saved = JSON.parse(fs.readFileSync(markerPath, "utf8"));
-        if (Number(saved.sentYear) === year) {
-            state.lastNewYearKey = yearKey;
-            return;
-        }
-    } catch (_) {}
+    const markerKey = stage === "followup" ? "followupYear" : "midnightYear";
+    if (state[markerKey] === yearKey) return;
+    let saved = {};
+    try { saved = JSON.parse(fs.readFileSync(markerPath, "utf8")); } catch (_) {}
+    if (Number(saved[markerKey]) === year) {
+        state[markerKey] = yearKey;
+        return;
+    }
 
     const previousYear = year - 1;
+    const intro = stage === "followup"
+        ? "🌟 নতুন বছরের প্রথম ১৫ মিনিট পেরিয়ে গেল—তবুও শুভকামনা রইল প্রতিটি মুহূর্তের জন্য!"
+        : "আলহামদুলিল্লাহ, আরেকটা বছর শেষ হয়ে গেল।";
     const greeting = [
-        "╭━━━〔 🎆 𝗛𝗔𝗣𝗣𝗬 𝗡𝗘𝗪 𝗬𝗘𝗔𝗥 〕━━━╮",
+        "🎆 𝗛𝗔𝗣𝗣𝗬 𝗡𝗘𝗪 𝗬𝗘𝗔𝗥 " + year + " 🎆",
+        "📅 " + previousYear + "  ➜  " + year,
         "",
-        "আলহামদুলিল্লাহ, আরেকটা বছর শেষ হয়ে গেল।",
-        "পুরনো বছরের সব কষ্ট, সব ব্যর্থতা পেছনে ফেলে",
-        "নতুন বছর শুরু হোক নতুন স্বপ্ন আর নতুন আশা নিয়ে।",
+        intro,
+        "পুরনো বছরের সব কষ্ট, ব্যর্থতা আর হতাশা পেছনে ফেলে",
+        "নতুন বছর শুরু হোক নতুন স্বপ্ন, আশা ও সাহস নিয়ে। ✨",
         "",
-        "যারা পাশে ছিলে, সবাইকে মন থেকে ধন্যবাদ।",
-        "যারা দূরে আছো, তোমাদের জন্যও রইলো অনেক দোয়া।",
+        "যারা পাশে ছিলে, সবাইকে মন থেকে ধন্যবাদ। ❤️",
+        "যারা দূরে আছো, তোমাদের জন্যও রইল আন্তরিক দোয়া। 🤲",
         "",
-        year + " সবার জীবনে নিয়ে আসুক শান্তি, সুখ,",
-        "সুস্থতা আর সফলতা। প্রতিটা দিন হোক",
-        "আগের দিনের চেয়ে সুন্দর।",
+        year + " সবার জীবনে নিয়ে আসুক শান্তি, সুখ,",
+        "সুস্থতা, ভালোবাসা আর সাফল্য। 🌸",
+        "প্রতিটি দিন হোক আগের দিনের চেয়ে সুন্দর।",
         "",
-        "🎇 Happy New Year " + year + " 🎇",
-        "—MD SHAKIL HOSSEN",
-        "",
-        "╰━━━━━━〔 " + previousYear + " → " + year + " 〕━━━━━━╯"
+        "🥳 নতুন বছর, নতুন সম্ভাবনা—শুভ হোক সবার পথচলা!",
+        "— 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡"
     ].join("\n");
 
     let threads = [];
@@ -201,12 +205,14 @@ async function sendNewYearGreeting(api, now) {
             }
         })));
         const sent = results.filter(item => !item.error).length;
-        console.log("[HappyNewYear] " + previousYear + " -> " + year + ": sent " + sent + "/" + groups.length + " groups.");
+        console.log("[HappyNewYear] " + stage + " " + previousYear + " -> " + year + ": sent " + sent + "/" + groups.length + " groups.");
         for (const item of results) if (item.error) console.error("[HappyNewYear] Failed for " + item.threadID + ":", item.error?.message || item.error);
         if (sent > 0) {
+            saved[markerKey] = year;
+            saved.updatedAt = now.toISOString();
             fs.mkdirSync(path.dirname(markerPath), { recursive: true });
-            fs.writeFileSync(markerPath, JSON.stringify({ sentYear: year, sentAt: now.toISOString() }, null, 2));
-            state.lastNewYearKey = yearKey;
+            fs.writeFileSync(markerPath, JSON.stringify(saved, null, 2));
+            state[markerKey] = yearKey;
         }
     } catch (error) {
         console.error("[HappyNewYear] Greeting error:", error?.stack || error);
@@ -232,13 +238,7 @@ function createNewYearCard(previousYear, year) {
         ctx.arc(x, y, (i % 4) + 2, 0, Math.PI * 2);
         ctx.fill();
     }
-    ctx.strokeStyle = "#f8c65c";
-    ctx.lineWidth = 8;
-    ctx.shadowColor = "#f8c65c";
-    ctx.shadowBlur = 28;
-    ctx.beginPath();
-    ctx.roundRect(35, 35, width - 70, height - 70, 38);
-    ctx.stroke();
+    // Clean, borderless card: subtle glow and fireworks provide the visual structure.
     ctx.shadowBlur = 0;
     ctx.textAlign = "center";
     ctx.fillStyle = "#f9d77e";
@@ -265,6 +265,21 @@ function createNewYearCard(previousYear, year) {
     fs.writeFileSync(file, canvas.toBuffer("image/png"));
     return file;
 }
+ 
+function scheduleNewYearFollowup(api) {
+    const state = global.__autoTimerState;
+    if (state.newYearFollowupTimeout) clearTimeout(state.newYearFollowupTimeout);
+    const now = moment().tz(TIME_ZONE);
+    let target = now.clone().month(0).date(1).hour(0).minute(15).second(0).millisecond(0);
+    if (!target.isAfter(now)) target.add(1, "year");
+    const delay = Math.max(1000, target.diff(now));
+    state.newYearFollowupTimeout = setTimeout(async () => {
+        await sendNewYearGreeting(api, moment().tz(TIME_ZONE), "followup");
+        scheduleNewYearFollowup(api);
+    }, delay);
+    if (typeof state.newYearFollowupTimeout.unref === "function") state.newYearFollowupTimeout.unref();
+    console.log("[HappyNewYear] Follow-up scheduled for " + target.format("YYYY-MM-DD hh:mm A") + " Bangladesh time.");
+}
 
 function scheduleNextHour(api) {
     const state = global.__autoTimerState;
@@ -274,7 +289,8 @@ function scheduleNextHour(api) {
     state.timeout = setTimeout(async () => {
         const tick = moment().tz(TIME_ZONE);
         // Send the New Year card first at midnight so the hourly notice cannot delay it.
-        await sendNewYearGreeting(api, tick);
+        await sendNewYearGreeting(api, tick, "midnight");
+        await sendNewYearGreeting(api, tick, "followup");
         await sendHourlyMessage(api);
         scheduleNextHour(api);
     }, delay);
@@ -290,6 +306,7 @@ module.exports.onLoad = async function ({ api }) {
     }
     state.started = true;
     scheduleNextHour(api);
+    scheduleNewYearFollowup(api);
 };
 
 module.exports.onStart = async function () {};
