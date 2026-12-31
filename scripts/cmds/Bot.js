@@ -8,7 +8,7 @@ const askAI = async (text) => {
     return result.text;
 };
 
-const triggerWords = ["bot"];
+const triggerWords = ["bot", "বট"];
 const reactWing = (api, messageID) => {
     try { api.setMessageReaction?.("🪽", messageID, () => {}, true); } catch (error) {
         console.error("[bot] reaction failed:", error?.message || error);
@@ -79,12 +79,12 @@ module.exports = {
 
         const lowerBody = body.toLowerCase().trim();
 
-        // Bare trigger is handled by onStart; do not send a second onChat reply.
-        if (lowerBody === "bot" || lowerBody === "বট") return;
+        const matchedTrigger = triggerWords.find(word => lowerBody === word || lowerBody.startsWith(`${word} `));
+        if (!matchedTrigger) return;
 
-        if (triggerWords.some(word => lowerBody.startsWith(word))) {
+        {
             reactWing(api, messageID);
-            const text = body.replace(/^bot\s*/i, "").trim();
+            const text = body.replace(/^(bot|বট)\s*/i, "").trim();
             const quoted = event.messageReply?.body;
 
             if (!text && quoted) {
