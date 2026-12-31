@@ -38,12 +38,9 @@ module.exports = {
       return api.sendMessage(msg, threadID, messageID);
     }
 
-    if (type === "message" && attachments && attachments[0] && attachments[0].type === "sticker") {
-      const randomSticker = stickerList[Math.floor(Math.random() * stickerList.length)];
-      return api.sendMessage({
-        sticker: randomSticker
-      }, threadID, messageID);
-    }
+    // Sticker mirroring is handled by autosticker.js only.
+    // Keeping a second onChat responder here caused two stickers per incoming sticker.
+
   },
 
   onStart: async function ({}) {
