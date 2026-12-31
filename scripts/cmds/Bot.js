@@ -186,8 +186,24 @@ const reactWing = (api, messageID) => {
     }
 };
 
-const sendReply = (api, body, threadID, replyToID, commandName = "bot", author = "") => {
-    return api.sendMessage(body, threadID, (error, info) => {
+const sendReply = async (api, body, threadID, replyToID, commandName = "bot", author = "", usersData) => {
+    let userName = "বন্ধু";
+    try {
+        if (author && typeof usersData?.getName === "function") {
+            const foundName = await usersData.getName(author);
+            if (foundName) userName = String(foundName).trim();
+        }
+    } catch (nameError) {
+        console.error("[bot] could not fetch sender name:", nameError?.message || nameError);
+    }
+
+    const tag = `@${userName}`;
+    const message = {
+        body: `${tag}\n${body}`,
+        mentions: author ? [{ tag, id: String(author) }] : []
+    };
+
+    return api.sendMessage(message, threadID, (error, info) => {
         if (error) {
             console.error("[bot] sendMessage failed:", error?.stack || error);
             return;
@@ -217,18 +233,18 @@ module.exports = {
         guide: { en: "{pn}" }
     },
 
-    onStart: async function ({ api, event }) {
+    onStart: async function ({ api, event, usersData }) {
         reactWing(api, event.messageID);
-        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID);
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData);
     },
 
-    onReply: async function ({ api, event }) {
+    onReply: async function ({ api, event, usersData }) {
         if (api.getCurrentUserID?.() === event.senderID) return;
         reactWing(api, event.messageID);
-        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID);
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData);
     },
 
-    onChat: async function ({ api, event, isUserCallCommand }) {
+    onChat: async function ({ api, event, isUserCallCommand, usersData }) {
         if (isUserCallCommand || typeof event.body !== "string") return;
         const body = normalizeText(event.body);
         if (!body) return;
@@ -236,7 +252,7 @@ module.exports = {
         // Exact preset keywords first; then ordinary "bot ..." calls.
         if (Object.prototype.hasOwnProperty.call(specificReplies, body)) {
             reactWing(api, event.messageID);
-            return sendReply(api, specificReplies[body], event.threadID, event.messageID, "bot", event.senderID);
+            return sendReply(api, specificReplies[body], event.threadID, event.messageID, "bot", event.senderID, usersData);
         }
 
         const matched = triggerWords.some(word =>
@@ -245,6 +261,6 @@ module.exports = {
         if (!matched) return;
 
         reactWing(api, event.messageID);
-        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID);
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData);
     }
 };
