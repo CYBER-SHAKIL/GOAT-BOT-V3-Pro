@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 module.exports = {
 	config: {
 		name: "welcome",
-		version: "8.1",
+		version: "8.2",
 		author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
 		category: "events"
 	},
@@ -78,45 +78,45 @@ module.exports = {
 			let mediaPath = null;
 			let overlayPath = null;
 			try {
-				mediaPath = await createRandomWelcomeVideo();
 				overlayPath = await createWelcomeCard({
 					userName, threadName, memberCount, inviterName,
 					newUserID: userID, inviterID, threadID, api
 				});
-				const renderedPath = mediaPath.replace(/\\.mp4$/i, "_rendered.mp4");
+				mediaPath = await createRandomWelcomeVideo();
+				const renderedPath = mediaPath.replace(/\.mp4$/i, "_rendered.mp4");
 				await execFileAsync("ffmpeg", [
-					"-y", "-i", mediaPath, "-i", overlayPath,
-					"-filter_complex", "[1:v][0:v]scale2ref=w=main_w:h=main_h[ov][base];[base][ov]overlay=0:0:format=auto",
-					"-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-					"-c:a", "copy", "-movflags", "+faststart", renderedPath
-				], { timeout: 120000 });
+					"-y", "-i", mediaPath, "-loop", "1", "-i", overlayPath,
+					"-filter_complex",
+					"[1:v][0:v]scale2ref=w=main_w:h=main_h[ov][base];[base][ov]overlay=0:0:format=auto,format=yuv420p[v]",
+					"-map", "[v]", "-map", "0:a?", "-c:v", "libx264",
+					"-preset", "ultrafast", "-crf", "24", "-c:a", "aac",
+					"-b:a", "128k", "-shortest", "-movflags", "+faststart", renderedPath
+				], { timeout: 45000, maxBuffer: 1024 * 1024 * 4 });
 				await fs.remove(mediaPath).catch(() => {});
 				mediaPath = renderedPath;
 			} catch (videoError) {
-				console.error("Welcome video overlay failed; sending text fallback:", videoError?.stack || videoError);
+				console.error("Welcome video preparation failed:", videoError?.stack || videoError);
 				if (mediaPath) await fs.remove(mediaPath).catch(() => {});
 				mediaPath = null;
-				if (overlayPath) await fs.remove(overlayPath).catch(() => {});
 			}
 
 			const mentions = [{ tag: userName, id: userID }];
+			const welcomeCaption = [
+				"🌸✨ " + (isWelcomeBack ? "WELCOME BACK " : "WELCOME ") + userName + "! 💗",
+				"🏡 Group: " + threadName,
+				"👥 Member No: " + memberCount,
+				"🤝 Added by: " + inviterName,
+				"— MD SHAKIL HOSSEN"
+			].join("\n");
 			if (mediaPath) {
 				try {
-					await message.send({ body: "", attachment: fs.createReadStream(mediaPath), mentions });
+					await message.send({ body: welcomeCaption, attachment: fs.createReadStream(mediaPath), mentions });
 				} catch (sendError) {
 					console.error("Welcome video send failed:", sendError?.stack || sendError);
+					await message.send({ body: welcomeCaption, mentions });
 				}
 			} else {
-				await message.send({
-					body: [
-						`🌸 Welcome ${userName}! 💗`,
-							`🏡 Group: ${threadName}`,
-							`👥 Member No: ${memberCount}`,
-							`🤝 Added by: ${inviterName}`,
-							"— MD SHAKIL HOSSEN"
-					].join("\n"),
-					mentions
-				});
+				await message.send({ body: welcomeCaption, mentions });
 			}
 			if (mediaPath) await fs.remove(mediaPath).catch(() => {});
 			if (overlayPath) await fs.remove(overlayPath).catch(() => {});
