@@ -20,10 +20,10 @@ module.exports = {
     author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
     role: 0,
-    shortDescription: "Auto re-add left users",
-    longDescription: "Automatically re-add members who leave the group.",
+    shortDescription: "Notify when a member leaves",
+    longDescription: "Notify the group when a member leaves; rejoining should be by invitation and consent.",
     category: "system",
-    guide: { en: "{pn} on / off" }
+    guide: { en: "{pn} on / off (leave notifications)" }
   },
 
   onStart: async function ({ api, event, args }) {
@@ -40,12 +40,12 @@ module.exports = {
     if (args[0].toLowerCase() === "on") {
       data[tid] = true;
       save(data);
-      return api.sendMessage("✅ Auto Re-Add is now ON!", tid);
+      return api.sendMessage("✅ Leave notifications are now ON!", tid);
     }
     if (args[0].toLowerCase() === "off") {
       data[tid] = false;
       save(data);
-      return api.sendMessage("❌ Auto Re-Add is now OFF!", tid);
+      return api.sendMessage("❌ Leave notifications are now OFF!", tid);
     }
   },
 
@@ -53,37 +53,21 @@ module.exports = {
     if (event.logMessageType !== "log:unsubscribe") return;
     const tid = event.threadID;
     const leftUser = event.logMessageData?.leftParticipantFbId;
-    if (!leftUser || leftUser == api.getCurrentUserID()) return;
+    if (!leftUser || String(leftUser) === String(api.getCurrentUserID())) return;
 
     const data = load();
     if (data[tid] === false) return;
 
+    let userName = "Member";
     try {
-      let userName = "Member";
-      try {
-        const info = await api.getUserInfo([leftUser]);
-        userName = info?.[leftUser]?.name || info?.[leftUser]?.firstName || userName;
-      } catch (_) {}
+      const info = await api.getUserInfo([leftUser]);
+      userName = info?.[leftUser]?.name || info?.[leftUser]?.firstName || userName;
+    } catch (_) {}
 
-      data.__welcomeBack = data.__welcomeBack || {};
-      data.__welcomeBack[tid] = { userID: String(leftUser), at: Date.now() };
-      save(data);
-
-      await new Promise(resolve => setTimeout(resolve, 5000));\n      await api.addUserToGroup(leftUser, tid);
-      // The welcome event sends the styled welcome-back card.
-    } catch (error) {
-      const latest = load();
-      if (latest.__welcomeBack?.[tid]?.userID === String(leftUser)) {
-        delete latest.__welcomeBack[tid];
-        save(latest);
-      }
-      const reason = String(error?.message || error || "Unknown error").replace(/https?:\/\/\S+/g, "[link]").slice(0, 220);
-      api.sendMessage(
-        "╭━━━〔 ⚠️ 𝗔𝗨𝗧𝗢 𝗥𝗘-𝗔𝗗𝗗 𝗙𝗔𝗜𝗟𝗘𝗗 〕━━━╮\n\n👤 Member: " + userName +
-        "\n\n❌ সদস্যকে আবার গ্রুপে যোগ করা যায়নি।\nকারণ: " + reason +
-        "\n\n💡 Bot-এর group permission এবং member privacy/settings চেক করুন।\n╰━━━━━━━━━━━━━━━━━━━━╯",
-        tid
-      );
-    }
+    // Do not automatically re-add someone who chose to leave.
+    return api.sendMessage(
+      "🚪 " + userName + " গ্রুপ ছেড়ে চলে গেছেন। তিনি নিজে থেকে ফিরতে চাইলে তবেই invite পাঠান।",
+      tid
+    );
   }
 };
