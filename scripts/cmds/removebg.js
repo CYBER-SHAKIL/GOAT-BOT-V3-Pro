@@ -72,7 +72,6 @@ module.exports = {
                                         attachment: fs.createReadStream(outputPath)
                                 }, threadID, (err) => {
                                         if (!err) {
-                                                api.setMessageReaction("🪽", messageID, () => { }, true);
                                         }
                                         if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
                                 }, messageID);
