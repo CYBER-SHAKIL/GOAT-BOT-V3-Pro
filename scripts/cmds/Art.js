@@ -116,7 +116,6 @@ module.exports = {
                                 body: body,
                                 attachment: fs.createReadStream(cachePath)
                         }, () => { 
-                                api.setMessageReaction("🪽", messageID, () => { }, true);
                                 if (fs.existsSync(cachePath)) fs.unlinkSync(cachePath); 
                         });
 
