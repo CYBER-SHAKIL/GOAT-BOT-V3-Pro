@@ -104,9 +104,11 @@ module.exports = {
 					await message.send({ attachment: fs.createReadStream(mediaPath) });
 				} catch (sendError) {
 					console.error("Welcome video send failed:", sendError?.stack || sendError);
-					// Retry once with the original source video if the rendered attachment was rejected.
-					if (mediaPath.includes("_rendered.mp4")) {
-						console.error("Rendered welcome video could not be sent; original source fallback unavailable after cleanup.");
+					const originalPath = mediaPath.replace(/_rendered\\.mp4$/, ".mp4");
+					if (originalPath !== mediaPath && await fs.pathExists(originalPath)) {
+						try { await message.send({ attachment: fs.createReadStream(originalPath) }); }
+						catch (fallbackError) { console.error("Original welcome video fallback failed:", fallbackError?.stack || fallbackError); }
+						finally { await fs.remove(originalPath).catch(() => {}); }
 					}
 				}
 			} else {
@@ -257,7 +259,7 @@ async function createRandomWelcomeVideo(data) {
 			"-map", "0:a?", "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast",
 			"-crf", "21", "-c:a", "aac", "-shortest", outputPath
 		], { timeout: 120000, maxBuffer: 1024 * 1024 * 4 });
-		await fs.remove(rawPath).catch(() => {});
+		// Keep the original beside the rendered file until delivery completes; it is the send fallback.
 		return outputPath;
 	} catch (error) {
 		console.error("Welcome video overlay unavailable; sending original second video:", error.message);
