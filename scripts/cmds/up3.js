@@ -4,8 +4,8 @@ const Canvas = require("canvas");
 
 module.exports = {
   config: {
-    name: "up2",
-    aliases: ["up3", "uptime2", "uptime3", "upt2", "upt3"],
+    name: "up3",
+    aliases: ["uptime3", "upt3"],
     version: "1.7",
     author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
