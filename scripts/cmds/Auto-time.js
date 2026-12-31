@@ -162,7 +162,7 @@ async function sendNewYearGreeting(api, now) {
         "—MD SHAKIL HOSSEN",
         "",
         "╰━━━━━━〔 " + previousYear + " → " + year + " 〕━━━━━━╯"
-    ].join("\\n");
+    ].join("\n");
 
     let threads = [];
     try {
@@ -253,7 +253,8 @@ function createNewYearCard(previousYear, year) {
     fs.writeFileSync(file, canvas.toBuffer("image/png"));
     return file;
 }
-\nfunction scheduleNextHour(api) {
+
+function scheduleNextHour(api) {
     const state = global.__autoTimerState;
     const now = moment().tz(TIME_ZONE);
     const nextHour = now.clone().startOf("hour").add(1, "hour");
