@@ -36,19 +36,33 @@ module.exports = {
     const sub = String(args[0] || "status").toLowerCase();
     const cfg = load();
     const enabled = cfg.globalEnabled === true;
+    const replyLines = (lines) => message.reply(lines.join("\n"));
 
     if (sub === "on" || sub === "enable") {
       cfg.globalEnabled = true;
       save(cfg);
-      return message.reply("╭━━〔 🗑️ AUTO DELETE MSG 〕━━╮\\n┃ ✅ সব গ্রুপে Auto Delete Message ON করা হয়েছে।\\n╰━━━━━━━━━━━━━━━━━━━━╯");
+      return replyLines([
+        "🗑️ AUTO DELETE MSG",
+        "Status: ON",
+        "সব গ্রুপে deleted-message detection চালু হয়েছে।"
+      ]);
     }
     if (sub === "off" || sub === "disable") {
       cfg.globalEnabled = false;
       save(cfg);
-      return message.reply("╭━━〔 🗑️ AUTO DELETE MSG 〕━━╮\\n┃ ⛔ সব গ্রুপে Auto Delete Message OFF করা হয়েছে।\\n╰━━━━━━━━━━━━━━━━━━━━╯");
+      return replyLines([
+        "🗑️ AUTO DELETE MSG",
+        "Status: OFF",
+        "সব গ্রুপে deleted-message detection বন্ধ হয়েছে।"
+      ]);
     }
     if (sub === "status") {
-      return message.reply("╭━━〔 🗑️ AUTO DELETE MSG 〕━━╮\\n┃ Global Status: " + (enabled ? "✅ ON" : "⛔ OFF") + "\\n┃ ON: -autodeletemsg on\\n┃ OFF: -autodeletemsg off\\n╰━━━━━━━━━━━━━━━━━━━━╯");
+      return replyLines([
+        "🗑️ AUTO DELETE MSG",
+        "Global Status: " + (enabled ? "ON ✅" : "OFF ⛔"),
+        "ON: -autodeletemsg on",
+        "OFF: -autodeletemsg off"
+      ]);
     }
     return message.reply("ব্যবহার: -autodeletemsg on / off / status");
   }
