@@ -44,6 +44,7 @@ module.exports = {
         return api.sendMessage(
           "⚠️ যাকে Wish করতে চাও তাকে @mention করো, অথবা তার মেসেজে reply দিয়ে -wish লেখো।",
           event.threadID,
+          error => { if (error) console.error("[WISH NOTICE ERROR]", error); },
           event.messageID
         );
       }
@@ -122,6 +123,7 @@ module.exports = {
       return api.sendMessage(
         "❌ Wish তৈরি করা যায়নি: " + String(error?.message || error).slice(0, 180),
         event.threadID,
+        sendError => { if (sendError) console.error("[WISH ERROR NOTICE]", sendError); },
         event.messageID
       );
     } finally {
