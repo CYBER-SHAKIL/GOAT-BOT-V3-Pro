@@ -2,6 +2,7 @@ const axios = require("axios");
 const moment = require("moment-timezone");
 const Canvas = require("canvas");
 const fs = require("fs-extra");
+const { getKey } = require("../../system/APIKeys");
 
 Canvas.registerFont(
         __dirname + "/assets/font/BeVietnamPro-SemiBold.ttf", {
@@ -103,9 +104,6 @@ module.exports = {
                         vi: "{pn} <địa điểm>",
                         en: "{pn} <location>"
                 },
-                envGlobal: {
-                        weatherApiKey: "d7e795ae6a0d44aaa8abb1a0a7ac19e4"
-                }
         },
 
         langs: {
@@ -123,13 +121,14 @@ module.exports = {
                 }
         },
 
-        onStart: async function ({ args, message, envGlobal, getLang }) {
+        onStart: async function ({ args, message, getLang }) {
                 const area = args.join(" ").trim();
                 if (!area) return message.reply(getLang("syntaxError"));
 
                 // ── Try AccuWeather (primary — canvas image) ──────────────────────────
                 try {
-                        const apikey = envGlobal.weatherApiKey;
+                        const apikey = getKey("WEATHER");
+                        if (!apikey) throw new Error("WEATHER_API_KEY is not configured; using free weather fallbacks.");
                         let areaKey, dataWeather, areaName;
 
                         const response = (await axios.get(
