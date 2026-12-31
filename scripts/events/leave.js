@@ -31,13 +31,12 @@ module.exports = {
     const userName = (await usersData.getName(uid)) || event.logMessageData?.leftParticipantName || "Unknown member";
     const isKicked = uid != event.author;
     const cleanName = String(userName || "Unknown member").replace(/\s+/g, " ").trim();
-    const shortName = cleanName.length > 18 ? cleanName.slice(0, 17) + "…" : cleanName;
+    const shortName = cleanName.length > 13 ? cleanName.slice(0, 12) + "…" : cleanName;
     const leaveMessage = isKicked
       ? [
           "╭━━〔 🚫 GROUP EXIT 〕━━╮",
-          "┃ Member: " + shortName,
-          "┃ Group journey এখানেই",
-          "┃ শেষ! 😏",
+          "┃ " + shortName + "-এর Group",
+          "┃ journey এখানেই শেষ! 😏",
           "┃ ভাই, তোমার drama-র",
           "┃ episode অনেক হলো —",
           "┃ এবার group-কে একটু",
@@ -46,12 +45,11 @@ module.exports = {
         ].join("\n")
       : [
           "╭━━〔 🚪 EXIT REPORT 〕━━╮",
-          "┃ Member: " + shortName,
+          "┃ " + shortName + "-এর Group",
+          "┃ journey এখানেই শেষ! 😏",
           "┃ চুপিচুপি group ছেড়ে",
           "┃ গেলে নাকি! 😂",
-          "┃ ভাবছিলে কেউ notice",
-          "┃ করবে না? খবর আসে! 🤣",
-          "┃ comeback-এ মিষ্টি চাই! 😜",
+          "┃ খবর কিন্তু ঠিকই আসে! 🤣",
           "╰━━━━━━━━━━━━━━━━━━━━╯"
         ].join("\n");
 
