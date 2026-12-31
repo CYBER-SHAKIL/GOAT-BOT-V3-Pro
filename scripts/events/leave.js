@@ -57,7 +57,6 @@ module.exports = {
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, W, H);
 
-      // Colourful confetti and layered neon framing.
       for (let i = 0; i < 150; i++) {
         const x = (i * 97 + 31) % W;
         const y = (i * 53 + 19) % H;
