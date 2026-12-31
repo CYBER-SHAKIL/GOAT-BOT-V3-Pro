@@ -95,7 +95,7 @@ async function sendProfile({ api, message, args, event, getLang, usersData }) {
 module.exports = {
   config: {
     name: "profile",
-    aliases: ["pp", "profilepic", "fbinfo"],
+    aliases: ["profileinfo", "fbinfo"],
     version: "2.0",
     author: "SHAKIL-HOSSEN",
     countDown: 5,
