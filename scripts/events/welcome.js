@@ -4,6 +4,9 @@ const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs-extra");
 const path = require("path");
 const axios = require("axios");
+const { execFile } = require("child_process");
+const { promisify } = require("util");
+const execFileAsync = promisify(execFile);
 
 module.exports = {
 	config: {
@@ -72,35 +75,18 @@ module.exports = {
 				.replace(/\{memberCount\}/g, memberCount)
 				.replace(/\{inviterName\}/g, inviterName);
 
-			let welcomeImagePath = null;
-			try {
-				welcomeImagePath = await createWelcomeCard({
-					userName, threadName, memberCount,
-					inviterName, newUserID: userID,
-					inviterID, threadID, api
-				});
-			} catch (err) {
-				console.error("Welcome image creation failed:", err);
-			}
-
-			const form = {
-				body: welcomeMessage,
-				mentions: [{ tag: userName, id: userID }]
-			};
-
-			if (welcomeImagePath && fs.existsSync(welcomeImagePath)) {
-				form.attachment = fs.createReadStream(welcomeImagePath);
-			} else if (threadData.data.welcomeAttachment) {
-				const attachments = threadData.data.welcomeAttachment.map(f => drive.getFile(f, "stream"));
-				form.attachment = (await Promise.allSettled(attachments))
-					.filter(({ status }) => status === "fulfilled")
-					.map(({ value }) => value);
-			}
-
-			message.send(form);
-
-			if (welcomeImagePath && fs.existsSync(welcomeImagePath)) {
-				setTimeout(() => { try { fs.unlinkSync(welcomeImagePath); } catch (_) {} }, 5000);
+			const mediaPath = await createRandomWelcomeVideo({
+				userName, threadName, memberCount, inviterName,
+				newUserID: userID, inviterID, threadID, api
+			});
+			if (mediaPath) {
+				const videoForm = { attachment: fs.createReadStream(mediaPath) };
+				// Video 1 is intentionally sent without any caption.
+				if (mediaPath.includes("welcome_video_2_")) videoForm.body = welcomeMessage;
+				message.send(videoForm);
+				setTimeout(() => fs.remove(mediaPath).catch(() => {}), 30000);
+			} else {
+				message.send({ body: welcomeMessage, mentions: [{ tag: userName, id: userID }] });
 			}
 		}
 	}
@@ -225,6 +211,47 @@ function fitText(ctx, text, maxPx, maxSize = 34, minSize = 14, bold = true) {
 	return { text: t, size };
 }
 
+async function createRandomWelcomeVideo(data) {
+	const urls = [
+		"https://files.catbox.moe/im51lq.mp4",
+		"https://files.catbox.moe/po4vnd.mp4"
+	];
+	const selected = urls[Math.floor(Math.random() * urls.length)];
+	const isSecond = selected.includes("po4vnd.mp4");
+	const dir = path.join(__dirname, "cache");
+	await fs.ensureDir(dir);
+	const rawPath = path.join(dir, `welcome_video_${isSecond ? "2" : "1"}_${Date.now()}.mp4`);
+	const response = await axios.get(selected, { responseType: "stream", timeout: 30000 });
+	await new Promise((resolve, reject) => {
+		const out = fs.createWriteStream(rawPath);
+		response.data.pipe(out);
+		out.on("finish", resolve);
+		out.on("error", reject);
+		response.data.on("error", reject);
+	});
+	if (!isSecond) return rawPath;
+
+	let cardPath;
+	try {
+		cardPath = await createWelcomeCard(data);
+		const outputPath = path.join(dir, `welcome_video_2_${Date.now()}_rendered.mp4`);
+		// Keep the source video's animation/audio and overlay the personalized welcome layout.
+		await execFileAsync("ffmpeg", [
+			"-y", "-i", rawPath, "-i", cardPath,
+			"-filter_complex", "[0:v][1:v]overlay=(W-w)/2:(H-h)/2:format=auto",
+			"-map", "0:a?", "-map", "0:v:0", "-c:v", "libx264", "-preset", "veryfast",
+			"-crf", "21", "-c:a", "aac", "-shortest", outputPath
+		], { timeout: 120000, maxBuffer: 1024 * 1024 * 4 });
+		await fs.remove(rawPath).catch(() => {});
+		return outputPath;
+	} catch (error) {
+		console.error("Welcome video overlay unavailable; sending original second video:", error.message);
+		return rawPath;
+	} finally {
+		if (cardPath) await fs.remove(cardPath).catch(() => {});
+	}
+}
+
 async function createWelcomeCard({ userName, threadName, memberCount, inviterName, newUserID, inviterID, threadID, api }) {
 	const W = 1200, H = 630;
 	const canvas = createCanvas(W, H);
@@ -244,80 +271,47 @@ async function createWelcomeCard({ userName, threadName, memberCount, inviterNam
 		loadProfile(newUserID), loadProfile(inviterID),
 		getGroupImage(threadID, api).then(b => b ? loadImage(b).catch(() => null) : null)
 	]);
-	const safeUser = readableText(userName);
-	const safeInviter = readableText(inviterName);
-	const safeGroup = readableText(threadName);
-
-	ctx.fillStyle = "#09090f";
-	ctx.fillRect(0, 0, W, H);
-	const rng = s => { let x = Math.sin(s) * 10000; return x - Math.floor(x); };
-	ctx.fillStyle = "rgba(255,255,255,0.014)";
-	for (let i = 0; i < 280; i++) {
-		ctx.beginPath();
-		ctx.arc(rng(i * 2.3) * W, rng(i * 4.7) * H, rng(i * 7.1) * 1.3 + 0.2, 0, Math.PI * 2);
-		ctx.fill();
+	const bg = ctx.createLinearGradient(0, 0, W, H);
+	bg.addColorStop(0, "#100b2b"); bg.addColorStop(0.5, "#35105c"); bg.addColorStop(1, "#8b176b");
+	ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+	for (let i = 0; i < 110; i++) {
+		ctx.fillStyle = i % 2 ? "rgba(255,255,255,.18)" : "rgba(205,120,255,.22)";
+		ctx.beginPath(); ctx.arc((i * 83) % W, (i * 47) % H, 1 + (i % 3), 0, Math.PI * 2); ctx.fill();
 	}
-	const splitX = Math.round(W * 0.385), PAD = 44;
-	ctx.fillStyle = "#0d0d16";
-	ctx.fillRect(0, 0, splitX, H);
-	const leftCX = splitX / 2, avatarR = 115, avatarY = H / 2 - 18;
-	ctx.save();
-	ctx.textAlign = "center";
-	ctx.font = "600 17px Arial";
-	ctx.fillStyle = "rgba(255,145,70,0.9)";
-	ctx.fillText("N E W   M E M B E R", leftCX, 50);
-	ctx.restore();
-	ctx.strokeStyle = "rgba(255,145,70,0.85)";
-	ctx.lineWidth = 4;
-	ctx.beginPath(); ctx.arc(leftCX, avatarY, avatarR + 8, 0, Math.PI * 2); ctx.stroke();
-	if (newUserImg) drawCircleAvatar(ctx, newUserImg, leftCX, avatarY, avatarR);
-	else {
-		ctx.fillStyle = "#161628";
-		ctx.beginPath(); ctx.arc(leftCX, avatarY, avatarR, 0, Math.PI * 2); ctx.fill();
+	ctx.strokeStyle = "rgba(224,170,255,.9)"; ctx.lineWidth = 5; roundRect(ctx, 18, 18, W - 36, H - 36, 28); ctx.stroke();
+
+	function drawCard(x, title, img, name, subtitle) {
+		ctx.save();
+		ctx.shadowColor = "#d45cff"; ctx.shadowBlur = 24;
+		ctx.fillStyle = "rgba(13,8,35,.88)"; roundRect(ctx, x, 145, 315, 420, 25); ctx.fill();
+		ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(229,190,255,.85)"; ctx.lineWidth = 3;
+		roundRect(ctx, x + 12, 157, 291, 396, 19); ctx.stroke();
+		ctx.textAlign = "center"; ctx.fillStyle = "#eacaff"; ctx.font = "bold 18px Arial"; ctx.fillText(title, x + 157, 195);
+		ctx.strokeStyle = "#d66cff"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x + 157, 285, 72, 0, Math.PI * 2); ctx.stroke();
+		if (img) drawCircleAvatar(ctx, img, x + 157, 285, 65);
+		else { ctx.fillStyle = "#33204c"; ctx.beginPath(); ctx.arc(x + 157, 285, 65, 0, Math.PI * 2); ctx.fill(); }
+		const fitted = fitText(ctx, readableText(name || "Member"), 270, 25, 13);
+		ctx.fillStyle = "#fff"; ctx.font = `bold ${fitted.size}px Arial`; ctx.fillText(fitted.text, x + 157, 390);
+		ctx.fillStyle = "#d9c5ef"; ctx.font = "16px Arial"; ctx.fillText(subtitle, x + 157, 430);
+		ctx.fillStyle = "#ffcf75"; ctx.font = "bold 14px Arial"; ctx.fillText("POWERED BY", x + 157, 490);
+		ctx.fillStyle = "#fff"; ctx.font = "bold 15px Arial"; ctx.fillText("MD SHAKIL HOSSEN", x + 157, 516);
+		ctx.restore();
 	}
-	const nameFit = fitText(ctx, safeUser, splitX - 32, 34, 15);
+	drawCard(42, "INVITED BY", inviterImg, inviterName, "Thanks for bringing a new vibe!");
+	drawCard(843, "WELCOME ABOARD", newUserImg, userName, "You're our newest squad member!");
+
 	ctx.save();
 	ctx.textAlign = "center";
-	ctx.font = `bold ${nameFit.size}px Arial`;
-	ctx.fillStyle = "#f0f0f8";
-	ctx.fillText(nameFit.text, leftCX, avatarY + avatarR + 40);
+	ctx.fillStyle = "#fff"; ctx.font = "bold 31px Arial"; ctx.fillText("WELCOME TO THE SQUAD", 600, 70);
+	ctx.fillStyle = "#e8c8ff"; ctx.font = "bold 20px Arial"; ctx.fillText(readableText(threadName), 600, 108);
+	ctx.shadowColor = "#d96cff"; ctx.shadowBlur = 25;
+	ctx.strokeStyle = "#f2c9ff"; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(600, 315, 108, 0, Math.PI * 2); ctx.stroke();
+	ctx.shadowBlur = 0;
+	if (groupImg) drawCircleAvatar(ctx, groupImg, 600, 315, 99);
+	else { ctx.fillStyle = "#2d1745"; ctx.beginPath(); ctx.arc(600, 315, 99, 0, Math.PI * 2); ctx.fill(); }
+	ctx.fillStyle = "#fff"; ctx.font = "bold 27px Arial"; ctx.fillText(`YOU ARE OUR ${ordinal(Number(memberCount) || 1)} MEMBER!`, 600, 475);
+	ctx.fillStyle = "#f5d9ff"; ctx.font = "bold 17px Arial"; ctx.fillText("WELCOME • RESPECT • GOOD VIBES", 600, 515);
 	ctx.restore();
-
-	const rX = splitX + PAD, rRight = W - PAD, rW = rRight - rX;
-	ctx.save();
-	ctx.textAlign = "left";
-	ctx.font = "bold 40px Arial";
-	ctx.fillStyle = "#ffffff";
-	ctx.fillText("WELCOME TO THE ZONE", rX, 90);
-	ctx.restore();
-	ctx.fillStyle = "rgba(255,145,70,0.85)";
-	ctx.fillRect(rX, 108, 150, 3);
-
-	ctx.fillStyle = "rgba(255,255,255,0.55)";
-	ctx.font = "bold 14px Arial";
-	ctx.fillText("GROUP", rX, 155);
-	ctx.fillStyle = "#e8e8f2";
-	const groupFit = fitText(ctx, safeGroup, rW, 32, 14);
-	ctx.font = `bold ${groupFit.size}px Arial`;
-	ctx.fillText(groupFit.text, rX, 205);
-
-	ctx.fillStyle = "rgba(255,255,255,0.55)";
-	ctx.font = "bold 14px Arial";
-	ctx.fillText("ADDED BY", rX, 270);
-	ctx.fillStyle = "#e8e8f2";
-	const inviterFit = fitText(ctx, safeInviter, rW, 30, 14);
-	ctx.font = `bold ${inviterFit.size}px Arial`;
-	ctx.fillText(inviterFit.text, rX, 315);
-
-	ctx.fillStyle = "rgba(255,145,70,0.12)";
-	roundRect(ctx, rX, 380, rW, 115, 16); ctx.fill();
-	ctx.fillStyle = "#ffffff";
-	ctx.textAlign = "center";
-	ctx.font = "bold 27px Arial";
-	ctx.fillText("RESPECT • GOOD VIBES • NO DRAMA", rX + rW / 2, 435);
-	ctx.fillStyle = "rgba(255,255,255,0.7)";
-	ctx.font = "20px Arial";
-	ctx.fillText("Powered by MD SHAKIL HOSSEN", rX + rW / 2, 470);
 
 	const tempPath = path.join(__dirname, `temp_welcome_${Date.now()}.png`);
 	await fs.writeFile(tempPath, canvas.toBuffer("image/png"));
