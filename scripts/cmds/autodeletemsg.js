@@ -1,60 +1,55 @@
 'use strict';
-const fs   = require('fs-extra');
-const path = require('path');
+const fs = require("fs-extra");
+const path = require("path");
 
-const CFG_FILE = path.join(process.cwd(), 'database', 'data', 'autodeletemsg.json');
+const CFG_FILE = path.join(process.cwd(), "database", "data", "autodeletemsg.json");
 
-function load() { try { return fs.readJsonSync(CFG_FILE); } catch (_) { return {}; } }
-function save(d) { fs.ensureDirSync(path.dirname(CFG_FILE)); fs.writeJsonSync(CFG_FILE, d, { spaces: 2 }); }
+function load() {
+  try {
+    const data = fs.readJsonSync(CFG_FILE);
+    return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  } catch (_) {
+    return {};
+  }
+}
+function save(data) {
+  fs.ensureDirSync(path.dirname(CFG_FILE));
+  fs.writeJsonSync(CFG_FILE, data, { spaces: 2 });
+}
 
 module.exports = {
   config: {
-    name:     'autodeletemsg',
-    aliases:  ['adm', 'unsenddetect', 'deletedmsg', 'antiunsend'],
-    version:  '1.0',
-    author:   '𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡',
+    name: "autodeletemsg",
+    aliases: ["adm", "unsenddetect", "deletedmsg", "antiunsend"],
+    version: "2.0.0",
+    author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
-    role:     2,
-    shortDescription: { en: 'Auto-detect and resend deleted messages (bot admin only)' },
-    category: 'owner',
+    role: 2,
+    shortDescription: { en: "Globally control deleted-message detection" },
+    category: "owner",
     guide: {
-      en:
-        '{pn} on      — enable for this group\n' +
-        '{pn} off     — disable for this group\n' +
-        '{pn} status  — check current status\n' +
-        '{pn} list    — see all enabled groups\n\n' +
-        'When enabled: if someone deletes a message, bot will resend it!'
+      en: "{pn} on — enable in all groups\\n{pn} off — disable in all groups\\n{pn} status — check global status"
     }
   },
-  langs: {
-    en: {
-      on:     '✅ Auto-detect deleted messages: ENABLED!\nWhen anyone deletes a message in this group, bot will resend it.',
-      off:    '🔴 Auto-detect deleted messages: DISABLED.',
-      status: '🗑️ Auto-delete-detect: %1',
-      list:   '📋 Enabled groups (%1):\n%2',
-      empty:  '📭 No groups have this feature enabled.',
-    }
-  },
-  onStart: async function ({ message, args, event, getLang }) {
-    const sub = (args[0] || '').toLowerCase();
-    const { threadID } = event;
-    const cfg = load();
 
-    if (sub === 'on') {
-      cfg[threadID] = true;
+  onStart: async function ({ message, args }) {
+    const sub = String(args[0] || "status").toLowerCase();
+    const cfg = load();
+    const enabled = cfg.globalEnabled === true;
+
+    if (sub === "on" || sub === "enable") {
+      cfg.globalEnabled = true;
       save(cfg);
-      return message.reply(getLang('on'));
+      return message.reply("╭━━〔 🗑️ AUTO DELETE MSG 〕━━╮\\n┃ ✅ সব গ্রুপে Auto Delete Message ON করা হয়েছে।\\n╰━━━━━━━━━━━━━━━━━━━━╯");
     }
-    if (sub === 'off') {
-      delete cfg[threadID];
+    if (sub === "off" || sub === "disable") {
+      cfg.globalEnabled = false;
       save(cfg);
-      return message.reply(getLang('off'));
+      return message.reply("╭━━〔 🗑️ AUTO DELETE MSG 〕━━╮\\n┃ ⛔ সব গ্রুপে Auto Delete Message OFF করা হয়েছে।\\n╰━━━━━━━━━━━━━━━━━━━━╯");
     }
-    if (sub === 'list') {
-      const enabled = Object.keys(cfg).filter(k => cfg[k]);
-      if (!enabled.length) return message.reply(getLang('empty'));
-      return message.reply(getLang('list', enabled.length, enabled.map((id, i) => `${i+1}. ${id}`).join('\n')));
+    if (sub === "status") {
+      return message.reply("╭━━〔 🗑️ AUTO DELETE MSG 〕━━╮\\n┃ Global Status: " + (enabled ? "✅ ON" : "⛔ OFF") + "\\n┃ ON: -autodeletemsg on\\n┃ OFF: -autodeletemsg off\\n╰━━━━━━━━━━━━━━━━━━━━╯");
     }
-    return message.reply(getLang('status', cfg[threadID] ? '✅ Enabled' : '❌ Disabled'));
+    return message.reply("ব্যবহার: -autodeletemsg on / off / status");
   }
 };
