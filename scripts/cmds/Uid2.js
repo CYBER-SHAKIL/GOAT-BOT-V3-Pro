@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const path = require("path");
-const axios = require("axios");
 const { createCanvas, loadImage } = require("canvas");
+const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 
 module.exports = {
@@ -111,28 +111,21 @@ ctx.lineTo(width, height - 50);
 ctx.fill();
 
 
-// --- AVATAR HANDLING (Fixes "Profile picture dekhay na") ---
-// We use a high-res public graph token URL or fallback
-let avatarBuffer;
+// --- AVATAR HANDLING ---
+const avatarBuffer = await getAvatarBuffer(api, targetID);
+let avatarImg;
 try {
-  const info = await api.getUserInfo([targetID]);
-  const avatarUrl = info?.[targetID]?.thumbSrc || info?.[targetID]?.profileUrl;
-  if (avatarUrl) {
-    const response = await axios.get(avatarUrl, { responseType: "arraybuffer", timeout: 8000 });
-    avatarBuffer = response.data;
-  }
-} catch (_) {}
-if (!avatarBuffer) {
-  try {
-    const response = await axios.get(`https://graph.facebook.com/${targetID}/picture?width=512&height=512&type=large`, { responseType: "arraybuffer", timeout: 8000 });
-    avatarBuffer = response.data;
-  } catch (_) {}
+  avatarImg = await loadImage(avatarBuffer);
+} catch (imageError) {
+  // Facebook may return WEBP/AVIF, which node-canvas cannot decode.
+  // Normalize it to PNG with the project's installed Jimp library.
+  const JimpModule = require("jimp");
+  const Jimp = JimpModule.Jimp || JimpModule;
+  const normalized = await Jimp.read(avatarBuffer);
+  const pngBuffer = await normalized.getBuffer("image/png");
+  avatarImg = await loadImage(pngBuffer);
 }
-if (!avatarBuffer) throw new Error("Profile photo unavailable");
-
-const avatarImg = await loadImage(Buffer.from(avatarBuffer));
-
-
+ 
 // Hexagon Avatar Frame
 const centerX = 250;
 const centerY = 250;
