@@ -47,13 +47,32 @@ module.exports = {
 			const inviterName = await usersData.getName(inviterID);
 			const memberCount = (event.participantIDs || event.logMessageData?.addedParticipants || []).length || 0;
 
+			let isWelcomeBack = false;
+			const autoreaddFile = path.join(__dirname, "..", "cmds", "autoreadd.json");
+			try {
+				if (fs.existsSync(autoreaddFile)) {
+					const autoreaddData = JSON.parse(fs.readFileSync(autoreaddFile, "utf8"));
+					const marker = autoreaddData.__welcomeBack?.[threadID];
+					if (marker && String(marker.userID) === String(userID) && Date.now() - marker.at < 60000) {
+						isWelcomeBack = true;
+						delete autoreaddData.__welcomeBack[threadID];
+						fs.writeFileSync(autoreaddFile, JSON.stringify(autoreaddData, null, 2));
+					}
+				}
+			} catch (markerError) {
+				console.error("Welcome-back marker error:", markerError);
+			}
+
 			let { welcomeMessage = getLang("defaultWelcomeMessage") } = threadData.data;
+			if (isWelcomeBack) {
+				welcomeMessage = "╭━━━〔 ✨ 𝗪𝗘𝗟𝗖𝗢𝗠𝗘 𝗕𝗔𝗖𝗞 ✨ 〕━━━╮\\n\\n🎉 {userName}\\n💖 Welcome back to our group!\\n\\n🏡 We’re happy to have you here again.\\n╰━━━━━━━━━━━━━━━━━━━━╯";
+			}
 			welcomeMessage = welcomeMessage
-				.replace(/\{userName\}/g,    userName)
-				.replace(/\{userTag\}/g,     userName)
-				.replace(/\{threadName\}/g,  threadName)
-				.replace(/\{memberCount\}/g, memberCount)
-				.replace(/\{inviterName\}/g, inviterName);
+				.replace(/\\{userName\\}/g, userName)
+				.replace(/\\{userTag\\}/g, userName)
+				.replace(/\\{threadName\\}/g, threadName)
+				.replace(/\\{memberCount\\}/g, memberCount)
+				.replace(/\\{inviterName\\}/g, inviterName);
 
 			let welcomeImagePath = null;
 			try {
