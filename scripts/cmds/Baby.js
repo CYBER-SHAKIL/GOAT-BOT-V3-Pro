@@ -98,8 +98,9 @@ module.exports = {
                 }, messageID);
             }
             if (!args[0]) {
-                return api.sendMessage(getLang("noInput"), threadID, (err, info) => {
-                    if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
+                const rand = randomReplies[Math.floor(Math.random() * randomReplies.length)];
+                return api.sendMessage(rand, threadID, (err, info) => {
+                    if (!err && info?.messageID) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: senderID });
                 }, messageID);
             }
 
@@ -174,7 +175,7 @@ module.exports = {
                     if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
                 }, event.messageID);
             }
-            const reply = await askAI(makePrompt(text, quoted));
+            const reply = await askAI(makePrompt(text, event.messageReply?.body));
             return api.sendMessage(reply || "⚠️ AI service busy/error. Render Logs দেখুন।", event.threadID, (err, info) => {
                 if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
             }, event.messageID);
@@ -188,8 +189,9 @@ module.exports = {
         if (isUserCallCommand) return;
         try {
             if (!event.body) return;
-            const msgLower = event.body.toLowerCase();
-            if (!triggerWords.some(word => msgLower.startsWith(word))) return;
+            const msgLower = event.body.toLowerCase().trim();
+            // Bare trigger and command-style messages are handled by onStart only.
+            if (triggerWords.some(word => msgLower === word || msgLower.startsWith(`${word} `))) return;
 
             reactWing(api, event.messageID);
 
