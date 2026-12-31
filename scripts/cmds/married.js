@@ -83,5 +83,4 @@ module.exports = {
 				return api.sendMessage("❌ বিয়ের ছবি তৈরি করা যায়নি। টাকা কাটা হয়নি।", threadID, messageID);
 			}
 		}
-		}
 };
