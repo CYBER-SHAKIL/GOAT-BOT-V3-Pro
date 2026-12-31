@@ -46,7 +46,8 @@ targetID = args[0];
 
 
 // Send processing message
-const processMsg = await api.sendMessage("-ˋˏ✄┈┈┈┈", threadID);
+let processMsg = null;
+try { processMsg = await api.sendMessage("UID card তৈরি হচ্ছে…", threadID); } catch (_) {}
 
 
 try {
@@ -194,7 +195,7 @@ fs.writeFileSync(cachePath, buffer);
 
 
 // Unsend processing message
-api.unsendMessage(processMsg.messageID);
+if (processMsg?.messageID) api.unsendMessage(processMsg.messageID);
 
 
 // Send Result
@@ -206,8 +207,8 @@ attachment: fs.createReadStream(cachePath)
 
 } catch (error) {
 console.error(error);
-api.unsendMessage(processMsg.messageID);
-return api.sendMessage("❌ Error generating UID card: " + error.message, threadID, messageID);
+if (processMsg?.messageID) api.unsendMessage(processMsg.messageID);
+return api.sendMessage("❌ Error generating UID card: " + String(error?.message || error).slice(0, 180), threadID, messageID);
 }
 }
 };
