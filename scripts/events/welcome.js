@@ -18,7 +18,7 @@ module.exports = {
 
 	langs: {
 		en: {
-			defaultWelcomeMessage: "╭━━━〔 ⚡ 𝗦𝗛𝗔𝗞𝗜𝗟 𝗦𝗧𝗬𝗟𝗘 ⚡ 〕━━━╮\n\n👑 𝗛𝗘𝗬 {userName} !\n😈 Welcome to the zone — এখানে entry free, কিন্তু vibe maintain করা mandatory!\n\n🖤 Respect everyone, keep the chat alive & enjoy the madness.\n🤖 Powered by 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡’𝗦 𝗕𝗢𝗧\n📌 Commands জানতে -help লিখো।\n\n╰━━━〔 𝗡𝗢 𝗗𝗥𝗔𝗠𝗔 • 𝗢𝗡𝗟𝗬 𝗩𝗜𝗕𝗘𝗦 〕━━━╯",
+			defaultWelcomeMessage: "╭━━━〔 🎉 𝗪𝗘𝗟𝗖𝗢𝗠𝗘 𝗧𝗢 𝗧𝗛𝗘 𝗦𝗤𝗨𝗔𝗗 🎉 〕━━━╮\n\n👑 Hey {userName}!\n💜 Welcome to {threadName}!\n🥳 The whole group is happy to have you with us.\n🤝 Make new friends, share good vibes & enjoy every moment!\n✨ A special welcome from Shakil and everyone in {threadName}!\n📌 Need help? Type -help to explore my commands.\n\n╰━━━〔 🖤 RESPECT • FRIENDSHIP • GOOD VIBES 〕━━━╯",
 			botAddedMessage: "╭━━━〔 👑 𝗦𝗛𝗔𝗞𝗜𝗟’𝗦 𝗕𝗢𝗧 〕━━━╮\n\n😈 New group, new territory!\nআমি হাজির — এখন থেকে group-এর vibe একটু বেশি premium হবে।\n\n⚙️ Commands: -help\n🖤 Keep it respectful, keep it active.\n\n— 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡\n╰━━━━━━━━━━━━━━━━━━━━╯"
 		}
 	},
@@ -87,8 +87,9 @@ module.exports = {
 			});
 			if (mediaPath) {
 				const videoForm = { attachment: fs.createReadStream(mediaPath) };
-				// Video 1 is intentionally sent without any caption.
-				if (mediaPath.includes("welcome_video_2_")) videoForm.body = welcomeMessage;
+				// Both randomly selected videos receive the group welcome message above them.
+				videoForm.body = welcomeMessage;
+				videoForm.mentions = [{ tag: userName, id: userID }];
 				message.send(videoForm);
 				setTimeout(() => fs.remove(mediaPath).catch(() => {}), 30000);
 			} else {
@@ -299,8 +300,6 @@ async function createWelcomeCard({ userName, threadName, memberCount, inviterNam
 		const fitted = fitText(ctx, readableText(name || "Member"), 270, 25, 13);
 		ctx.fillStyle = "#fff"; ctx.font = `bold ${fitted.size}px Arial`; ctx.fillText(fitted.text, x + 157, 390);
 		ctx.fillStyle = "#d9c5ef"; ctx.font = "16px Arial"; ctx.fillText(subtitle, x + 157, 430);
-		ctx.fillStyle = "#ffcf75"; ctx.font = "bold 14px Arial"; ctx.fillText("POWERED BY", x + 157, 490);
-		ctx.fillStyle = "#fff"; ctx.font = "bold 15px Arial"; ctx.fillText("MD SHAKIL HOSSEN", x + 157, 516);
 		ctx.restore();
 	}
 	drawCard(42, "INVITED BY", inviterImg, inviterName, "Thanks for bringing a new vibe!");
@@ -317,6 +316,16 @@ async function createWelcomeCard({ userName, threadName, memberCount, inviterNam
 	else { ctx.fillStyle = "#2d1745"; ctx.beginPath(); ctx.arc(600, 315, 99, 0, Math.PI * 2); ctx.fill(); }
 	ctx.fillStyle = "#fff"; ctx.font = "bold 27px Arial"; ctx.fillText(`YOU ARE OUR ${ordinal(Number(memberCount) || 1)} MEMBER!`, 600, 475);
 	ctx.fillStyle = "#f5d9ff"; ctx.font = "bold 17px Arial"; ctx.fillText("WELCOME • RESPECT • GOOD VIBES", 600, 515);
+	const brandGradient = ctx.createLinearGradient(275, 0, 925, 0);
+	brandGradient.addColorStop(0, "#ffcf5c");
+	brandGradient.addColorStop(0.28, "#ff78c8");
+	brandGradient.addColorStop(0.62, "#8ee7ff");
+	brandGradient.addColorStop(1, "#d8a2ff");
+	ctx.shadowColor = "#e56cff"; ctx.shadowBlur = 22;
+	ctx.fillStyle = brandGradient;
+	ctx.font = "bold 34px Arial";
+	ctx.fillText("POWERED BY MD SHAKIL HOSSEN", 600, 585);
+	ctx.shadowBlur = 0;
 	ctx.restore();
 
 	const tempPath = path.join(__dirname, `temp_welcome_${Date.now()}.png`);
