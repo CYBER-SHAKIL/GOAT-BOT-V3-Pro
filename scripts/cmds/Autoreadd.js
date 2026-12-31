@@ -69,7 +69,7 @@ module.exports = {
       data.__welcomeBack[tid] = { userID: String(leftUser), at: Date.now() };
       save(data);
 
-      await api.addUserToGroup(leftUser, tid);
+      await new Promise(resolve => setTimeout(resolve, 5000));\n      await api.addUserToGroup(leftUser, tid);
       // The welcome event sends the styled welcome-back card.
     } catch (error) {
       const latest = load();
