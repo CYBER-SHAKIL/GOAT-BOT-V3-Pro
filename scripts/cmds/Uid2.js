@@ -183,7 +183,8 @@ module.exports = {
         api.sendMessage(
           { body: "🆔 UID: " + targetID, attachment: fs.createReadStream(cachePath) },
           threadID,
-          error => error ? reject(error) : resolve()
+          error => error ? reject(error) : resolve(),
+          messageID
         );
       });
     } catch (error) {
@@ -192,7 +193,7 @@ module.exports = {
         try { await api.unsendMessage(processMsg.messageID); } catch (_) {}
       }
       const errorText = String(error?.message || error).slice(0, 180);
-      await api.sendMessage("❌ Error generating UID card: " + errorText, threadID, messageID);
+      await api.sendMessage("❌ Error generating UID card: " + errorText, threadID, sendError => { if (sendError) console.error("[UID2 ERROR NOTICE]", sendError); }, messageID);
     } finally {
       try { if (await fs.pathExists(cachePath)) await fs.remove(cachePath); } catch (_) {}
     }
