@@ -186,6 +186,24 @@ const reactWing = (api, messageID) => {
     }
 };
 
+const sendReply = (api, body, threadID, replyToID, commandName, author) => {
+    return api.sendMessage(body, threadID, (error, info) => {
+        if (error) {
+            console.error("[bot] sendMessage failed:", error?.message || error);
+            return;
+        }
+        if (!info?.messageID) return;
+        try {
+            global.GoatBot?.onReply?.set(info.messageID, {
+                commandName: commandName || "bot",
+                author: String(author || "")
+            });
+        } catch (registerError) {
+            console.error("[bot] reply registration failed:", registerError?.message || registerError);
+        }
+    }, replyToID);
+};
+
 module.exports = {
     config: {
         name: "bot",
@@ -204,10 +222,10 @@ module.exports = {
         reactWing(api, messageID);
         try {
             const name = await usersData.getName(senderID).catch(() => "বন্ধু");
-            return api.sendMessage({
+            return sendReply(api, {
                 body: "𓆩» " + name + " «𓆪\n\n" + pickReply(),
                 mentions: [{ tag: name, id: senderID }]
-            }, threadID, messageID);
+            }, threadID, messageID, "bot", senderID);
         } catch (error) {
             console.error("[bot] onStart failed:", error?.message || error);
             return api.sendMessage("❌ Bot command-এ সমস্যা হয়েছে।", threadID, messageID);
@@ -217,7 +235,7 @@ module.exports = {
     onReply: async function ({ api, event }) {
         if (api.getCurrentUserID?.() === event.senderID) return;
         reactWing(api, event.messageID);
-        return api.sendMessage(pickReply(), event.threadID, event.messageID);
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID);
     },
 
     onChat: async function ({ api, event, usersData, isUserCallCommand }) {
@@ -227,7 +245,7 @@ module.exports = {
 
         if (Object.prototype.hasOwnProperty.call(specificReplies, body)) {
             reactWing(api, event.messageID);
-            return api.sendMessage(specificReplies[body], event.threadID, event.messageID);
+            return sendReply(api, specificReplies[body], event.threadID, event.messageID, "bot", event.senderID);
         }
 
         const matched = triggerWords.find(word => body === word || body.startsWith(word + " "));
@@ -235,10 +253,10 @@ module.exports = {
         reactWing(api, event.messageID);
         try {
             const name = await usersData.getName(event.senderID).catch(() => "বন্ধু");
-            return api.sendMessage({
+            return sendReply(api, {
                 body: "𓆩» " + name + " «𓆪\n\n" + pickReply(),
                 mentions: [{ tag: name, id: event.senderID }]
-            }, event.threadID, event.messageID);
+            }, event.threadID, event.messageID, "bot", event.senderID);
         } catch (error) {
             console.error("[bot] onChat failed:", error?.message || error);
         }
