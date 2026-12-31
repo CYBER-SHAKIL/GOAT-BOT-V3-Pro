@@ -197,7 +197,7 @@ const sendReply = async (api, body, threadID, replyToID, commandName = "bot", au
         console.error("[bot] could not fetch sender name:", nameError?.message || nameError);
     }
 
-    const tag = `@${userName}`;
+    const tag = `‎𓆩» ${userName} «𓆪`;
     const message = {
         body: `${tag}\n${body}`,
         mentions: author ? [{ tag, id: String(author) }] : []
