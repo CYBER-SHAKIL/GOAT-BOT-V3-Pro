@@ -20,7 +20,7 @@ module.exports = {
     let targetID = senderID;
     if (messageReply?.senderID) targetID = messageReply.senderID;
     else if (Object.keys(mentions).length) targetID = Object.keys(mentions)[0];
-    else if (args[0] && /^\\d{5,}$/.test(String(args[0]))) targetID = String(args[0]);
+    else if (args[0] && /^\d{5,}$/.test(String(args[0]))) targetID = String(args[0]);
 
     let processMessage;
     let cachePath;
@@ -112,7 +112,7 @@ module.exports = {
       await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
       if (processMessage?.messageID) await api.unsendMessage(processMessage.messageID);
       return api.sendMessage({
-        body: "‎𓆩» " + name + " «𓆪\\n🆔 UID: " + targetID,
+        body: "‎𓆩» " + name + " «𓆪\n🆔 UID: " + targetID,
         attachment: fs.createReadStream(cachePath)
       }, threadID, () => { fs.unlink(cachePath).catch(() => {}); }, messageID);
     } catch (error) {
