@@ -66,7 +66,6 @@ module.exports = {
                                 body: getLang("success", query),
                                 attachment: response.data
                         }, () => {
-                                api.setMessageReaction("🪽", event.messageID, () => {}, true);
                         });
 
                 } catch (err) {
