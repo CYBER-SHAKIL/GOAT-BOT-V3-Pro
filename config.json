@@ -77,7 +77,7 @@
     "socket": {
       "enable": true,
       "channelName": "uptime",
-      "verifyToken": "094290a2238409760427fc9a77cb9ef9ac73470253725246"
+      "verifyToken": ""
     }
   },
   "autoRestart": {
