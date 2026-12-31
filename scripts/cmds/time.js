@@ -1,193 +1,206 @@
-const { createCanvas } = require('canvas');
-const fs = require('fs');
-const path = require('path');
+"use strict";
+
+const { createCanvas } = require("canvas");
+const fs = require("fs");
+const path = require("path");
 
 module.exports.config = {
   name: "time",
-  version: "11.0",
-  author: "MD_SHAKIL",
+  version: "12.0",
+  author: "MD SHAKIL HOSSEN",
   countDown: 5,
   role: 0,
-  shortDescription: "Calendar up time card",
-  category: "fun",
+  shortDescription: "Shows current Bangladesh time with a neon calendar card",
+  category: "utility",
   guide: { en: "{p}time" }
 };
 
-module.exports.onStart = async function ({ api, event, args }) {
+const TIME_ZONE = "Asia/Dhaka";
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function getDhakaDateTime() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date());
+  const values = {};
+  for (const part of parts) if (part.type !== "literal") values[part.type] = part.value;
+
+  const year = Number(values.year);
+  const month = Number(values.month) - 1;
+  const date = Number(values.day);
+  const hour24 = Number(values.hour);
+  const minute = Number(values.minute);
+  const second = Number(values.second);
+  const day = new Date(Date.UTC(year, month, date)).getUTCDay();
+  const hour12 = hour24 % 12 || 12;
+
+  return {
+    year, month, date, day,
+    dayName: DAYS[day],
+    monthName: MONTHS[month],
+    timeStr: String(hour12).padStart(2, "0") + ":" + String(minute).padStart(2, "0") + ":" + String(second).padStart(2, "0") + (hour24 >= 12 ? " PM" : " AM"),
+    dateStr: String(date).padStart(2, "0") + " " + MONTHS[month] + " " + year
+  };
+}
+
+module.exports.onStart = async function ({ api, event }) {
   const { threadID, messageID } = event;
-
+  let filePath;
   try {
-    // === Dhaka Time (GMT+6) ===
-    const now = new Date();
-    const dhakaOffset = 6 * 60 * 60 * 1000;
-    const dhakaTime = new Date(now.getTime() + dhakaOffset);
-
-    const year = dhakaTime.getFullYear();
-    const month = dhakaTime.getMonth();
-    const date = dhakaTime.getDate();
-    const day = dhakaTime.getDay();
-    let hours = dhakaTime.getHours();
-    const minutes = dhakaTime.getMinutes();
-    const seconds = dhakaTime.getSeconds();
-
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12;
-    hours = hours ? hours : 12;
-    const timeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')} ${ampm}`;
-
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-    const dayName = days[day];
-    const monthName = months[month];
-
-    // === Generate Card ===
-    const filePath = await generateUpCard({
-      year, month, date, dayName, monthName, timeStr
+    const data = getDhakaDateTime();
+    filePath = generateTimeCard(data);
+    await new Promise((resolve, reject) => {
+      api.sendMessage({
+        body: "⏰ Current Bangladesh Time\n📅 " + data.dayName + ", " + data.dateStr + "\n🕒 " + data.timeStr + "\n🌐 Asia/Dhaka (GMT+6)",
+        attachment: fs.createReadStream(filePath)
+      }, threadID, messageID, error => error ? reject(error) : resolve());
     });
-
-    await api.sendMessage({
-      body: `${dayName}, ${date} ${monthName} ${year}\n${timeStr}\nBDT (GMT+6)`,
-      attachment: fs.createReadStream(filePath)
-    }, threadID, messageID);
-
-    setTimeout(() => fs.existsSync(filePath) && fs.unlinkSync(filePath), 10000);
-
   } catch (error) {
-    console.error(error);
-    api.sendMessage("Error!", threadID, messageID);
+    console.error("[Time] Could not send current-time card:", error && (error.stack || error));
+    api.sendMessage("❌ সময়ের কার্ড তৈরি বা পাঠানো যায়নি। একটু পরে আবার চেষ্টা করো।", threadID, messageID);
+  } finally {
+    if (filePath) setTimeout(() => {
+      try { if (fs.existsSync(filePath)) fs.unlinkSync(filePath); }
+      catch (error) { console.error("[Time] Temp-file cleanup failed:", error.message); }
+    }, 30000);
   }
 };
 
-// === Calendar Up Card ===
-async function generateUpCard(data) {
-  const width = 850;
-  const height = 950;
+function generateTimeCard(data) {
+  const width = 850, height = 980;
   const canvas = createCanvas(width, height);
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext("2d");
 
-  // Black BG
-  ctx.fillStyle = '#000000';
+  const bg = ctx.createLinearGradient(0, 0, width, height);
+  bg.addColorStop(0, "#02060d");
+  bg.addColorStop(0.55, "#071522");
+  bg.addColorStop(1, "#02070d");
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Glossy
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-  roundRect(ctx, 0, 0, width, height, 50, true);
+  const glow = ctx.createRadialGradient(width / 2, 260, 30, width / 2, 260, 520);
+  glow.addColorStop(0, "rgba(0, 255, 220, 0.13)");
+  glow.addColorStop(1, "rgba(0, 255, 220, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
 
-  // Neon Border
-  ctx.strokeStyle = '#00ffcc';
-  ctx.lineWidth = 8;
-  ctx.shadowColor = '#00ffcc';
-  ctx.shadowBlur = 40;
-  roundRect(ctx, 40, 40, width - 80, height - 80, 50, false, true);
-  ctx.shadowColor = 'transparent';
-
-  // Clock
-  ctx.font = 'bold 100px "Courier New"';
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.shadowColor = '#00ffff';
-  ctx.shadowBlur = 60;
-  ctx.fillText(data.timeStr, width / 2, 170);
-  ctx.shadowColor = 'transparent';
-
-  // Day Name
-  ctx.font = 'bold 70px "Segoe UI"';
-  ctx.fillStyle = '#ff00ff';
-  ctx.shadowColor = '#ff00ff';
-  ctx.shadowBlur = 40;
-  ctx.fillText(data.dayName.toUpperCase(), width / 2, 270);
-  ctx.shadowColor = 'transparent';
-
-  // Full Date
-  ctx.font = 'italic 50px "Segoe UI"';
-  ctx.fillStyle = '#cccccc';
-  ctx.fillText(`${data.date} ${data.monthName} ${data.year}`, width / 2, 340);
-
-  // Header (Up)
-  ctx.font = 'bold 40px Arial';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const headerY = 410; // Up
-  const cellWidth = 100;
-  const startX = (width - 7 * cellWidth) / 2 + 50;
-  weekDays.forEach((d, i) => {
-    const x = startX + i * cellWidth;
-    ctx.fillStyle = i === 0 || i === 6 ? '#ff6b6b' : '#00ffcc';
-    ctx.shadowColor = ctx.fillStyle;
-    ctx.shadowBlur = 25;
-    ctx.fillText(d, x, headerY);
-    ctx.shadowColor = 'transparent';
-  });
-
-  // Grid (Up)
-  const firstDay = new Date(data.year, data.month, 1).getDay();
-  const daysInMonth = new Date(data.year, data.month + 1, 0).getDate();
-
-  const gridStartY = 480; // Up from 500
-  const rowHeight = 75; // Compact
-  let dayCount = 1;
-
-  for (let row = 0; row < 6; row++) {
-    for (let col = 0; col < 7; col++) {
-      const cellIndex = row * 7 + col;
-      if (cellIndex < firstDay) continue;
-      if (dayCount > daysInMonth) break;
-
-      const x = startX + col * cellWidth;
-      const y = gridStartY + row * rowHeight;
-
-      if (dayCount === data.date) {
-        ctx.fillStyle = '#ffff00';
-        ctx.shadowColor = '#ffff00';
-        ctx.shadowBlur = 40;
-        ctx.beginPath();
-        ctx.arc(x, y, 45, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowColor = 'transparent';
-
-        ctx.fillStyle = '#000000';
-        ctx.font = 'bold 50px Arial';
-        ctx.fillText(dayCount, x, y);
-      } else {
-        ctx.fillStyle = '#888888';
-        ctx.font = 'bold 45px Arial';
-        ctx.fillText(dayCount, x, y);
-      }
-      dayCount++;
-    }
-    if (dayCount > daysInMonth) break;
+  ctx.strokeStyle = "rgba(0, 235, 220, 0.075)";
+  ctx.lineWidth = 1;
+  for (let x = 70; x < width; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 60); ctx.lineTo(x, height - 60); ctx.stroke();
+  }
+  for (let y = 60; y < height - 60; y += 40) {
+    ctx.beginPath(); ctx.moveTo(60, y); ctx.lineTo(width - 60, y); ctx.stroke();
   }
 
-  // Footer (Adjusted)
-  ctx.font = 'italic 35px "Segoe UI"';
-  ctx.fillStyle = '#00ffcc';
-  ctx.shadowColor = '#00ffcc';
-  ctx.shadowBlur = 30;
-  ctx.fillText('12-Hour • 𝐒𝐇𝐀𝐊𝐈𝐋 𝐆𝐎𝐀𝐓 𝐁𝐎𝐓 𝐕𝟑', width / 2, height - 70);
-  ctx.shadowColor = 'transparent';
+  ctx.save();
+  ctx.shadowColor = "#00f5d4";
+  ctx.shadowBlur = 28;
+  ctx.strokeStyle = "#00f5d4";
+  ctx.lineWidth = 4;
+  roundRect(ctx, 34, 34, width - 68, height - 68, 34, false, true);
+  ctx.restore();
 
-  // Save
-  const cacheDir = path.join(__dirname, 'cache');
-  if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
-  const filePath = path.join(cacheDir, `time_up_${Date.now()}.png`);
-  fs.writeFileSync(filePath, canvas.toBuffer());
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#6fffee";
+  ctx.font = "bold 25px Arial";
+  ctx.fillText("✦  LIVE BANGLADESH TIME  ✦", width / 2, 105);
+
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 76px monospace";
+  ctx.shadowColor = "#00eaff";
+  ctx.shadowBlur = 34;
+  ctx.fillText(data.timeStr, width / 2, 205);
+  ctx.restore();
+
+  ctx.fillStyle = "#00f5d4";
+  ctx.font = "bold 49px Arial";
+  ctx.fillText(data.dayName.toUpperCase(), width / 2, 290);
+  ctx.fillStyle = "#d8e8f0";
+  ctx.font = "italic 34px Arial";
+  ctx.fillText(data.dateStr, width / 2, 350);
+
+  const weekDays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  const cellWidth = 100;
+  const startX = (width - cellWidth * 7) / 2 + cellWidth / 2;
+  const headerY = 435;
+  ctx.font = "bold 25px Arial";
+  weekDays.forEach((label, col) => {
+    const x = startX + col * cellWidth;
+    ctx.fillStyle = (col === 0 || col === 6) ? "#ff8294" : "#62f8e5";
+    ctx.fillText(label, x, headerY);
+  });
+
+  const firstDay = new Date(Date.UTC(data.year, data.month, 1)).getUTCDay();
+  const daysInMonth = new Date(Date.UTC(data.year, data.month + 1, 0)).getUTCDate();
+  const gridStartY = 505;
+  const rowHeight = 63;
+  ctx.font = "bold 30px Arial";
+
+  for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber++) {
+    const index = firstDay + dayNumber - 1;
+    const row = Math.floor(index / 7);
+    const col = index % 7;
+    const x = startX + col * cellWidth;
+    const y = gridStartY + row * rowHeight;
+
+    if (dayNumber === data.date) {
+      ctx.save();
+      ctx.fillStyle = "#00f5d4";
+      ctx.shadowColor = "#00f5d4";
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.arc(x, y, 25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = "#031016";
+    } else {
+      ctx.fillStyle = (col === 0 || col === 6) ? "#ff8294" : "#d4e2e9";
+    }
+    ctx.fillText(String(dayNumber), x, y);
+  }
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(0, 245, 212, 0.55)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(115, 865);
+  ctx.lineTo(width - 115, 865);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 29px Arial";
+  ctx.shadowColor = "#00eaff";
+  ctx.shadowBlur = 15;
+  ctx.fillText("MD SHAKIL HOSSEN", width / 2, 900);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#63f7e5";
+  ctx.font = "bold 23px Arial";
+  ctx.fillText("GOAT BOT V3 Pro", width / 2, 935);
+  ctx.restore();
+
+  const cacheDir = path.join(__dirname, "cache");
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const filePath = path.join(cacheDir, "time_card_" + Date.now() + ".png");
+  fs.writeFileSync(filePath, canvas.toBuffer("image/png"));
   return filePath;
 }
 
-function roundRect(ctx, x, y, w, h, r, fill = false, stroke = false) {
+function roundRect(ctx, x, y, width, height, radius, fill = false, stroke = false) {
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
   ctx.closePath();
   if (fill) ctx.fill();
   if (stroke) ctx.stroke();
