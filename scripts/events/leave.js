@@ -7,7 +7,7 @@ module.exports = {
   config: {
     name: "leave",
     version: "3.1",
-    author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
+    author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     category: "events"
   },
 
@@ -35,7 +35,7 @@ module.exports = {
     const leaveMessage = isKicked
       ? [
           "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮",
-          "┃ " + shortName + "-এর Group",
+          "┃ ${boldName}-এর Group",
           "┃ journey এখানেই শেষ! 😏",
           "┃ ভাই, তোমার drama-র",
           "┃ episode অনেক হলো —",
@@ -45,7 +45,7 @@ module.exports = {
         ].join("\n")
       : [
           "╭━━〔 🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘 〕━━╮",
-          "┃ " + shortName + " চুপিচুপি group ছেড়ে গেল! 😂",
+          "┃ ${boldName} চুপিচুপি group ছেড়ে গেল! 😂",
           "┃ ভাবছিলে কেউ notice করবে না?",
           "┃ আরে ভাই, exit নিলেও খবর আসে! 🤣",
           "┃ যাও, ঘুরে এসো — দরজা খোলা,",
