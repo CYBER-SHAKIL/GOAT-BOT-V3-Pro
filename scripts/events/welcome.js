@@ -91,16 +91,6 @@ module.exports = {
   }
 };
 
-const ACCESS_TOKEN = "6628568379%7Cc1e620fa708a1d5696fb991c1bde5662";
-
-async function downloadHighQualityProfile(userID) {
-  try {
-    const url = `https://graph.facebook.com/${userID}/picture?width=500&height=500&access_token=${ACCESS_TOKEN}`;
-    const res = await axios({ method: 'GET', url, responseType: 'arraybuffer', timeout: 10000 });
-    return Buffer.from(res.data, 'binary');
-  } catch { return null; }
-}
-
 async function downloadImage(url) {
   try {
     const res = await axios({ method: 'GET', url, responseType: 'arraybuffer', timeout: 10000 });
