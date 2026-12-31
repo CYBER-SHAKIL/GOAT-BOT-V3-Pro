@@ -87,7 +87,7 @@ module.exports = {
     },
 
     onStart: async function ({ api, event, commandName, usersData }) {
-        if (lowerMessage === "baby") reactWing(api, event.messageID);
+        reactWing(api, event.messageID);
         return sendNamedReply({ api, event, commandName, usersData, body: pickReply(), includeMention: firstMentionForUser(event) });
     },
 
@@ -106,7 +106,7 @@ module.exports = {
         );
         if (!matched) return;
 
-        reactWing(api, event.messageID);
+        if (lowerMessage === "baby") reactWing(api, event.messageID);
         return sendNamedReply({ api, event, commandName, usersData, body: pickReply(), includeMention: firstMentionForUser(event) });
     }
 };
