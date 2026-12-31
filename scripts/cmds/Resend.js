@@ -58,14 +58,19 @@ module.exports = {
       name = user?.name || name;
     } catch (_) {}
 
-    const text = `╭━━〔 🗑️ 𝗗𝗘𝗟𝗘𝗧𝗘𝗗 𝗠𝗘𝗦𝗦𝗔𝗚𝗘 〕━━╮
-
-👤 Sender: ${name}
-
-💬 Message:
-${msg.body || "No text"}
-
-╰━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━━╯`;
+    const safeName = String(name || "Unknown User").replace(/[\r\n]+/g, " ").trim();
+    const originalBody = String(msg.body || "No text").replace(/\r/g, "").trim();
+    const text = [
+      "🗑️ 𝗗𝗘𝗟𝗘𝗧𝗘𝗗 𝗠𝗘𝗦𝗦𝗔𝗚𝗘",
+      "━━━━━━━━━━━━━━━━",
+      "👤 Sender: " + safeName,
+      "",
+      "💬 Message:",
+      originalBody || "No text",
+      "",
+      "━━━━━━━━━━━━━━━━",
+      "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡"
+    ].join("\n");
 
     if (msg.attachments && msg.attachments.length > 0) {
       const streams = [];
