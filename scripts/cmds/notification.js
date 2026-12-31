@@ -38,18 +38,12 @@ module.exports = {
     const textParts = [];
     if (replied?.body?.trim()) textParts.push(replied.body.trim());
     if (args?.length) textParts.push(args.join(" ").trim());
-    const notificationText = textParts.filter(Boolean).join("\\n\\n");
+    const notificationText = textParts.filter(Boolean).join("\n\n");
 
     if (!notificationText && sourceAttachments.length === 0)
       return message.reply(getLang("missingMessage"));
 
-    const body = [
-      "🔔 𝗡𝗢𝗧𝗜𝗙𝗜𝗖𝗔𝗧𝗜𝗢𝗡",
-      "━━━━━━━━━━━━━━━━━━",
-      notificationText,
-      "━━━━━━━━━━━━━━━━━━",
-      "📢 From: GOAT BOT Admin"
-    ].filter(Boolean).join("\\n");
+    const body = `📢 NOTIFICATION\n\n${notificationText}`;
 
     const allThreads = await threadsData.getAll();
     const groups = allThreads.filter(thread =>
@@ -91,10 +85,7 @@ module.exports = {
     }
 
     return message.reply(
-      "📣 𝗕𝗥𝗢𝗔𝗗𝗖𝗔𝗦𝗧 𝗥𝗘𝗦𝗨𝗟𝗧\\n━━━━━━━━━━━━━━━━━━\\n" +
-      "✅ Sent: " + success + "\\n" +
-      "❌ Failed: " + failed + "\\n" +
-      "👥 Total groups: " + groups.length
+      `✅ Notification sent to ${success} groups\n❌ Failed: ${failed} groups`
     );
   },
 
@@ -108,7 +99,7 @@ module.exports = {
       "👤 " + senderName,
       "👥 " + groupName,
       event.body || "(Media reply)"
-    ].join("\\n");
+    ].join("\n");
 
     const recipients = [...new Set([
       ...(global.GoatBot?.config?.adminBot || []).map(String),
