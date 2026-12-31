@@ -42,7 +42,7 @@ module.exports = {
       let body = "╭━━〔 📚𝗚𝗢𝗔𝗧 𝗕𝗢𝗧 𝗛𝗘𝗟𝗣 〕━╮\n";
       body += "┃ ✨ কমান্ড ব্যবহার শিখতে লিখুন / Learn any command:\n";
       body += `┃   ${prefix}help <command>\n`;
-      body += "┣━━━━━━━━━━━━━━━━━━━━━━\n";
+      body += "┣━━━━━━━━━━━━━━━━━━━━━\n";
       for (const category of Object.keys(categories).sort()) {
         body += `┃ ${categoryEmoji(category)} ${category.toUpperCase()}\n`;
         const names = [...new Set(categories[category])].sort();
@@ -50,7 +50,7 @@ module.exports = {
           body += `┃   ${names.slice(i, i + 3).map(n => prefix + n).join("   ")}\n`;
         }
       }
-      body += "┣━━━━━━━━━━━━━━━━━━━━━━\n";
+      body += "┣━━━━━━━━━━━━━━━━━━━━━\n";
       body += `┃ 📌 মোট কমান্ড / Total: ${commands.size}\n`;
       body += `┃ উদাহরণ / Example: ${prefix}help autosticker\n`;
       body += "╰━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━╯";
