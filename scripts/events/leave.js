@@ -21,7 +21,7 @@ module.exports = {
 
   onStart: async ({ threadsData, message, event, api, usersData, getLang }) => {
     if (event.logMessageType !== "log:unsubscribe") return;
-    return async function () {
+    const handleLeave = async () => {
       const { threadID } = event;
       const threadData = await threadsData.get(threadID);
       if (!threadData.settings.sendLeaveMessage) return;
@@ -140,8 +140,8 @@ module.exports = {
         ctx.fillText("🌸 ভালো থেকো, আবার দেখা হবে!", 500, 575);
 
         ctx.fillStyle = "rgba(255,255,255,0.52)";
-        ctx.font = "20px Arial";
-        ctx.fillText("『 𓆩𝗦𝗵𝗮𝗸𝗶𝗹𓆪 』 GROUP COMMUNITY", 500, 540);
+        ctx.font = "14px Arial";
+        ctx.fillText("『 𓆩𝗦𝗵𝗮𝗸𝗶𝗹𓆪 』 GROUP COMMUNITY", 500, 610);
 
         await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
         await message.reply({
@@ -155,5 +155,6 @@ module.exports = {
         setTimeout(() => fs.remove(cachePath).catch(() => {}), 15000);
       }
     };
+    return handleLeave();
   }
 };
