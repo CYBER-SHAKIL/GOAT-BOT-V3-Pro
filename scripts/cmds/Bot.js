@@ -177,6 +177,14 @@ const normalizeText = value => String(value || "")
     .replace(/\s+/g, " ");
 
 const pickReply = () => randomReplies[Math.floor(Math.random() * randomReplies.length)];
+const firstMentionForUser = (event) => {
+    const root = global.GoatBot || (global.GoatBot = {});
+    if (!(root.firstBotBabyMentions instanceof Set)) root.firstBotBabyMentions = new Set();
+    const key = String(event.threadID || "") + ":" + String(event.senderID || "");
+    if (root.firstBotBabyMentions.has(key)) return false;
+    root.firstBotBabyMentions.add(key);
+    return true;
+};
 
 const reactWing = (api, messageID) => {
     try {
@@ -186,7 +194,7 @@ const reactWing = (api, messageID) => {
     }
 };
 
-const sendReply = async (api, body, threadID, replyToID, commandName = "bot", author = "", usersData) => {
+const sendReply = async (api, body, threadID, replyToID, commandName = "bot", author = "", usersData, includeMention = false) => {
     let userName = "বন্ধু";
     try {
         if (author && typeof usersData?.getName === "function") {
@@ -198,10 +206,9 @@ const sendReply = async (api, body, threadID, replyToID, commandName = "bot", au
     }
 
     const tag = `‎𓆩» ${userName} «𓆪`;
-    const message = {
-        body: `${tag}\n${body}`,
-        mentions: author ? [{ tag, id: String(author) }] : []
-    };
+    const message = includeMention && author
+        ? { body: `${tag}\\n${body}`, mentions: [{ tag, id: String(author) }] }
+        : { body };
 
     return api.sendMessage(message, threadID, (error, info) => {
         if (error) {
@@ -235,13 +242,13 @@ module.exports = {
 
     onStart: async function ({ api, event, usersData }) {
         reactWing(api, event.messageID);
-        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData);
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData, firstMentionForUser(event));
     },
 
     onReply: async function ({ api, event, usersData }) {
         if (api.getCurrentUserID?.() === event.senderID) return;
         reactWing(api, event.messageID);
-        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData);
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData, false);
     },
 
     onChat: async function ({ api, event, isUserCallCommand, usersData }) {
@@ -252,7 +259,7 @@ module.exports = {
         // Exact preset keywords first; then ordinary "bot ..." calls.
         if (Object.prototype.hasOwnProperty.call(specificReplies, body)) {
             reactWing(api, event.messageID);
-            return sendReply(api, specificReplies[body], event.threadID, event.messageID, "bot", event.senderID, usersData);
+            return sendReply(api, specificReplies[body], event.threadID, event.messageID, "bot", event.senderID, usersData, false);
         }
 
         const matched = triggerWords.some(word =>
@@ -261,6 +268,6 @@ module.exports = {
         if (!matched) return;
 
         reactWing(api, event.messageID);
-        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData);
+        return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData, firstMentionForUser(event));
     }
 };
