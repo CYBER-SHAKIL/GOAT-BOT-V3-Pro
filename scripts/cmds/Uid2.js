@@ -128,7 +128,12 @@ const response = await axios.get(fallbackUrl, { responseType: "arraybuffer" });
 avatarBuffer = response.data;
 }
 
-const avatarImg = await loadImage(avatarBuffer);
+let avatarImg = null;
+try {
+if (avatarBuffer && Buffer.from(avatarBuffer).length > 1000) avatarImg = await loadImage(Buffer.from(avatarBuffer));
+} catch (imageError) {
+console.warn("[uid2] Unsupported avatar image; using fallback:", imageError.message);
+}
 
 
 // Hexagon Avatar Frame
@@ -152,8 +157,20 @@ ctx.stroke(); // Double stroke for glow
 ctx.shadowBlur = 0;
 
 // Clip image inside Hexagon
-ctx.clip(); 
+ctx.clip();
+if (avatarImg) {
 ctx.drawImage(avatarImg, centerX - hexSize, centerY - hexSize, hexSize * 2, hexSize * 2);
+} else {
+ctx.fillStyle = "#10252b";
+ctx.fill();
+ctx.fillStyle = "#00ffff";
+ctx.font = "bold 110px Arial";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText((name || "U").trim().charAt(0).toUpperCase() || "U", centerX, centerY);
+ctx.textAlign = "start";
+ctx.textBaseline = "alphabetic";
+}
 ctx.restore();
 
 
