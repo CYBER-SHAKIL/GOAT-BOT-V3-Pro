@@ -31,11 +31,8 @@ module.exports = {
       const boldName = userName.split("").map(c => boldMap[c] || c).join("");
 
       const form = {
-        body: `-পলাইছে রে পলাইছে...!! 
-『 ${boldName} 』
--এই বলদ পলাইছে.!😹 
--আমি বস『 𓆩𝗦𝗵𝗮𝗸𝗶𝗹𓆪 』এর বট থাকতে.!
--তুই পালাতে পারবি না-😂😹👈`
+        body: `-পলাইছে রে পলাইছে...!!${boldName}
+-এই বলদ আমি থাকতে তুই পালাতে পারবি না-😂😹👈`
       };
 
       try {
