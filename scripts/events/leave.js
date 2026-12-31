@@ -34,7 +34,7 @@ module.exports = {
     const shortName = cleanName.length > 13 ? cleanName.slice(0, 12) + "…" : cleanName;
     const leaveMessage = isKicked
       ? [
-          "╭━━〔 🚫 GROUP EXIT 〕━━╮",
+          "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮",
           "┃ " + shortName + "-এর Group",
           "┃ journey এখানেই শেষ! 😏",
           "┃ ভাই, তোমার drama-র",
@@ -44,7 +44,7 @@ module.exports = {
           "╰━━━━━━━━━━━━━━━━━━━━╯"
         ].join("\n")
       : [
-          "╭━━〔 🚪 EXIT REPORT 〕━━╮",
+          "╭━━〔 🚪 𝗘𝗫𝗜𝗧 𝗥𝗘𝗣𝗢𝗥𝗧 〕━━╮",
           "┃ " + shortName + "-এর Group",
           "┃ journey এখানেই শেষ! 😏",
           "┃ চুপিচুপি group ছেড়ে",
