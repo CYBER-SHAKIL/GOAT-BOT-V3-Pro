@@ -93,7 +93,9 @@ module.exports = {
 				await fs.remove(mediaPath).catch(() => {});
 				mediaPath = renderedPath;
 			} catch (videoError) {
-				console.error("Welcome video overlay failed; using original video:", videoError?.stack || videoError);
+				console.error("Welcome video overlay failed; sending text fallback:", videoError?.stack || videoError);
+				if (mediaPath) await fs.remove(mediaPath).catch(() => {});
+				mediaPath = null;
 				if (overlayPath) await fs.remove(overlayPath).catch(() => {});
 			}
 
