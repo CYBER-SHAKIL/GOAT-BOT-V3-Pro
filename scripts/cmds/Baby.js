@@ -43,7 +43,7 @@ const sendNamedReply = async ({ api, event, commandName, usersData, body }) => {
         console.error("[baby] could not fetch sender name:", nameError?.message || nameError);
     }
 
-    const tag = `@${userName}`;
+    const tag = `‎𓆩» ${userName} «𓆪`;
     const message = {
         body: `${tag}\n${body}`,
         mentions: event.senderID ? [{ tag, id: String(event.senderID) }] : []
