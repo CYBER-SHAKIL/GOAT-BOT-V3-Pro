@@ -40,7 +40,14 @@ module.exports = {
 
   onStart: async function ({ api, event, args, usersData }) {
     try {
-      const mentionID = getTargetUID(event, args || [], { allowSelf: false });
+      const mentionKeys = Object.keys(event.mentions || {});
+      const mentionID = String(
+        (event.type === "message_reply" && event.messageReply?.senderID) ||
+        mentionKeys[0] ||
+        event.messageReply?.senderID ||
+        (args || []).find(value => /^\d{6,}$/.test(String(value))) ||
+        ""
+      );
       if (!mentionID) {
         return api.sendMessage("⚠️ যাকে Wish করতে চাও তাকে @mention করো অথবা তার মেসেজে reply দিয়ে -wish লেখো।", event.threadID, event.messageID);
       }
@@ -89,7 +96,7 @@ module.exports = {
       ctx.textAlign = "left";
 
       const nameLines = await this.wrapText(ctx, targetName, 900);
-      ctx.fillText(nameLines.join("\n"), 550, 420);
+      nameLines.forEach((line, index) => ctx.fillText(line, 550, 420 + index * 52));
 
       const imageBuffer = canvas.toBuffer();
       fs.writeFileSync(bgPath, imageBuffer);
@@ -126,8 +133,8 @@ module.exports = {
         }
       );
     } catch (e) {
-      console.error(e);
-      api.sendMessage("❌ Eʀʀᴏʀ Pʟᴇᴀsᴇ Tʀʏ Aɢᴀɪɴ ", event.threadID);
+      console.error("[WISH ERROR]", e?.stack || e);
+      api.sendMessage("❌ Wish তৈরি করা যায়নি। Profile photo বা card load করতে সমস্যা হয়েছে; একটু পরে আবার চেষ্টা করো।", event.threadID, event.messageID);
     }
   }
 };
