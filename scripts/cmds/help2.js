@@ -58,15 +58,15 @@ function buildPage(page1, page2, page) {
   const list = page === 1 ? page1 : page2;
   let body = "";
 
-  body += `╭━━━〔 📋 𝗠𝗘𝗡𝗨 〕━━━╮\n`;
+  body += `╭━━━〔 📋 𝗕𝗢𝗧 𝗠𝗘𝗡𝗨 〕━━━╮\n`;
   body += `┃ 𝗣𝗔𝗚𝗘 : ${page}/2\n`;
-  body += `╰━━━━━━━━━━━━━━━━━╯\n\n`;
+  body += `╰━━━━━━━━━━━━━━━━━━━━━╯\n\n`;
 
   list.forEach((cmd, i) => {
     body += `➤ ${cmd}\n`;
   });
 
-  body += `\n━━━━━━━━━━━━━━━━━\n`;
+  body += `\n━━━━━━━━━━━━━━━━━━━━━\n`;
   body += `𝗚𝗢𝗔𝗧 𝗕𝗢𝗧 𝗩𝟯 𝗣𝗿𝗼\n`;
   if (page === 1) body += `➡ Reply: next\n📖 Page 2\n`;
   else body += `⬅ Reply: back\n📖 Page 1\n`;
