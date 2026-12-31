@@ -17,7 +17,7 @@ function getImageAttachment(event) {
 }
 
 async function loadInputImage(args, event) {
-  const url = (args || []).find(value => /^https?:\\/\\//i.test(String(value)));
+  const url = (args || []).find(value => /^https?:\/\//i.test(String(value)));
   const attachment = getImageAttachment(event);
   const imageUrl = url || attachment?.url;
   if (!imageUrl) throw new Error("কোনো ছবি পাওয়া যায়নি। একটি ছবিতে reply করে -4k লিখো অথবা image URL দাও।");
