@@ -49,25 +49,9 @@ module.exports = {
     }
   },
 
-  onEvent: async function ({ api, event }) {
-    if (event.logMessageType !== "log:unsubscribe") return;
-    const tid = event.threadID;
-    const leftUser = event.logMessageData?.leftParticipantFbId;
-    if (!leftUser || String(leftUser) === String(api.getCurrentUserID())) return;
-
-    const data = load();
-    if (data[tid] === false) return;
-
-    let userName = "Member";
-    try {
-      const info = await api.getUserInfo([leftUser]);
-      userName = info?.[leftUser]?.name || info?.[leftUser]?.firstName || userName;
-    } catch (_) {}
-
-    // Do not automatically re-add someone who chose to leave.
-    return api.sendMessage(
-      "🚪 " + userName + " গ্রুপ ছেড়ে চলে গেছেন। তিনি নিজে থেকে ফিরতে চাইলে তবেই invite পাঠান।",
-      tid
-    );
+  // Leave/kick announcements are handled by scripts/events/leave.js.
+  // Keep this event silent to avoid sending a duplicate generic message.
+  onEvent: async function () {
+    return;
   }
 };
