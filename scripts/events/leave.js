@@ -133,10 +133,10 @@ module.exports = {
         ctx.fillText("TAKE CARE & STAY SAFE ✨", 500, 495);
 
         ctx.fillStyle = "#ffd2dc";
-        ctx.font = "bold 24px Arial";
+        ctx.font = "bold 18px Arial";
         ctx.fillText("💫 তোমার সাথে গ্রুপে কাটানো সময়ের জন্য ধন্যবাদ।", 500, 535);
         ctx.fillStyle = "rgba(255,255,255,0.9)";
-        ctx.font = "22px Arial";
+        ctx.font = "20px Arial";
         ctx.fillText("🌸 ভালো থেকো, আবার দেখা হবে!", 500, 575);
 
         ctx.fillStyle = "rgba(255,255,255,0.52)";
