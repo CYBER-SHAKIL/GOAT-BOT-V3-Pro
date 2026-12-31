@@ -90,6 +90,7 @@ module.exports = {
 
       // Load avatar through the shared helper; no hard-coded access token.
       const avatarBuffer = await getAvatarBuffer(api, targetID);
+      if (!Buffer.isBuffer(avatarBuffer) || avatarBuffer.length < 1000) throw new Error("Profile photo download returned empty or invalid data.");
       let avatarImg;
       try {
         avatarImg = await loadImage(avatarBuffer);
