@@ -77,7 +77,9 @@ module.exports = {
 
 			const welcomeMessage = [
 				`🌸 Welcome ${userName}! 💗`,
-					`${isWelcomeBack ? "তোমাকে আবার" : "তোমাকে"} ${threadName}-এ স্বাগতম! সবার সঙ্গে সুন্দর সময় কাটুক। ✨`,
+					`🏡 Group: ${threadName}`,
+					`👥 Member No: ${memberCount}`,
+					`🤝 Added by: ${inviterName}`,
 					"— MD SHAKIL HOSSEN"
 			].join("\n");
 
