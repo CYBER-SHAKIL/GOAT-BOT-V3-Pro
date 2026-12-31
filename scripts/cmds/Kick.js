@@ -1,8 +1,10 @@
+const { getTargetUID, getMentionUIDs, normalizeUID } = require("../../system/TargetResolver");
+
 module.exports = {
   config: {
     name: "kick",
     aliases: ["remove"],
-    version: "3.2",
+    version: "3.3",
     author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
     role: 1,
@@ -14,67 +16,61 @@ module.exports = {
   },
 
   onStart: async function ({ message, event, args = [], api }) {
-    const { threadID, senderID, mentions = {}, messageReply } = event;
-    const botID = String(api.getCurrentUserID());
+    const threadID = event.threadID;
+    const senderID = normalizeUID(event.senderID);
+    const botID = normalizeUID(api.getCurrentUserID());
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-    const normalizeID = value => {
-      if (value === null || value === undefined) return "";
-      if (typeof value === "object")
-        return normalizeID(value.id ?? value.userID ?? value.uid ?? value.senderID);
-      const id = String(value).trim();
-      return /^\d+$/.test(id) ? id : "";
-    };
+
+    // This FCA method is callback-based; awaiting its return value alone can
+    // report success before the removal request has actually completed.
+    const removeMember = uid => new Promise((resolve, reject) => {
+      let settled = false;
+      const done = error => {
+        if (settled) return;
+        settled = true;
+        if (error) reject(error);
+        else resolve();
+      };
+      try {
+        const result = api.removeUserFromGroup(uid, threadID, done);
+        if (result && typeof result.then === "function") result.then(() => done(), done);
+      } catch (error) {
+        done(error);
+      }
+    });
 
     try {
+      if (!threadID) return message.reply("❌ Group information পাওয়া যায়নি।");
       const threadInfo = await api.getThreadInfo(threadID);
-      if (!threadInfo || !threadInfo.isGroup)
+      if (!threadInfo || threadInfo.isGroup === false)
         return message.reply("❌ এই command শুধু group-এ ব্যবহার করা যাবে।");
 
-      const adminIDs = new Set((Array.isArray(threadInfo.adminIDs) ? threadInfo.adminIDs : []).map(normalizeID).filter(Boolean));
-      const participantIDs = new Set((Array.isArray(threadInfo.participantIDs) ? threadInfo.participantIDs : []).map(normalizeID).filter(Boolean));
+      const adminIDs = new Set((threadInfo.adminIDs || []).map(item => normalizeUID(item?.id ?? item)));
+      const participantIDs = new Set((threadInfo.participantIDs || []).map(normalizeUID).filter(Boolean));
 
       if (!adminIDs.has(botID))
         return message.reply("⚠️ Bot-কে আগে এই group-এর admin করতে হবে।");
 
-      const rawArgs = args.map(value => String(value).trim());
-      if (rawArgs.some(value => /^all$/i.test(value)))
-        return message.reply("⚠️ নিরাপত্তার জন্য এই command দিয়ে একসাথে সবাইকে kick করা যাবে না। একজনকে mention, reply অথবা UID দিয়ে নির্বাচন করো।");
+      if (args.some(value => /^all$/i.test(String(value).trim())))
+        return message.reply("⚠️ একসাথে সবাইকে kick করা যাবে না। নির্দিষ্ট member-কে mention, reply অথবা UID দাও।");
 
-      const targets = new Set();
+      const mentionUIDs = getMentionUIDs(event);
+      const targetUID = getTargetUID(event, args, { allowSelf: false });
+      const targets = mentionUIDs.length ? [...new Set(mentionUIDs)] : (targetUID ? [targetUID] : []);
 
-      // Resolve only one target source: mention > replied user > numeric UID.
-      if (mentions && typeof mentions === "object" && Object.keys(mentions).length) {
-        for (const key of Object.keys(mentions)) {
-          const uid = normalizeID(key);
-          if (uid) targets.add(uid);
-        }
-      } else {
-        const replyUID = normalizeID(messageReply?.senderID);
-        if (replyUID) {
-          targets.add(replyUID);
-        } else {
-          for (const arg of rawArgs) {
-            for (const match of (arg.match(/\b\d{6,}\b/g) || [])) {
-              const uid = normalizeID(match);
-              if (uid) targets.add(uid);
-            }
-          }
-        }
-      }
-
-      if (!targets.size) {
+      if (!targets.length) {
         return message.reply(
           "কাকে kick করতে হবে?\n" +
           "• Mention: -kick @Name\n" +
-          "• Reply: -kick (কাউকে reply করে)\n" +
+          "• Reply: member-এর message-এ reply দিয়ে -kick\n" +
           "• UID: -kick 100000000000000"
         );
       }
 
       for (const uid of targets) {
         if (uid === botID) return message.reply("❌ Bot নিজেকে kick করতে পারবে না।");
-        if (uid === String(senderID)) return message.reply("❌ নিজেকে kick করা যাবে না।");
-        if (participantIDs.size > 0 && !participantIDs.has(uid))
+        if (uid === senderID) return message.reply("❌ নিজেকে kick করা যাবে না।");
+        if (participantIDs.size && !participantIDs.has(uid))
           return message.reply(`⚠️ UID ${uid} এই group-এর member নয়।`);
         if (adminIDs.has(uid))
           return message.reply(`❌ Group admin-কে kick করা যাবে না: ${uid}`);
@@ -84,11 +80,11 @@ module.exports = {
       const failed = [];
       for (const uid of targets) {
         try {
-          await api.removeUserFromGroup(uid, threadID);
+          await removeMember(uid);
           kicked++;
         } catch (error) {
           failed.push({ uid, reason: error?.message || String(error) });
-          console.error("[kick] remove failed:", uid, error?.message || error);
+          console.error("[kick] remove failed:", uid, error?.stack || error);
         }
         await sleep(350);
       }
@@ -100,14 +96,13 @@ module.exports = {
         "❌ Failed: " + failed.length
       ];
       for (const item of failed.slice(0, 5)) {
-        const reason = String(item.reason || "Unknown error").replace(/[\r\n]+/g, " ").slice(0, 90);
-        lines.push("• " + item.uid + ": " + reason);
+        lines.push("• " + item.uid + ": " + String(item.reason || "Unknown error").replace(/[\r\n]+/g, " ").slice(0, 90));
       }
       lines.push("━━━━━━━━━━━━━━━━", "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡");
       return message.reply(lines.join("\n"));
     } catch (error) {
       console.error("[Kick.js]", error?.stack || error);
-      return message.reply("❌ Kick failed: " + (error?.message || "Unknown error"));
+      return message.reply("❌ Kick failed: " + String(error?.message || "Unknown error").slice(0, 160));
     }
   }
 };
