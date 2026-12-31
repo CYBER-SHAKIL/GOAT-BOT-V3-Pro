@@ -39,10 +39,10 @@ module.exports = {
         (categories[category] ||= []).push(name);
       }
 
-      let body = "╭━━━〔 📚𝗚𝗢𝗔𝗧 𝗕𝗢𝗧 𝗛𝗘𝗟𝗣 〕━━━╮\n";
+      let body = "╭━━〔 📚𝗚𝗢𝗔𝗧 𝗕𝗢𝗧 𝗛𝗘𝗟𝗣 〕━╮\n";
       body += "┃ ✨ কমান্ড ব্যবহার শিখতে লিখুন / Learn any command:\n";
       body += `┃   ${prefix}help <command>\n`;
-      body += "┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+      body += "┣━━━━━━━━━━━━━━━━━━━━━━\n";
       for (const category of Object.keys(categories).sort()) {
         body += `┃ ${categoryEmoji(category)} ${category.toUpperCase()}\n`;
         const names = [...new Set(categories[category])].sort();
@@ -50,10 +50,10 @@ module.exports = {
           body += `┃   ${names.slice(i, i + 3).map(n => prefix + n).join("   ")}\n`;
         }
       }
-      body += "┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+      body += "┣━━━━━━━━━━━━━━━━━━━━━━\n";
       body += `┃ 📌 মোট কমান্ড / Total: ${commands.size}\n`;
       body += `┃ উদাহরণ / Example: ${prefix}help autosticker\n`;
-      body += "╰━━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━━━╯";
+      body += "╰━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━╯";
       return message.reply({ body });
     }
 
@@ -65,11 +65,11 @@ module.exports = {
       const suggestions = [...commands.keys()]
         .filter(name => name.includes(query) || query.includes(name.slice(0, Math.min(3, name.length))))
         .slice(0, 5);
-      let body = "╭━━━〔 🔎 𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗡𝗢𝗧 𝗙𝗢𝗨𝗡𝗗 〕━━━╮\n";
+      let body = "╭━━〔 🔎𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗡𝗢𝗧 𝗙𝗢𝗨𝗡𝗗 〕━━╮\n";
       body += `┃ ❌ "${query}" নামে কমান্ড পাওয়া যায়নি।\n`;
       body += "┃ কমান্ডের সঠিক নাম লিখে আবার চেষ্টা করুন।\n";
       if (suggestions.length) body += `┃ কাছাকাছি কমান্ড / Suggestions:\n${suggestions.map(n => `┃ • ${prefix}help ${n}`).join("\n")}\n`;
-      body += "╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯";
+      body += "╰━━━━━━━━━━━━━━━━━━━━━━━╯";
       return message.reply(body);
     }
 
@@ -95,23 +95,23 @@ module.exports = {
     const category = c.category || "Misc";
     const examples = guide.split("\n").filter(line => line.trim()).slice(0, 5);
 
-    let body = "╭━━━〔 📖 𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗚𝗨𝗜𝗗𝗘 〕━━━╮\n";
+    let body = "╭━〔 📖 𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗚𝗨𝗜𝗗𝗘 〕━╮\n";
     body += `┃ 🎯 কমান্ড / Command: ${prefix}${c.name}\n`;
     if (aliasList.length) body += `┃ 🔗 বিকল্প নাম / Aliases: ${aliasList.join(", ")}\n`;
     body += `┃ 📂 ক্যাটাগরি / Category: ${category}\n`;
-    body += "┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+    body += "┣━━━━━━━━━━━━━━━━━━━━━━\n";
     body += `┃ 🧠 কাজ কী / What it does:\n┃ ${description}\n`;
     if (short && short !== description) body += `┃ 📌 সংক্ষেপে / Summary: ${short}\n`;
-    body += "┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+    body += "┣━━━━━━━━━━━━━━━━━━━━━━\n";
     body += "┃ 🚀 ব্যবহারবিধি / How to use:\n";
     for (const line of examples) body += `┃ • ${line}\n`;
-    body += "┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+    body += "┣━━━━━━━━━━━━━━━━━━━━━━\n";
     body += `┃ ⏳ কুলডাউন / Cooldown: ${cooldown}\n`;
     body += `┃ 🔐 অনুমতি / Required access: ${access}\n`;
     body += `┃ 🏷️ Version: ${c.version || "N/A"}\n`;
-    body += "┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+    body += "┣━━━━━━━━━━━━━━━━━━━━━━\n";
     body += `┃ 💡 আরও জানতে / More help: ${prefix}help ${c.name}\n`;
-    body += "╰━━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━━━╯";
+    body += "╰━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━╯";
 
     return message.reply({ body });
   }
