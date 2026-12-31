@@ -138,14 +138,20 @@ async function sendHourlyMessage(api) {
 async function sendNewYearGreeting(api, now, stage) {
     const state = global.__autoTimerState;
     if (now.month() !== 0 || now.date() !== 1) return;
-    const minute = stage === "followup" ? 15 : 0;
+    const stageConfig = {
+        midnight: { minute: 0, marker: "midnightYear" },
+        followup: { minute: 15, marker: "followupYear" },
+        final: { minute: 30, marker: "finalYear" }
+    }[stage];
+    if (!stageConfig) return;
+    const minute = stageConfig.minute;
     const dueAt = now.clone().hour(0).minute(minute).second(0).millisecond(0);
     // Catch up once after a restart if the scheduled New Year send was missed.
     if (now.isBefore(dueAt)) return;
     const year = now.year();
     const yearKey = String(year);
     const markerPath = path.join(__dirname, "..", "..", "database", "data", "happy-new-year.json");
-    const markerKey = stage === "followup" ? "followupYear" : "midnightYear";
+    const markerKey = stageConfig.marker;
     if (state[markerKey] === yearKey) return;
     let saved = {};
     try { saved = JSON.parse(fs.readFileSync(markerPath, "utf8")); } catch (_) {}
@@ -155,23 +161,29 @@ async function sendNewYearGreeting(api, now, stage) {
     }
 
     const previousYear = year - 1;
-    const intro = stage === "followup"
-        ? "🌟 নতুন বছরের প্রথম ১৫ মিনিট পেরিয়ে গেল—তবুও শুভকামনা রইল প্রতিটি মুহূর্তের জন্য!"
-        : "আলহামদুলিল্লাহ, আরেকটা বছর শেষ হয়ে গেল।";
+    const intro = stage === "midnight"
+        ? "আলহামদুলিল্লাহ! নতুন বছরের প্রথম মুহূর্তে সবাইকে জানাই আন্তরিক শুভেচ্ছা।"
+        : stage === "followup"
+            ? "🌟 নতুন বছরের ১৫ মিনিট পেরিয়ে গেল—নতুন স্বপ্নগুলো বাস্তব হোক!"
+            : "🎉 নতুন বছরের ৩০ মিনিটে আরও একবার রইল ভালোবাসা ও দোয়া—সবার দিন সুন্দর কাটুক!";
     const greeting = [
         "🎆 𝗛𝗔𝗣𝗣𝗬 𝗡𝗘𝗪 𝗬𝗘𝗔𝗥 " + year + " 🎆",
         "📅 " + previousYear + "  ➜  " + year,
         "",
         intro,
-        "পুরনো বছরের সব কষ্ট, ব্যর্থতা আর হতাশা পেছনে ফেলে",
-        "নতুন বছর শুরু হোক নতুন স্বপ্ন, আশা ও সাহস নিয়ে। ✨",
-        "",
-        "যারা পাশে ছিলে, সবাইকে মন থেকে ধন্যবাদ। ❤️",
-        "যারা দূরে আছো, তোমাদের জন্যও রইল আন্তরিক দোয়া। 🤲",
-        "",
-        year + " সবার জীবনে নিয়ে আসুক শান্তি, সুখ,",
-        "সুস্থতা, ভালোবাসা আর সাফল্য। 🌸",
-        "প্রতিটি দিন হোক আগের দিনের চেয়ে সুন্দর।",
+        ...(stage === "midnight" ? [
+            "পুরনো বছরের স্মৃতি সঙ্গে নিয়ে নতুন পথে যাত্রা শুরু হোক।",
+            "নতুন বছর ভরে উঠুক আশা, সাহস আর সুন্দর স্বপ্নে। ✨",
+            "আল্লাহ সবার জীবন সহজ ও বরকতময় করুন। 🤲"
+        ] : stage === "followup" ? [
+            "গত বছরের ভুল থেকে শিক্ষা নিয়ে সামনে এগিয়ে চলো।",
+            "প্রতিটি চেষ্টা তোমাকে সাফল্যের আরও কাছে নিয়ে যাক। 💫",
+            "পরিবার ও প্রিয়জনদের সঙ্গে ভালো কাটুক প্রতিটি দিন। ❤️"
+        ] : [
+            "হাসি, আনন্দ আর ভালো কাজে ভরে উঠুক নতুন বছরের প্রতিটি সকাল।",
+            "সবার স্বপ্ন পূরণের পথে আসুক সুন্দর সুযোগ। 🌸",
+            "শান্তি, সুস্থতা ও ভালোবাসা থাকুক সবার জীবনে। 🤍"
+        ]),
         "",
         "🥳 নতুন বছর, নতুন সম্ভাবনা—শুভ হোক সবার পথচলা!",
         "— 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡"
@@ -268,19 +280,21 @@ function createNewYearCard(previousYear, year) {
     return file;
 }
  
-function scheduleNewYearFollowup(api) {
+function scheduleNewYearStage(api, stage) {
     const state = global.__autoTimerState;
-    if (state.newYearFollowupTimeout) clearTimeout(state.newYearFollowupTimeout);
+    const minute = stage === "midnight" ? 0 : stage === "followup" ? 15 : 30;
+    const timerKey = "newYear_" + stage + "Timeout";
+    if (state[timerKey]) clearTimeout(state[timerKey]);
     const now = moment().tz(TIME_ZONE);
-    let target = now.clone().month(0).date(1).hour(0).minute(15).second(0).millisecond(0);
+    let target = now.clone().month(0).date(1).hour(0).minute(minute).second(0).millisecond(0);
     if (!target.isAfter(now)) target.add(1, "year");
     const delay = Math.max(1000, target.diff(now));
-    state.newYearFollowupTimeout = setTimeout(async () => {
-        await sendNewYearGreeting(api, moment().tz(TIME_ZONE), "followup");
-        scheduleNewYearFollowup(api);
+    state[timerKey] = setTimeout(async () => {
+        await sendNewYearGreeting(api, moment().tz(TIME_ZONE), stage);
+        scheduleNewYearStage(api, stage);
     }, delay);
-    if (typeof state.newYearFollowupTimeout.unref === "function") state.newYearFollowupTimeout.unref();
-    console.log("[HappyNewYear] Follow-up scheduled for " + target.format("YYYY-MM-DD hh:mm A") + " Bangladesh time.");
+    if (typeof state[timerKey].unref === "function") state[timerKey].unref();
+    console.log("[HappyNewYear] " + stage + " scheduled for " + target.format("YYYY-MM-DD hh:mm A") + " Bangladesh time.");
 }
 
 function scheduleNextHour(api) {
@@ -308,13 +322,16 @@ module.exports.onLoad = async function ({ api }) {
     }
     state.started = true;
     scheduleNextHour(api);
-    scheduleNewYearFollowup(api);
+    scheduleNewYearStage(api, "midnight");
+    scheduleNewYearStage(api, "followup");
+    scheduleNewYearStage(api, "final");
     // If the bot starts later on January 1, deliver any unsent New Year stages once.
     const startupNow = moment().tz(TIME_ZONE);
     if (startupNow.month() === 0 && startupNow.date() === 1) {
         setTimeout(async () => {
             await sendNewYearGreeting(api, moment().tz(TIME_ZONE), "midnight");
             await sendNewYearGreeting(api, moment().tz(TIME_ZONE), "followup");
+            await sendNewYearGreeting(api, moment().tz(TIME_ZONE), "final");
         }, 5000);
     }
 };
