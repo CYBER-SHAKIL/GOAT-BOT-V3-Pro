@@ -77,7 +77,13 @@ module.exports = {
         delete latest.__welcomeBack[tid];
         save(latest);
       }
-      const reason = String(error?.message || error || "Unknown error").replace(/https?:\\/\\/\\S+/g, "[link]").slice(0, 220);\n      api.sendMessage("╭━━━〔 ⚠️ 𝗔𝗨𝗧𝗢 𝗥𝗘-𝗔𝗗𝗗 𝗙𝗔𝗜𝗟𝗘𝗗 〕━━━╮\\n\\n👤 Member: " + userName + "\\n\\n❌ সদস্যকে আবার গ্রুপে যোগ করা যায়নি।\\nকারণ: " + reason + "\\n\\n💡 Bot-কে group-এ add করার permission আছে কি না এবং member privacy/settings চেক করুন।\\n╰━━━━━━━━━━━━━━━━━━━━╯", tid);
+      const reason = String(error?.message || error || "Unknown error").replace(/https?:\/\/\S+/g, "[link]").slice(0, 220);
+      api.sendMessage(
+        "╭━━━〔 ⚠️ 𝗔𝗨𝗧𝗢 𝗥𝗘-𝗔𝗗𝗗 𝗙𝗔𝗜𝗟𝗘𝗗 〕━━━╮\n\n👤 Member: " + userName +
+        "\n\n❌ সদস্যকে আবার গ্রুপে যোগ করা যায়নি।\nকারণ: " + reason +
+        "\n\n💡 Bot-এর group permission এবং member privacy/settings চেক করুন।\n╰━━━━━━━━━━━━━━━━━━━━╯",
+        tid
+      );
     }
   }
 };
