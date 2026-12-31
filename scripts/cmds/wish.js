@@ -115,7 +115,7 @@ module.exports = {
           body: caption,
           mentions: [{ id: mentionID, tag: String(targetName) }],
           attachment: Readable.from([imageBuffer])
-        }, event.threadID, event.messageID, error => error ? reject(error) : resolve());
+        }, event.threadID, error => error ? reject(error) : resolve(), event.messageID);
       });
     } catch (error) {
       console.error("[WISH ERROR]", error?.stack || error);
