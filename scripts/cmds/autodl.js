@@ -78,7 +78,6 @@ module.exports = {
 
                                 fs.writeFileSync(filePath, Buffer.from(response.data));
                                 if (fs.statSync(filePath).size < 1000) throw new Error("Invalid video data.");
-                                api.setMessageReaction("🪽", event.messageID, () => { }, true);
                                  
                                 return api.sendMessage({
                                         body: getLang("success", platform),
