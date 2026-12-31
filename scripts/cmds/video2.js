@@ -1,6 +1,58 @@
 const axios = require('axios');
 const yts = require("yt-search");
 
+
+/**
+ * SnapYT fallback adapter.
+ * The supplied worker source uses SnapYT's public AJAX flow (nonce -> process_video_url -> preview formats).
+ * No API key is required by that flow.
+ */
+async function getSnapYTVideoUrl(videoID) {
+  const site = "https://www.snapyt.app/";
+  const ajax = site + "wp-admin/admin-ajax.php";
+  const headers = {
+    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+    "X-Requested-With": "XMLHttpRequest",
+    "Referer": site,
+    "User-Agent": "Mozilla/5.0"
+  };
+
+  const nonceRes = await axios.post(ajax, "action=vd_fresh_nonce", { headers, timeout: 20000 });
+  const nonce = nonceRes.data?.data?.nonce;
+  if (!nonceRes.data?.success || !nonce) throw new Error("SnapYT nonce unavailable");
+
+  const body = new URLSearchParams({
+    action: "process_video_url",
+    video_url: "https://www.youtube.com/watch?v=" + videoID,
+    security: nonce
+  });
+  const submitRes = await axios.post(ajax, body.toString(), { headers, timeout: 30000 });
+  const previewUrl = submitRes.data?.data?.redirect;
+  if (!submitRes.data?.success || !previewUrl) throw new Error("SnapYT rejected video URL");
+
+  const previewRes = await axios.get(previewUrl, {
+    headers: { "User-Agent": headers["User-Agent"] },
+    timeout: 30000
+  });
+  const html = typeof previewRes.data === "string" ? previewRes.data : "";
+  const formats = [];
+  const optionRe = /<option\b[^>]*>/gi;
+  let match;
+  while ((match = optionRe.exec(html))) {
+    const tag = match[0];
+    const kind = /data-kind=["']([^"']*)["']/i.exec(tag)?.[1] || "video+audio";
+    const force = /data-force=["']([^"']*)["']/i.exec(tag)?.[1];
+    if (!force) continue;
+    const decoded = force.replace(/&amp;/g, "&").replace(/&#038;/g, "&").replace(/&quot;/g, '"');
+    formats.push({ url: decoded, kind });
+  }
+
+  const selected = formats.find(f => /video\s*\+\s*audio/i.test(f.kind))
+    || formats.find(f => /video/i.test(f.kind));
+  if (!selected?.url) throw new Error("SnapYT returned no direct video format");
+  return selected.url;
+}
+
 function getVideoID(url) {
   const checkurl = /^(?:https?:\/\/)?(?:m\.|www\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))((\w|-){11})(?:\S+)?$/;
   const match = url.match(checkurl);
@@ -9,6 +61,14 @@ function getVideoID(url) {
 
 // ── Video download fallback chain (5 sources) ─────────────────────────────────
 async function getVideoLink(videoID) {
+  const ytUrl = `https://www.youtube.com/watch?v=${videoID}`;
+
+  // Source 0: SnapYT adapter from the supplied Worker source (no API key).
+  try {
+    const snapUrl = await getSnapYTVideoUrl(videoID);
+    if (snapUrl) return { url: snapUrl, title: "YouTube Video", quality: "Auto", source: "SnapYT" };
+  } catch (_) {}
+
   const ytUrl = `https://www.youtube.com/watch?v=${videoID}`;
 
   // Source 1: D1PT0 dynamic base API
