@@ -75,43 +75,49 @@ module.exports = {
 				console.error("Welcome-back marker error:", markerError);
 			}
 
-			const welcomeMessage = [
-				`🌸 Welcome ${userName}! 💗`,
-					`🏡 Group: ${threadName}`,
-					`👥 Member No: ${memberCount}`,
-					`🤝 Added by: ${inviterName}`,
-					"— MD SHAKIL HOSSEN"
-			].join("\n");
-
 			let mediaPath = null;
+			let overlayPath = null;
 			try {
-				mediaPath = await createRandomWelcomeVideo({
+				mediaPath = await createRandomWelcomeVideo();
+				overlayPath = await createWelcomeCard({
 					userName, threadName, memberCount, inviterName,
 					newUserID: userID, inviterID, threadID, api
 				});
+				const renderedPath = mediaPath.replace(/\\.mp4$/i, "_rendered.mp4");
+				await execFileAsync("ffmpeg", [
+					"-y", "-i", mediaPath, "-i", overlayPath,
+					"-filter_complex", "[1:v][0:v]scale2ref=w=main_w:h=main_h[ov][base];[base][ov]overlay=0:0:format=auto",
+					"-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+					"-c:a", "copy", "-movflags", "+faststart", renderedPath
+				], { timeout: 120000 });
+				await fs.remove(mediaPath).catch(() => {});
+				mediaPath = renderedPath;
 			} catch (videoError) {
-				console.error("Welcome video generation/download failed:", videoError);
+				console.error("Welcome video overlay failed; using original video:", videoError?.stack || videoError);
+				if (overlayPath) await fs.remove(overlayPath).catch(() => {});
 			}
 
 			const mentions = [{ tag: userName, id: userID }];
-			// Send text and video separately: Messenger can truncate long text or reject a combined media payload.
-			await message.send({ body: welcomeMessage, mentions });
 			if (mediaPath) {
 				try {
-					await message.send({ attachment: fs.createReadStream(mediaPath) });
+					await message.send({ body: "", attachment: fs.createReadStream(mediaPath), mentions });
 				} catch (sendError) {
 					console.error("Welcome video send failed:", sendError?.stack || sendError);
-					const originalPath = mediaPath.replace(/_rendered\\.mp4$/, ".mp4");
-					if (originalPath !== mediaPath && await fs.pathExists(originalPath)) {
-						try { await message.send({ attachment: fs.createReadStream(originalPath) }); }
-						catch (fallbackError) { console.error("Original welcome video fallback failed:", fallbackError?.stack || fallbackError); }
-						finally { await fs.remove(originalPath).catch(() => {}); }
-					}
 				}
 			} else {
-				console.error("Welcome video unavailable; welcome text was still delivered.");
+				await message.send({
+					body: [
+						`🌸 Welcome ${userName}! 💗`,
+							`🏡 Group: ${threadName}`,
+							`👥 Member No: ${memberCount}`,
+							`🤝 Added by: ${inviterName}`,
+							"— MD SHAKIL HOSSEN"
+					].join("\n"),
+					mentions
+				});
 			}
 			if (mediaPath) await fs.remove(mediaPath).catch(() => {});
+			if (overlayPath) await fs.remove(overlayPath).catch(() => {});
 		}
 	}
 };
