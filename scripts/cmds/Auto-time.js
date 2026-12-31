@@ -140,8 +140,15 @@ async function sendNewYearGreeting(api, now) {
     if (now.month() !== 0 || now.date() !== 1 || now.hour() !== 0) return;
     const year = now.year();
     const yearKey = String(year);
+    const markerPath = path.join(__dirname, "..", "..", "database", "data", "happy-new-year.json");
     if (state.lastNewYearKey === yearKey) return;
-    state.lastNewYearKey = yearKey;
+    try {
+        const saved = JSON.parse(fs.readFileSync(markerPath, "utf8"));
+        if (Number(saved.sentYear) === year) {
+            state.lastNewYearKey = yearKey;
+            return;
+        }
+    } catch (_) {}
 
     const previousYear = year - 1;
     const greeting = [
@@ -196,6 +203,11 @@ async function sendNewYearGreeting(api, now) {
         const sent = results.filter(item => !item.error).length;
         console.log("[HappyNewYear] " + previousYear + " -> " + year + ": sent " + sent + "/" + groups.length + " groups.");
         for (const item of results) if (item.error) console.error("[HappyNewYear] Failed for " + item.threadID + ":", item.error?.message || item.error);
+        if (sent > 0) {
+            fs.mkdirSync(path.dirname(markerPath), { recursive: true });
+            fs.writeFileSync(markerPath, JSON.stringify({ sentYear: year, sentAt: now.toISOString() }, null, 2));
+            state.lastNewYearKey = yearKey;
+        }
     } catch (error) {
         console.error("[HappyNewYear] Greeting error:", error?.stack || error);
     } finally {
@@ -261,8 +273,9 @@ function scheduleNextHour(api) {
     const delay = Math.max(1000, nextHour.diff(now));
     state.timeout = setTimeout(async () => {
         const tick = moment().tz(TIME_ZONE);
-        await sendHourlyMessage(api);
+        // Send the New Year card first at midnight so the hourly notice cannot delay it.
         await sendNewYearGreeting(api, tick);
+        await sendHourlyMessage(api);
         scheduleNextHour(api);
     }, delay);
     if (typeof state.timeout.unref === "function") state.timeout.unref();
