@@ -18,7 +18,7 @@ module.exports = {
 
 	langs: {
 		en: {
-			defaultWelcomeMessage: "╭━━━〔 🎉 𝗪𝗘𝗟𝗖𝗢𝗠𝗘 𝗧𝗢 𝗧𝗛𝗘 𝗦𝗤𝗨𝗔𝗗 🎉 〕━━━╮\n\n👑 Hey {userName}!\n💜 Welcome to {threadName}!\n🥳 The whole group is happy to have you with us.\n🤝 Make new friends, share good vibes & enjoy every moment!\n✨ A special welcome from Shakil and everyone in {threadName}!\n📌 Need help? Type -help to explore my commands.\n\n╰━━━〔 🖤 RESPECT • FRIENDSHIP • GOOD VIBES 〕━━━╯",
+			defaultWelcomeMessage: "╭━━━━━━━ ❀ 🌸 ❀ ━━━━━━━╮\n\n　　 ✨ 𝑾𝑬𝑳𝑪𝑶𝑴𝑬 𝑻𝑶 𝑻𝑯𝑬 𝑮𝑹𝑶𝑼𝑷 ✨\n\n🌷 Heyy {userName}! কেমন আছো? 💗\n🎀 আমাদের {threadName}-এ তোমাকে স্বাগতম!\n💫 নতুন member, নতুন vibe — let’s make some সুন্দর memories together.\n\n🏡 𝑮𝑹𝑶𝑼𝑷 : {threadName}\n👥 𝑻𝑶𝑻𝑨𝑳 𝑴𝑬𝑴𝑩𝑬𝑹𝑺 : {memberCount} জন\n👑 𝑩𝑶𝑻 𝑶𝑾𝑵𝑬𝑹 : MD SHAKIL HOSSEN\n🤝 𝑰𝑵𝑽𝑰𝑻𝑬𝑫 𝑩𝒀 : {inviterName}\n\n🦋 Stay active, spread kindness & enjoy the squad!\n📌 Commands জানতে লিখো -help\n\n╰━━━━━━━ ❀ 🌺 ❀ ━━━━━━━╯",
 			botAddedMessage: "╭━━━〔 👑 𝗦𝗛𝗔𝗞𝗜𝗟’𝗦 𝗕𝗢𝗧 〕━━━╮\n\n😈 New group, new territory!\nআমি হাজির — এখন থেকে group-এর vibe একটু বেশি premium হবে।\n\n⚙️ Commands: -help\n🖤 Keep it respectful, keep it active.\n\n— 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡\n╰━━━━━━━━━━━━━━━━━━━━╯"
 		}
 	},
@@ -28,9 +28,10 @@ module.exports = {
 
 		const { threadID } = event;
 		const threadData = await threadsData.get(threadID);
-		if (threadData.settings.sendWelcomeMessage === false) return;
+		if (threadData?.settings?.sendWelcomeMessage === false) return;
 
-		const addedMembers = event.logMessageData.addedParticipants;
+		const addedMembers = event.logMessageData?.addedParticipants;
+		if (!Array.isArray(addedMembers) || addedMembers.length === 0) return;
 		const threadName = threadData.threadName || "our group";
 		const prefix = global.utils.getPrefix(threadID);
 		const inviterID = event.author;
@@ -44,8 +45,12 @@ module.exports = {
 				return message.send(getLang("botAddedMessage", prefix));
 			}
 
-			const userName = user.fullName;
-			const inviterName = await usersData.getName(inviterID);
+			const userName = user.fullName || await usersData.getName(userID) || "New Member";
+			let inviterName = "Group Member";
+			if (inviterID) {
+				try { inviterName = await usersData.getName(inviterID) || inviterName; }
+				catch (nameError) { console.error("Welcome inviter-name lookup failed:", nameError); }
+			}
 			let memberCount = (event.participantIDs || []).length || 0;
 			try {
 				const liveGroupInfo = await api.getThreadInfo(threadID);
@@ -70,7 +75,7 @@ module.exports = {
 				console.error("Welcome-back marker error:", markerError);
 			}
 
-			let { welcomeMessage = getLang("defaultWelcomeMessage") } = threadData.data;
+			let { welcomeMessage = getLang("defaultWelcomeMessage") } = threadData.data || {};
 			if (isWelcomeBack) {
 				welcomeMessage = "╭━━━〔 🔥 𝗥𝗘-𝗘𝗡𝗧𝗥𝗬 𝗨𝗡𝗟𝗢𝗖𝗞𝗘𝗗 🔥 〕━━━╮\n\n😏 {userName} আবার ফিরে এসেছে!\nআগের episode শেষ হয়নি নাকি? 😂\n\n🖤 Welcome back — এবার একটু বেশি active থেকো!\n╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯";
 			}
@@ -81,33 +86,36 @@ module.exports = {
 				.replace(/\{memberCount\}/g, memberCount)
 				.replace(/\{inviterName\}/g, inviterName);
 
-			const mediaPath = await createRandomWelcomeVideo({
-				userName, threadName, memberCount, inviterName,
-				newUserID: userID, inviterID, threadID, api
-			});
+			let mediaPath = null;
+			try {
+				mediaPath = await createRandomWelcomeVideo({
+					userName, threadName, memberCount, inviterName,
+					newUserID: userID, inviterID, threadID, api
+				});
+			} catch (videoError) {
+				console.error("Welcome video generation/download failed:", videoError);
+			}
+
+			const mentions = [{ tag: userName, id: userID }];
 			if (mediaPath) {
-				const videoForm = { attachment: fs.createReadStream(mediaPath) };
-				// Both randomly selected videos receive the group welcome message above them.
-				videoForm.body = welcomeMessage;
-				videoForm.mentions = [{ tag: userName, id: userID }];
-				message.send(videoForm);
-				setTimeout(() => fs.remove(mediaPath).catch(() => {}), 30000);
+				try {
+					await message.send({
+						body: welcomeMessage,
+						mentions,
+						attachment: fs.createReadStream(mediaPath)
+					});
+				} catch (sendError) {
+					console.error("Welcome video send failed; sending text fallback:", sendError);
+					await message.send({ body: welcomeMessage, mentions });
+				} finally {
+					await fs.remove(mediaPath).catch(() => {});
+				}
 			} else {
-				message.send({ body: welcomeMessage, mentions: [{ tag: userName, id: userID }] });
+				await message.send({ body: welcomeMessage, mentions });
 			}
 		}
 	}
 };
-
-const ACCESS_TOKEN = "6628568379%7Cc1e620fa708a1d5696fb991c1bde5662";
-
-async function downloadHighQualityProfile(userID) {
-	try {
-		const url = `https://graph.facebook.com/${userID}/picture?width=500&height=500&access_token=${ACCESS_TOKEN}`;
-		const res = await axios({ method: "GET", url, responseType: "arraybuffer", timeout: 10000 });
-		return Buffer.from(res.data, "binary");
-	} catch { return null; }
-}
 
 async function downloadImage(url) {
 	try {
@@ -228,7 +236,7 @@ async function createRandomWelcomeVideo(data) {
 	const dir = path.join(__dirname, "cache");
 	await fs.ensureDir(dir);
 	const rawPath = path.join(dir, `welcome_video_${isSecond ? "2" : "1"}_${Date.now()}.mp4`);
-	const response = await axios.get(selected, { responseType: "stream", timeout: 30000 });
+	const response = await axios.get(selected, { responseType: "stream", timeout: 30000, maxContentLength: 100 * 1024 * 1024 });
 	await new Promise((resolve, reject) => {
 		const out = fs.createWriteStream(rawPath);
 		response.data.pipe(out);
@@ -245,7 +253,7 @@ async function createRandomWelcomeVideo(data) {
 		// Keep the source video's animation/audio and overlay the personalized welcome layout.
 		await execFileAsync("ffmpeg", [
 			"-y", "-i", rawPath, "-i", cardPath,
-			"-filter_complex", "[0:v][1:v]overlay=(W-w)/2:(H-h)/2:format=auto[v]",
+			"-filter_complex", "[1:v]format=rgba[card];[0:v][card]overlay=(W-w)/2:(H-h)/2:format=auto:shortest=1[v]",
 			"-map", "0:a?", "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast",
 			"-crf", "21", "-c:a", "aac", "-shortest", outputPath
 		], { timeout: 120000, maxBuffer: 1024 * 1024 * 4 });
@@ -265,8 +273,6 @@ async function createWelcomeCard({ userName, threadName, memberCount, inviterNam
 	const ctx = canvas.getContext("2d");
 
 	async function loadProfile(uid) {
-		const buf = await downloadHighQualityProfile(uid);
-		if (buf) return loadImage(buf).catch(() => null);
 		try {
 			const info = await api.getUserInfo([uid]);
 			const src = info[uid]?.thumbSrc;
@@ -278,9 +284,11 @@ async function createWelcomeCard({ userName, threadName, memberCount, inviterNam
 		loadProfile(newUserID), loadProfile(inviterID),
 		getGroupImage(threadID, api).then(b => b ? loadImage(b).catch(() => null) : null)
 	]);
-	const bg = ctx.createLinearGradient(0, 0, W, H);
-	bg.addColorStop(0, "#100b2b"); bg.addColorStop(0.5, "#35105c"); bg.addColorStop(1, "#8b176b");
-	ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+	// Transparent canvas keeps the original video animation visible beneath the overlay.
+	ctx.clearRect(0, 0, W, H);
+	ctx.fillStyle = "rgba(16, 11, 43, 0.38)";
+	roundRect(ctx, 8, 8, W - 16, H - 16, 30);
+	ctx.fill();
 	for (let i = 0; i < 110; i++) {
 		ctx.fillStyle = i % 2 ? "rgba(255,255,255,.18)" : "rgba(205,120,255,.22)";
 		ctx.beginPath(); ctx.arc((i * 83) % W, (i * 47) % H, 1 + (i % 3), 0, Math.PI * 2); ctx.fill();
@@ -290,7 +298,7 @@ async function createWelcomeCard({ userName, threadName, memberCount, inviterNam
 	function drawCard(x, title, img, name, subtitle) {
 		ctx.save();
 		ctx.shadowColor = "#d45cff"; ctx.shadowBlur = 24;
-		ctx.fillStyle = "rgba(13,8,35,.88)"; roundRect(ctx, x, 145, 315, 420, 25); ctx.fill();
+		ctx.fillStyle = "rgba(13,8,35,.76)"; roundRect(ctx, x, 145, 315, 420, 25); ctx.fill();
 		ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(229,190,255,.85)"; ctx.lineWidth = 3;
 		roundRect(ctx, x + 12, 157, 291, 396, 19); ctx.stroke();
 		ctx.textAlign = "center"; ctx.fillStyle = "#eacaff"; ctx.font = "bold 18px Arial"; ctx.fillText(title, x + 157, 195);
