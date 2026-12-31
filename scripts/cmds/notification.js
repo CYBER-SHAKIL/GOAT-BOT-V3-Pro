@@ -49,7 +49,7 @@ module.exports = {
       "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
       "━━━━━━━━━━━━━━━━━━",
       notificationText
-    ].join("\\n");
+    ].join("\n");
 
     const allThreads = await threadsData.getAll();
     const groups = allThreads.filter(thread =>
