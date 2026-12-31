@@ -241,13 +241,12 @@ module.exports = {
     },
 
     onStart: async function ({ api, event, usersData }) {
-        reactWing(api, event.messageID);
+        if (body === "bot") reactWing(api, event.messageID);
         return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData, firstMentionForUser(event));
     },
 
     onReply: async function ({ api, event, usersData }) {
         if (api.getCurrentUserID?.() === event.senderID) return;
-        reactWing(api, event.messageID);
         return sendReply(api, pickReply(), event.threadID, event.messageID, "bot", event.senderID, usersData, false);
     },
 
@@ -258,7 +257,6 @@ module.exports = {
 
         // Exact preset keywords first; then ordinary "bot ..." calls.
         if (Object.prototype.hasOwnProperty.call(specificReplies, body)) {
-            reactWing(api, event.messageID);
             return sendReply(api, specificReplies[body], event.threadID, event.messageID, "bot", event.senderID, usersData, false);
         }
 
