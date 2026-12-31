@@ -190,8 +190,8 @@ module.exports = {
         try {
             if (!event.body) return;
             const msgLower = event.body.toLowerCase().trim();
-            // Bare trigger and command-style messages are handled by onStart only.
-            if (triggerWords.some(word => msgLower === word || msgLower.startsWith(`${word} `))) return;
+            const matchedTrigger = triggerWords.find(word => msgLower === word || msgLower.startsWith(`${word} `));
+            if (!matchedTrigger) return;
 
             reactWing(api, event.messageID);
 
