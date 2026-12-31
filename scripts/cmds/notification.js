@@ -44,10 +44,13 @@ module.exports = {
       return message.reply(getLang("missingMessage"));
 
     const body = [
-      "📢 NOTIFICATION",
-      "From: MD SHAKIL HOSSEN",
+      "📢 𝗡𝗢𝗧𝗜𝗙𝗜𝗖𝗔𝗧𝗜𝗢𝗡",
+      "━━━━━━━━━━━━━━━━━━",
+      "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
+      "━━━━━━━━━━━━━━━━━━",
+      "",
       notificationText
-    ].filter(Boolean).join("\n");
+    ].join("\n");
 
     const allThreads = await threadsData.getAll();
     const groups = allThreads.filter(thread =>
