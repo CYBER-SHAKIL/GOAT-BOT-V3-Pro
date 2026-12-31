@@ -15,7 +15,7 @@ module.exports = {
     en: {
       leaveType1: "left the group",
       leaveType2: "was removed from the group",
-      defaultLeaveMessage: "𝗘𝗫𝗜𝗧 𝗟𝗢𝗚\n😈 ${boldName} group থেকে silent exit নিয়েছে!\nযাই হোক, দরজা খোলা — comeback করলে attitude না, activity দেখাইও। ✌️"
+      defaultLeaveMessage: "𝗘𝗫𝗜𝗧 𝗟𝗢𝗚\n😈 ${userName} group থেকে silent exit নিয়েছে!\nযাই হোক, দরজা খোলা — comeback করলে attitude না, activity দেখাইও। ✌️"
     }
   },
 
@@ -35,17 +35,17 @@ module.exports = {
     const leaveMessage = isKicked
       ? [
           "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮",
-          "┃ ${boldName}-এর Group",
+          "┃ ${userName}-এর Group",
           "┃ journey এখানেই শেষ! 😏",
           "┃ ভাই, তোমার drama-র",
           "┃ episode অনেক হলো —",
           "┃ এবার group-কে একটু",
           "┃ শান্তিতে থাকতে দাও! 😂",
-          "╰━━━━━━━━━━━━━━━━━━━━╯"
+          "╰━━━━━━━━━━━━━━━━━━━╯"
         ].join("\n")
       : [
           "╭━━〔 🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘 〕━━╮",
-          "┃ ${boldName} চুপিচুপি group ছেড়ে গেল! 😂",
+          "┃ ${userName} চুপিচুপি group ছেড়ে গেল! 😂",
           "┃ ভাবছিলে কেউ notice করবে না?",
           "┃ আরে ভাই, exit নিলেও খবর আসে! 🤣",
           "┃ যাও, ঘুরে এসো — দরজা খোলা,",
