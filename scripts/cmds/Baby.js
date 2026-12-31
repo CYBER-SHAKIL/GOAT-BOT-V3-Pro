@@ -5,8 +5,14 @@ const path = require('path');
 const TEACH_FILE = path.join(__dirname, '../../database/babyTeach.json');
 
 const getTeaches = () => {
-    try { return fs.existsSync(TEACH_FILE) ? JSON.parse(fs.readFileSync(TEACH_FILE, 'utf8')) : {}; }
-    catch { return {}; }
+    try {
+        if (!fs.existsSync(TEACH_FILE)) return {};
+        const data = JSON.parse(fs.readFileSync(TEACH_FILE, "utf8"));
+        return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (error) {
+        console.error("[baby] failed to read teach database:", error?.message || error);
+        return {};
+    }
 };
 
 const saveTeaches = (data) => {
@@ -103,6 +109,7 @@ module.exports = {
                 if (parts.length < 2) return api.sendMessage(getLang("teachUsage"), threadID, messageID);
                 const trigger = parts[0].trim().toLowerCase();
                 const response = parts.slice(1).join(" - ").trim();
+                if (!trigger || !response) return api.sendMessage(getLang("teachUsage"), threadID, messageID);
                 teaches[trigger] = response;
                 saveTeaches(teaches);
                 const name = await usersData.getName(senderID).catch(() => "User");
@@ -156,6 +163,7 @@ module.exports = {
     },
 
     onReply: async function ({ api, event, commandName }) {
+        if (api.getCurrentUserID?.() === event.senderID) return;
         try {
             const text = event.body?.trim();
             if (!text) return;
@@ -202,7 +210,7 @@ module.exports = {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
                     }, event.messageID);
                 }
-                const reply = await askAI(text);
+                const reply = await askAI(makePrompt(text, quoted));
                 return api.sendMessage(reply || "⚠️ AI service busy/error. Render Logs দেখুন।", event.threadID, (err, info) => {
                         if (!err) global.GoatBot?.onReply?.set(info.messageID, { commandName, author: event.senderID });
                     }, event.messageID);
