@@ -28,7 +28,7 @@ module.exports = {
     const uid = event.logMessageData?.leftParticipantFbId;
     if (!uid || uid == api.getCurrentUserID()) return;
 
-    const userName = await usersData.getName(uid);
+    const userName = (await usersData.getName(uid)) || event.logMessageData?.leftParticipantName || "Unknown member";
     const isKicked = uid != event.author;
     const leaveMessage = isKicked
       ? `╭━━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━━╮\n\n${userName}-এর group journey এখানেই শেষ! 😏\nভাই, তোমার drama-র episode অনেক হলো —\nএবার group-কে একটু শান্তিতে থাকতে দাও! 😂\n\n╰━━━〔 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡 〕━━━╯`
@@ -104,37 +104,32 @@ module.exports = {
       }
       ctx.restore();
 
+      // Adaptive typography keeps every line inside the right-side safe area.
+      const textX = 500, maxWidth = 635;
+      const fit = (value, startSize, minSize = 17, bold = true) => {
+        let size = startSize;
+        do {
+          ctx.font = `${bold ? "bold " : ""}${size}px Arial`;
+          if (ctx.measureText(value).width <= maxWidth) break;
+          size--;
+        } while (size >= minSize);
+        return size;
+      };
+      const drawFit = (value, y, size, color, minSize = 16, bold = true) => {
+        const safe = String(value || "");
+        const actual = fit(safe, size, minSize, bold);
+        ctx.font = `${bold ? "bold " : ""}${actual}px Arial`;
+        ctx.fillStyle = color;
+        ctx.fillText(safe, textX, y, maxWidth);
+      };
       ctx.textAlign = "left";
-      ctx.fillStyle = "#ff8ba3";
-      ctx.font = "bold 25px Arial";
-      ctx.fillText("THE EXIT SCENE 🎬", 500, 155);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 68px Arial";
-      ctx.fillText("BYE BYE!", 495, 245);
-
-      let displayName = String(userName || "Unknown member");
-      ctx.font = "bold 37px Arial";
-      while (ctx.measureText(displayName).width > 600 && displayName.length > 4) displayName = displayName.slice(0, -2);
-      if (displayName !== userName) displayName += "…";
-      ctx.fillStyle = "#ffd2dc";
-      ctx.fillText(displayName, 500, 325);
-
-      ctx.fillStyle = "rgba(255,255,255,0.88)";
-      ctx.font = "25px Arial";
-      ctx.fillText(isKicked ? "Removed from the group" : "Chose to leave the group", 500, 385);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 25px Arial";
-      ctx.fillText(isKicked ? "ONE EXIT, ZERO DRAMA ✨" : "Quiet exit? Bot noticed. 😂", 500, 465);
-
-      ctx.fillStyle = "#ffd2dc";
-      ctx.font = "23px Arial";
-      ctx.fillText(isKicked ? "সবাই ভালো থাকুন, group-এর vibe চলুক!" : "GROUP VIBE GOES ON! 😎", 500, 520);
-
-      ctx.fillStyle = "rgba(255,255,255,0.8)";
-      ctx.font = "bold 19px Arial";
-      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", 500, 575);
+      drawFit("THE EXIT SCENE 🎬", 145, 25, "#ffb1c2", 18);
+      drawFit(isKicked ? "GROUP EXIT" : "BYE BYE!", 235, 62, "#ffffff", 34);
+      drawFit(userName, 315, 39, "#ffd2dc", 18);
+      drawFit(isKicked ? "Removed from the group" : "Chose to leave the group", 380, 24, "rgba(255,255,255,0.9)", 17, false);
+      drawFit(isKicked ? "ONE EXIT, ZERO DRAMA ✨" : "Quiet exit? Bot noticed. 😂", 455, 24, "#ffffff", 17);
+      drawFit(isKicked ? "সবাই ভালো থাকুন, group-এর vibe চলুক!" : "GROUP VIBE GOES ON! 😎", 510, 22, "#ffd2dc", 16, false);
+      drawFit("POWERED BY MD SHAKIL HOSSEN", 570, 20, "rgba(255,255,255,0.88)", 16);
 
       await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
       await message.reply({
