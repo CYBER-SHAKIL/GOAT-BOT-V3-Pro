@@ -43,7 +43,13 @@ module.exports = {
     if (!notificationText && sourceAttachments.length === 0)
       return message.reply(getLang("missingMessage"));
 
-    const body = `📢 NOTIFICATION\n\n${notificationText}`;
+    const body = [
+      "📢 𝗡𝗢𝗧𝗜𝗙𝗜𝗖𝗔𝗧𝗜𝗢𝗡",
+      "",
+      "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
+      "",
+      notificationText
+    ].join("\\n");
 
     const allThreads = await threadsData.getAll();
     const groups = allThreads.filter(thread =>
