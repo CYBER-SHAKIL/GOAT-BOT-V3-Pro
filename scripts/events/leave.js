@@ -1,7 +1,7 @@
-const axios = require("axios");
 const fs = require("fs-extra");
 const path = require("path");
 const { createCanvas, loadImage } = require("canvas");
+const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 module.exports = {
   config: {
@@ -25,17 +25,25 @@ module.exports = {
     const threadData = await threadsData.get(threadID);
     if (!threadData.settings.sendLeaveMessage) return;
 
-    const uid = event.logMessageData?.leftParticipantFbId;
-    if (!uid || uid == api.getCurrentUserID()) return;
+    const uid = String(event.logMessageData?.leftParticipantFbId || event.logMessageData?.leftParticipantID || event.logMessageData?.participantID || "").trim();
+    if (!/^\\d{6,}$/.test(uid) || uid === String(api.getCurrentUserID())) return;
 
-    const userName = (await usersData.getName(uid)) || event.logMessageData?.leftParticipantName || "Unknown member";
+    let userName = event.logMessageData?.leftParticipantName || "";
+    try { userName = (await usersData.getName(uid)) || userName; } catch (_) {}
+    if (!userName && typeof api.getUserInfo === "function") {
+      try {
+        const info = await api.getUserInfo([uid]);
+        userName = info?.[uid]?.name || "";
+      } catch (_) {}
+    }
+    userName = String(userName || "Unknown member").replace(/\\s+/g, " ").trim();
     const isKicked = uid != event.author;
     const cleanName = String(userName || "Unknown member").replace(/\s+/g, " ").trim();
     const shortName = cleanName.length > 13 ? cleanName.slice(0, 12) + "…" : cleanName;
     const leaveMessage = isKicked
       ? [
           "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮",
-          "┃ ${userName}-এর Group",
+          `┃ ${shortName}-এর Group`,
           "┃ journey এখানেই শেষ! 😏",
           "┃ ভাই, তোমার drama-র",
           "┃ episode অনেক হলো —",
@@ -45,7 +53,7 @@ module.exports = {
         ].join("\n")
       : [
           "╭━━〔 🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘 〕━━╮",
-          "┃ ${userName} চুপিচুপি group ছেড়ে গেল! 😂",
+          `┃ ${shortName} চুপিচুপি group ছেড়ে গেল! 😂`,
           "┃ ভাবছিলে কেউ notice করবে না?",
           "┃ আরে ভাই, exit নিলেও খবর আসে! 🤣",
           "┃ যাও, ঘুরে এসো — দরজা খোলা,",
@@ -154,7 +162,7 @@ module.exports = {
       await message.reply({
         body: leaveMessage,
         attachment: fs.createReadStream(cachePath)
-      }, () => fs.remove(cachePath).catch(() => {}));
+      });
     } catch (error) {
       console.error("Leave card error:", error);
       await message.reply(leaveMessage);
