@@ -15,7 +15,7 @@ module.exports = {
     en: {
       leaveType1: "left the group",
       leaveType2: "was removed from the group",
-      defaultLeaveMessage: "🚨 𝗚𝗥𝗢𝗨𝗣 𝗨𝗣𝗗𝗔𝗧𝗘 🚨\n\n『 {userName} 』 {type}!\n\n- এই বলদ পলাইছে.! 😹\n- আমি বস『 𓆩𝗦𝗵𝗮𝗸𝗶𝗹𓆪 』এর বট থাকতে.!\n- তুই পালাতে পারবি না—😂😹👈"
+      defaultLeaveMessage: "𝗚𝗢𝗢𝗗𝗕𝗬𝗘 👋\n\n『 {userName} 』 {type}.\n\n💫 তোমার সাথে গ্রুপে কাটানো সময়ের জন্য ধন্যবাদ।\n🌸 ভালো থেকো, আবার দেখা হবে!"
     }
   },
 
@@ -32,10 +32,7 @@ module.exports = {
       const userName = await usersData.getName(uid);
       const isKicked = uid != event.author;
       const type = isKicked ? getLang("leaveType2") : getLang("leaveType1");
-      const leaveMessage = (threadData.data?.leaveMessage || getLang("defaultLeaveMessage"))
-        .replace(/\{userName\}/g, userName)
-        .replace(/\{type\}/g, type)
-        .replace(/\{threadName\}/g, threadData.threadName || "our group");
+      const leaveMessage = `𝗚𝗢𝗢𝗗𝗕𝗬𝗘 👋\n\n『 ${userName} 』 ${isKicked ? "𝘄𝗮𝘀 𝗿𝗲𝗺𝗼𝘃𝗲𝗱 𝗳𝗿𝗼𝗺 𝘁𝗵𝗲 𝗴𝗿𝗼𝘂𝗽." : "𝗹𝗲𝗳𝘁 𝘁𝗵𝗲 𝗴𝗿𝗼𝘂𝗽."}\n\n💫 তোমার সাথে গ্রুপে কাটানো সময়ের জন্য ধন্যবাদ।\n🌸 ভালো থেকো, আবার দেখা হবে!`;
 
       const cacheDir = path.join(__dirname, "cache");
       const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
