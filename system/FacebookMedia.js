@@ -4,7 +4,7 @@ const axios = require('axios');
 
 async function getAvatarBuffer(api, uid) {
   const id = String(uid || '').trim();
-  if (!/^\\d{6,}$/.test(id)) throw new Error('Invalid Facebook user ID');
+  if (!/^\d{6,}$/.test(id)) throw new Error('Invalid Facebook user ID');
 
   const urls = [];
   try {
