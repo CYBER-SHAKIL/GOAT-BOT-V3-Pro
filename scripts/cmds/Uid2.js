@@ -134,17 +134,17 @@ module.exports = {
 
       const cacheDir = path.join(__dirname, "cache");
       await fs.ensureDir(cacheDir);
-      const cachePath = path.join(cacheDir, `uid_${targetID}_${Date.now()}.png`);
+      const cachePath = path.join(cacheDir, `uid2_${targetID}_${Date.now()}.png`);
       fs.writeFileSync(cachePath, canvas.toBuffer("image/png"));
 
       await message.reply({
         body: `🔍 UID: ${targetID}`,
         attachment: fs.createReadStream(cachePath)
       });
-      setTimeout(() => { try { fs.unlinkSync(cachePath); } catch (_) {} }, 5000);
+      setTimeout(() => { fs.unlink(cachePath).catch(() => {}); }, 15000);
 
     } catch (err) {
-      console.error("[uid.js]", err.message);
+      console.error("[uid2]", err.stack || err);
       return message.reply(`🔍 UID: ${targetID}`);
     }
   }
