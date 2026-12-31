@@ -30,29 +30,30 @@ module.exports = {
 
     const userName = (await usersData.getName(uid)) || event.logMessageData?.leftParticipantName || "Unknown member";
     const isKicked = uid != event.author;
-    const cleanName = String(userName || "Unknown member").replace(/\\s+/g, " ").trim();
-    const shortName = cleanName.length > 28 ? cleanName.slice(0, 27) + "…" : cleanName;
+    const cleanName = String(userName || "Unknown member").replace(/\s+/g, " ").trim();
+    const shortName = cleanName.length > 18 ? cleanName.slice(0, 17) + "…" : cleanName;
     const leaveMessage = isKicked
       ? [
           "╭━━〔 🚫 GROUP EXIT 〕━━╮",
-          "┃ " + shortName + "-এর group",
-          "┃ journey এখানেই শেষ! 😏",
+          "┃ Member: " + shortName,
+          "┃ Group journey এখানেই",
+          "┃ শেষ! 😏",
           "┃ ভাই, তোমার drama-র",
           "┃ episode অনেক হলো —",
           "┃ এবার group-কে একটু",
           "┃ শান্তিতে থাকতে দাও! 😂",
           "╰━━━━━━━━━━━━━━━━━━━━╯"
-        ].join("\\n")
+        ].join("\n")
       : [
           "╭━━〔 🚪 EXIT REPORT 〕━━╮",
-          "┃ " + shortName + " চুপিচুপি",
-          "┃ group ছেড়ে গেল নাকি! 😂",
+          "┃ Member: " + shortName,
+          "┃ চুপিচুপি group ছেড়ে",
+          "┃ গেলে নাকি! 😂",
           "┃ ভাবছিলে কেউ notice",
-          "┃ করবে না? আরে ভাই,",
-          "┃ খবর কিন্তু ঠিকই আসে! 🤣",
+          "┃ করবে না? খবর আসে! 🤣",
           "┃ comeback-এ মিষ্টি চাই! 😜",
           "╰━━━━━━━━━━━━━━━━━━━━╯"
-        ].join("\\n");
+        ].join("\n");
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
