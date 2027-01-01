@@ -78,7 +78,7 @@ module.exports = {
     };
     const centerLine = value => {
       const text = String(value);
-      const width = 37;
+      const width = 27;
       const length = Array.from(text).length;
       return length >= width ? text : " ".repeat(Math.floor((width - length) / 2)) + text;
     };
@@ -102,10 +102,10 @@ module.exports = {
         ];
     const leaveMessage = [
       "╭━━━〔 ✦ 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 ✦ 〕━━━╮",
-      "━━━━━━━━━━━━━━━━━━━━━━━━",
+      "━━━━━━━━━━━━━━",
       ...noteLines.map(centerLine),
-      "━━━━━━━━━━━━━━━━━━━━━━━━",
-      "╰━━━━━━━━━━━━━━━━━━━━━━╯"
+      "━━━━━━━━━━━━━━",
+      "╰━━━━━━━━━━━━━━━━━━╯"
     ].join("\n");
 
     const cacheDir = path.join(__dirname, "cache");
