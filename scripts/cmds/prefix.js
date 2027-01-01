@@ -1,145 +1,185 @@
-const axios = require("axios");
-const { Readable } = require("stream");
+const fs = require("fs-extra");
+const path = require("path");
+const request = require("request");
 
-const IMAGE_URLS = [
-  "https://i.imgur.com/ZOloNAC.jpeg",
-  "https://i.imgur.com/LTB5bEf.jpeg",
-  "https://i.imgur.com/QaEMWoS.jpeg",
-  "https://i.imgur.com/Etdgpz8.jpeg",
-  "https://i.imgur.com/pOQ3A7q.jpeg",
-  "https://i.imgur.com/JHhtvae.jpeg",
-  "https://i.imgur.com/UvvlKmK.jpeg",
-  "https://i.imgur.com/EOSKEF5.jpeg"
+module.exports.config = {
+  name: "prefix",
+  version: "1.1.0",
+  hasPermssion: 0,
+  credits: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
+  description: "Display the bot's prefix",
+  commandCategory: "Information",
+  usages: "",
+  cooldowns: 5
+};
+
+// Direct link din (.gif .jpg .png .mp4) — video/image o ekhane add korte paren
+const MEDIA_LINKS = [
+  "https://i.imgur.com/GZsIMDD.gif",
+  "https://i.imgur.com/TeCvnYx.gif",
+  "https://i.imgur.com/61hTdN3.gif",
+  "https://i.imgur.com/oYpzLg0.gif",
+  "https://i.imgur.com/MOuHXRh.gif",
+  "https://i.imgur.com/NWrwi30.gif",
+  "https://i.imgur.com/QklhKzM.gif",
+  "https://i.imgur.com/YUKbZeN.gif",
+  "https://i.imgur.com/GPd6rdT.gif",
+  "https://i.imgur.com/DT4rWmV.gif",
+  "https://i.imgur.com/L8C6OKO.gif",
+  "https://i.imgur.com/EJC0nN5.gif",
+  "https://i.imgur.com/1TT7J4s.gif",
+  "https://i.imgur.com/aHExnbz.gif",
+  "https://i.imgur.com/T4nc1dC.gif",
+  "https://i.imgur.com/wtS2oC0.gif",
+  "https://i.imgur.com/ZplnzRl.gif",
+  "https://i.imgur.com/Kj9cK5G.gif",
+  "https://i.imgur.com/lbaSgl2.gif"
 ];
 
-// Shuffle-bag: use every image once before reshuffling.
-let imageDeck = [];
-let lastImage = null;
+const TRIGGERS = new Set([
+  "prefix", "mprefix", "mpre", "bot prefix", "what is the prefix", "bot name",
+  "how to use bot", "bot not working", "bot is offline", "prefx", "prfix",
+  "perfix", "bot not talking", "where is bot", "bot dead", "bots dead",
+  "dấu lệnh", "daulenh", "what prefix", "freefix", "what is bot", "what prefix bot",
+  "how use bot", "where are the bots", "where prefix"
+]);
 
-function nextImage() {
-  if (!imageDeck.length) {
-    imageDeck = [...IMAGE_URLS];
-    for (let i = imageDeck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [imageDeck[i], imageDeck[j]] = [imageDeck[j], imageDeck[i]];
-    }
-    if (imageDeck.length > 1 && imageDeck[imageDeck.length - 1] === lastImage) {
-      [imageDeck[0], imageDeck[imageDeck.length - 1]] =
-        [imageDeck[imageDeck.length - 1], imageDeck[0]];
-    }
+const CACHE_DIR = path.join(__dirname, "cache");
+const LOCAL_DIR = path.join(CACHE_DIR, "prefix_media"); // nijer file ekhane rakhte paren
+const STATE_FILE = path.join(CACHE_DIR, "prefix_state.json");
+const EXT = /\.(gif|jpe?g|png|mp4)$/i;
+
+let state = null;
+
+function loadState() {
+  if (state) return state;
+  try {
+    state = fs.readJsonSync(STATE_FILE);
+  } catch (e) {
+    state = {};
   }
-  lastImage = imageDeck.pop();
-  return lastImage;
+  return state;
 }
 
-async function getImageAttachment(url) {
-  const response = await axios.get(url, {
-    responseType: "arraybuffer",
-    timeout: 20000,
-    maxContentLength: 15 * 1024 * 1024,
-    headers: { "User-Agent": "Mozilla/5.0 GOAT-BOT-V3-Pro" }
-  });
-  const contentType = String(response.headers["content-type"] || "");
-  if (!contentType.startsWith("image/")) {
-    throw new Error("Image host did not return an image (" + contentType + ")");
-  }
-  const stream = Readable.from(Buffer.from(response.data));
-  stream.path = "prefix-" + Date.now() + "." + (contentType.split("/")[1].split(";")[0] || "jpg");
-  return stream;
+function getPool() {
+  fs.ensureDirSync(LOCAL_DIR);
+  const local = fs.readdirSync(LOCAL_DIR)
+    .filter(f => EXT.test(f))
+    .map(f => path.join(LOCAL_DIR, f));
+  return [...new Set([...MEDIA_LINKS, ...local])];
 }
 
-module.exports = {
-  config: {
-    name: "prefix",
-    version: "2.1",
-    author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
-    countDown: 5,
-    role: 0,
-    shortDescription: { en: "Show bot, box and owner information" },
-    longDescription: { en: "Show prefix and bot/box/owner information" },
-    category: "system",
-    guide: { en: "{pn} — show prefix information" }
-  },
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
 
-  onStart: async function ({ api, event, message, usersData }) {
-    const config = global.GoatBot.config || {};
-    const threadID = String(event.threadID);
-    const botID = String(api.getCurrentUserID());
-    const botPrefix = config.prefix || "-";
+// Sob media ekbar kore na jawa porjonto kono ta repeat hobe na
+function nextMedia(threadID) {
+  const all = loadState();
+  const pool = getPool();
+  const info = all[threadID] || { queue: [], last: null };
+  let queue = info.queue.filter(item => pool.includes(item));
 
-    let boxPrefix = botPrefix;
-    try {
-      boxPrefix = global.utils.getPrefix(threadID) || botPrefix;
-    } catch (_) {}
+  if (!queue.length) {
+    queue = shuffle([...pool]);
+    if (queue.length > 1 && queue[0] === info.last) queue.push(queue.shift());
+  }
 
-    let boxName = "Unknown";
-    try {
-      const info = await api.getThreadInfo(threadID);
-      boxName = info?.threadName || "Unnamed Group";
-    } catch (_) {}
+  const item = queue.shift();
+  all[threadID] = { queue, last: item };
+  try {
+    fs.outputJsonSync(STATE_FILE, all);
+  } catch (e) {
+    console.log("[prefix] state save error:", e.message);
+  }
+  return item;
+}
 
-    const adminIDs = [...new Set((config.adminBot || []).map(String))]
-      .filter(uid => /^\d+$/.test(uid) && uid !== botID);
-    let botAdminName = "";
-    for (const uid of adminIDs) {
-      try {
-        const name = await usersData.getName(uid);
-        if (name) {
-          botAdminName = name;
-          break;
-        }
-      } catch (_) {}
-    }
-    // The main owner is the fallback contact when no separate Bot Admin is configured.
-    if (!botAdminName) {
-      try {
-        const ownerUID = require("./admin.js").getMainOwnerUID(config);
-        botAdminName = (await usersData.getName(ownerUID)) || "MD SHAKIL HOSSEN";
-        botAdminName += " (Owner)";
-      } catch (_) {
-        botAdminName = "MD SHAKIL HOSSEN (Owner)";
+function download(url, filePath) {
+  return new Promise((resolve, reject) => {
+    const fail = err => fs.remove(filePath, () => reject(err));
+    const req = request({ url, timeout: 20000, headers: { "User-Agent": "Mozilla/5.0" } });
+
+    req.on("error", fail);
+    req.on("response", res => {
+      const type = res.headers["content-type"] || "";
+      const removed = req.uri.pathname.includes("removed");
+      if (res.statusCode !== 200 || !/^(image|video)\//.test(type) || removed) {
+        req.abort();
+        return fail(new Error("Bad link: " + url));
       }
-    }
+      const file = fs.createWriteStream(filePath);
+      file.on("error", fail);
+      file.on("finish", () => resolve(filePath));
+      res.on("error", fail);
+      res.on("aborted", () => fail(new Error("Download incomplete: " + url)));
+      req.pipe(file);
+    });
+  });
+}
 
-    const botName = config.nickNameBot || "GOAT BOT V3 Pro";
-    const ownerName = "ᙏᗪ SᕼᗩKIᒪ ᕼOSSᙓᑎ";
-    const ownerFacebook = "https://www.facebook.com/profile.php?id=61595978663077";
-    const ownerMessenger = "https://m.me/61595978663077";
-    const whatsapp = "https://wa.me/+8801602892579";
+async function sendPrefix(api, event) {
+  const { threadID, messageID } = event;
+  const threadData = global.data.threadData;
+  const setting = threadData.get(String(threadID)) || threadData.get(parseInt(threadID)) || {};
+  const systemPrefix = global.config.PREFIX;
+  const boxPrefix = setting.PREFIX || systemPrefix;
 
-    const body =
-`🌟━━━━━━━━━━━━━━━━━🌟
-『 𝐏𝐑𝐄𝐅𝐈𝐗 𝐈𝐍𝐅𝐎𝐑𝐌𝐀𝐓𝐈𝐎𝐍 』
-🌟━━━━━━━━━━━━━━━━━🌟
-『 𝐁𝐎𝐓 𝐈𝐍𝐅𝐎 』
+  const body =
+    `🌐 𝗦𝘆𝘀𝘁𝗲𝗺 𝗽𝗿𝗲𝗳𝗶𝘅: ${systemPrefix}\n` +
+    `🛸 𝗬𝗼𝘂𝗿 𝗯𝗼𝘅 𝗰𝗵𝗮𝘁 𝗽𝗿𝗲𝗳𝗶𝘅: ${boxPrefix}`;
 
-➤ 𝗕𝗼𝘁 𝗽𝗿𝗲𝗳𝗶𝘅 : [ ${botPrefix} ]
-➤ 𝗕𝗼𝘁 𝗡𝗮𝗺𝗲   : ${botName}
-➤ 𝗕𝗼𝘁 𝗔𝗱𝗺𝗶𝗻 : ${botAdminName}
+  // Kono link noshto hole porer ta try korbe
+  for (let i = 0; i < 3; i++) {
+    const item = nextMedia(threadID);
+    if (!item) break;
 
-『 𝐁𝐎𝐗 𝐈𝐍𝐅𝐎 』
-
-➤ 𝗕𝗼𝘅 𝗣𝗿𝗲𝗳𝗶𝘅 : ${boxPrefix}
-➤ 𝗕𝗼𝘅 𝗡𝗮𝗺𝗲  : ${boxName}
-➤ 𝗕𝗼𝘅 𝗧𝗜𝗗     : ${threadID}
-
-『 𝐎𝐖𝐍𝐄𝐑 𝐈𝐍𝐅𝐎 』
-
-➤ 𝗢𝘄𝗻𝗲𝗿 𝗡𝗮𝗺𝗲 : ${ownerName}
-➤ 𝗙𝗮𝗰𝗲𝗯𝗼𝗼𝗸    : ${ownerFacebook}
-➤ 𝗠𝗲𝘀𝘀𝗲𝗻𝗴𝗲𝗿  : ${ownerMessenger}
-➤ 𝗪𝗵𝗮𝘁𝘀𝗔𝗽𝗽    : ${whatsapp}
-
-🌟━━━━━━━━━━━━━━━━━🌟
-　　𝗧𝗵𝗮𝗻𝗸 𝗬𝗼𝘂 𝗙𝗼𝗿 𝗨𝘀𝗶𝗻𝗴!
-🌟━━━━━━━━━━━━━━━━━🌟`;
-
+    let filePath = item;
+    let isTemp = false;
     try {
-      const attachment = await getImageAttachment(nextImage());
-      return message.reply({ body, attachment });
-    } catch (error) {
-      console.error("[PREFIX IMAGE ERROR]", error?.message || error);
-      return message.reply(body + "\\n\\n⚠️ Image temporarily unavailable.");
+      if (item.startsWith("http")) {
+        const ext = (item.split("?")[0].match(EXT) || [".gif"])[0];
+        filePath = path.join(CACHE_DIR, `prefix_${Date.now()}_${Math.floor(Math.random() * 1e6)}${ext}`);
+        await download(item, filePath);
+        isTemp = true;
+      }
+
+      return api.sendMessage(
+        { body, attachment: fs.createReadStream(filePath) },
+        threadID,
+        err => {
+          if (err) {
+            console.log("[prefix] send error:", err);
+            api.sendMessage(body, threadID);
+          }
+          if (isTemp) fs.remove(filePath, () => {});
+        },
+        messageID
+      );
+    } catch (e) {
+      console.log("[prefix]", e.message);
     }
+  }
+
+  // Media na pawa gele shudhu text
+  return api.sendMessage(body, threadID, messageID);
+}
+
+module.exports.handleEvent = async ({ event, api }) => {
+  if (!event.body || event.senderID == api.getCurrentUserID()) return;
+
+  const text = event.body.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!TRIGGERS.has(text)) return;
+
+  try {
+    await sendPrefix(api, event);
+  } catch (e) {
+    console.log("[prefix]", e);
   }
 };
+
+module.exports.run = async ({ event, api }) => sendPrefix(api, event);
