@@ -7,7 +7,7 @@ module.exports = {
   config: {
     name: "photo",
     version: "2.0.0",
-    author: "𝗦𝗛𝗔𝗞𝗜𝗟-𝗛𝗢𝗦𝗦𝗘𝗡",
+    author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
     role: 0,
     shortDescription: "Ephoto360 text maker",
@@ -29,7 +29,7 @@ module.exports = {
 │ photo <id> <text>
 │
 │ Example:
-│ photo 1 Mamun
+│ Photo 1 Shakil
 ╰─────────────`,
         event.threadID,
         event.messageID
@@ -75,7 +75,7 @@ module.exports = {
 1 - 25
 
 Example:
-ephoto 5 Mamun`,
+ephoto 5 Shakil`,
         event.threadID,
         event.messageID
       );
