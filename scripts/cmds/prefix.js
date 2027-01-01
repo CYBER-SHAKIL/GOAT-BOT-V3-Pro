@@ -170,7 +170,7 @@ async function sendPrefix(api, event) {
 }
 
 module.exports.handleEvent = async ({ event, api }) => {
-  if (!event.body || event.senderID == api.getCurrentUserID()) return;
+  if (!event.body) return;
 
   const text = event.body.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
   if (!TRIGGERS.has(text)) return;
