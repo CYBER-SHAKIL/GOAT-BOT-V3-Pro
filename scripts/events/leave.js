@@ -71,7 +71,7 @@ module.exports = {
       return " ".repeat(left) + text;
     };
     const wrapName = value => {
-      const words = String(value).split(/\\s+/);
+      const words = String(value).trim().split(/\\s+/);
       const lines = [];
       let line = "";
       for (const word of words) {
