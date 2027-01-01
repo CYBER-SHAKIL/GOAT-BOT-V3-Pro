@@ -54,16 +54,40 @@ module.exports = {
 
     const actorID = String(event.author || logData.actorFbId || logData.removedBy || "").trim();
     const isKicked = Boolean(actorID && actorID !== uid);
+    const toBold = value => {
+      const normal = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      const bold = "𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵";
+      return Array.from(String(value)).map(ch => {
+        const index = normal.indexOf(ch);
+        return index < 0 ? ch : Array.from(bold)[index];
+      }).join("");
+    };
+    const nameLine = toBold(userName) + "-এর Group";
+    const wrapLine = (value, max = 29) => {
+      const words = value.split(/\\s+/);
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        const next = line ? line + " " + word : word;
+        if (Array.from(next).length > max && line) {
+          lines.push(line);
+          line = word;
+        } else line = next;
+      }
+      if (line) lines.push(line);
+      return lines;
+    };
+    const nameLines = wrapLine(nameLine);
     const leaveMessage = [
       "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮",
-      "┃ " + userName + "-এর Group",
+      ...nameLines.map(line => "┃ " + line),
       "┃ journey এখানেই শেষ! 😏",
       "┃ ভাই, তোমার drama-র",
       "┃ episode অনেক হলো —",
       "┃ এবার group-কে একটু",
       "┃ শান্তিতে থাকতে দাও! 😂",
       "╰━━━━━━━━━━━━━━━━━━━╯"
-    ].join("\n");
+    ].join("\\n");
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
