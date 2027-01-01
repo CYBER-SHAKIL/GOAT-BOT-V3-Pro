@@ -82,7 +82,14 @@ module.exports = {
           .map(({ value }) => value);
       }
 
-      message.send(form);
+      try {
+        await message.send(form);
+      } catch (sendError) {
+        console.error("[WELCOME] Could not send welcome card:", sendError);
+        if (form.attachment) {
+          try { await message.send({ body: welcomeMessage, mentions: form.mentions }); } catch (_) {}
+        }
+      }
 
       if (welcomeImagePath && fs.existsSync(welcomeImagePath)) {
         setTimeout(() => { try { fs.unlinkSync(welcomeImagePath); } catch (_) {} }, 5000);
@@ -222,14 +229,14 @@ async function createWelcomeCard({
   const ctx    = canvas.getContext('2d');
 
   async function loadProfile(uid) {
-    const buf = await downloadHighQualityProfile(uid);
-    if (buf) return loadImage(buf).catch(() => null);
+    if (!uid || !/^\\d{6,}$/.test(String(uid))) return null;
     try {
-      const info = await api.getUserInfo([uid]);
-      const src  = info[uid]?.thumbSrc;
-      if (src) { const b2 = await downloadImage(src); if (b2) return loadImage(b2).catch(() => null); }
-    } catch {}
-    return null;
+      const buffer = await getAvatarBuffer(api, uid);
+      return await loadImage(buffer);
+    } catch (error) {
+      console.warn("[WELCOME] Profile photo unavailable for", uid, error.message);
+      return null;
+    }
   }
 
   const [newUserImg, inviterImg, groupImg] = await Promise.all([
