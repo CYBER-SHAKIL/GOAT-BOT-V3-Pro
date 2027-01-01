@@ -55,9 +55,12 @@ module.exports = {
     const actorID = String(event.author || logData.actorFbId || logData.removedBy || "").trim();
     const isKicked = Boolean(actorID && actorID !== uid);
     const leaveMessage = [
-      "🚪 𝗚𝗢𝗢𝗗 𝗕𝗬𝗘",
-      "━━━━━━━━━━━━━━━━━━━━",
-      "👤 " + userName + (isKicked ? " was removed from the group." : " left the group.")
+      "🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧",
+      "👤 " + userName + "-এর Group",
+      "😏 Journey এখানেই শেষ!",
+      "🎭 ভাই, তোমার drama-র",
+      "⏳ Episode অনেক হলো —",
+      "😂 এবার group-কে একটু শান্তিতে থাকতে দাও!"
     ].join("\n");
 
     const cacheDir = path.join(__dirname, "cache");
@@ -84,14 +87,30 @@ module.exports = {
       if (avatar) ctx.drawImage(avatar, cx - radius, cy - radius, radius * 2, radius * 2);
       else { ctx.fillStyle = "#24243a"; ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2); ctx.fillStyle = "#fff"; ctx.font = "bold 110px Arial"; ctx.textAlign = "center"; ctx.fillText(userName.trim().charAt(0).toUpperCase() || "?", cx, cy + 38); }
       ctx.restore();
-      ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.shadowColor = "rgba(255,255,255,0.25)"; ctx.shadowBlur = 18;
-      ctx.font = "bold 76px Arial"; ctx.fillText("GOOD BYE", 535, 155, 590); ctx.shadowBlur = 0;
-      ctx.fillStyle = "#ff9acb"; ctx.fillRect(540, 185, 220, 5);
-      let nameSize = 56;
-      do { ctx.font = "bold " + nameSize + "px Arial"; if (ctx.measureText(userName).width <= 590 || nameSize <= 28) break; nameSize -= 2; } while (nameSize >= 28);
-      ctx.fillStyle = "#ffffff"; ctx.font = "bold " + nameSize + "px Arial"; ctx.fillText(userName, 535, 315, 590);
-      ctx.font = "bold 42px Arial"; ctx.fillStyle = "#ffd2e7"; ctx.fillText(isKicked ? "removed from the group" : "left the group", 535, 390, 590);
-      ctx.font = "bold 27px Arial"; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.textAlign = "center"; ctx.fillText("POWERED BY MD SHAKIL HOSSEN", 600, 570);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(255,255,255,0.25)";
+      ctx.shadowBlur = 18;
+      ctx.font = "bold 76px Arial";
+      ctx.fillText("GOOD BYE", 535, 155, 590);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#ff9acb";
+      ctx.fillRect(540, 185, 220, 5);
+
+      const cardStatus = isKicked ? "was removed from the group" : "left the group";
+      let nameSize = 48;
+      ctx.font = nameSize + "px Arial";
+      while (ctx.measureText(userName + " " + cardStatus).width > 590 && nameSize > 25) {
+        nameSize -= 1;
+        ctx.font = nameSize + "px Arial";
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(userName + " " + cardStatus, 535, 315, 590);
+
+      ctx.font = "bold 27px Arial";
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.textAlign = "center";
+      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", 600, 570);
 
 
       await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
