@@ -1,250 +1,188 @@
 const axios = require("axios");
-const fs = require("fs-extra");
 const FormData = require("form-data");
 const path = require("path");
-const os = require("os");
+
+const CATBOX_USERHASH = "7a49365abd762f85de0480728";
+const MAX_FILES = 10;
 
 module.exports = {
-config: {
-name: "catbox2",
-aliases: ["c2", "upload"],
-version: "1.0.0",
-author: "Siyam", /* ⚠️ এই ফাইলের নাম পরিবর্তন করলে কাজ করবে না  বন্ধ হয়ে যাবে। */
-countDown: 5,
-role: 0,
-shortDescription: {
-en: "Upload media"
-},
-longDescription: {
-en: "Upload image, video, audio and get direct link"
-},
-category: "tools",
-guide: {
-en: "{pn} reply to an image/video/audio"
-}
-},
+	config: {
+		name: "catbox",
+		version: "1.1.2",
+		author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
+		countDown: 10,
+		role: 0,
+		description: {
+			en: "Upload files to Catbox and get direct links"
+		},
+		category: "media",
+		guide: {
+			en: "   {pn}  (reply to image, video, audio or file)"
+				+ "\n   {pn} <url> [url2 ...]  (upload from link)"
+				+ "\n   {pn} 1h|12h|24h|72h  (temporary upload, reply to a file)"
+		}
+	},
 
-onStart: async function ({ event, message, api }) {  
-        let tempPath = null;  
+	onStart: async function ({ api, args, event, message }) {
+		const list = args.slice();
+		let tempTime = null;
 
-        try {  
-                // লেখক নাম পরিবর্তনের সিকিউরিটি চেক  
-                if (this.config.author !== "Siyam") {  
-                        throw new Error("Unauthorized Modification: এই ফাইলের মূল লেখক 'Siyam'। লেখকের নাম পরিবর্তন করার কারণে ফাইলটি নিষ্ক্রিয় করা হয়েছে।");  
-                }  
+		if (list.length && TEMP_TIMES.includes(String(list[0]).toLowerCase()))
+			tempTime = String(list.shift()).toLowerCase();
 
-                const reply = event.messageReply;  
+		const sources = [];
 
-                if (  
-                        !reply ||  
-                        !reply.attachments ||  
-                        !reply.attachments.length  
-                ) {  
-                        return message.reply(  
-                                "⚠️ Please reply to an image, video, audio or GIF."  
-                        );  
-                }  
+		for (const item of list) {
+			if (isLink(item)) sources.push({ url: item.trim(), name: nameFromUrl(item, sources.length) });
+		}
 
-                api.setMessageReaction(  
-                        "📤",  
-                        event.messageID,  
-                        () => {},  
-                        true  
-                );  
+		if (!sources.length) {
+			const attachments = (event.messageReply && event.messageReply.attachments) || [];
+			attachments.forEach((att, i) => {
+				if (att && att.url) sources.push({ url: att.url, name: guessName(att, i) });
+			});
+		}
 
-                const loadingMsg = await message.reply(  
-                        "⚡ Uploading..."  
-                );  
+		if (!sources.length)
+			return message.reply(
+				"Reply to an image, video, audio or file, or send a direct link.\n" +
+				"Usage: /catbox | /catbox <url> | /catbox 1h|12h|24h|72h"
+			);
 
-                const attachment = reply.attachments[0];  
+		const picked = sources.slice(0, MAX_FILES);
+		const skipped = sources.length - picked.length;
 
-                let ext = ".jpg";  
+		const waiting = await message.reply(`Uploading ${picked.length} file(s)${tempTime ? ` for ${tempTime}` : ""}...`);
+		const waitingID = waiting && waiting.messageID;
 
-                switch (attachment.type) {  
-                        case "video":  
-                                ext = ".mp4";  
-                                break;  
+		const lines = [];
+		let ok = 0;
 
-                        case "audio":  
-                                ext = ".mp3";  
-                                break;  
+		for (let i = 0; i < picked.length; i++) {
+			try {
+				const link = await uploadOne(picked[i], tempTime);
+				ok++;
+				lines.push(picked.length > 1 ? `${i + 1}. ${link}` : link);
+			}
+			catch (e) {
+				const reason = String((e && e.message) || "failed").slice(0, 80);
+				lines.push(`${i + 1}. Failed (${reason})`);
+			}
+		}
 
-                        case "animated_image":  
-                                ext = ".gif";  
-                                break;  
+		let text = lines.join("\n");
+		if (tempTime && ok) text += `\n\nThese links expire in ${tempTime}.`;
+		if (skipped > 0) text += `\n\nSkipped ${skipped} file(s). Max ${MAX_FILES} per command.`;
 
-                        default:  
-                                ext = ".jpg";  
-                }  
+		if (waitingID) {
+			try {
+				await api.editMessage(text, waitingID);
+				return;
+			}
+			catch (e) {
+				return message.reply(text);
+			}
+		}
 
-                tempPath = path.join(  
-                        os.tmpdir(),  
-                        `catbox_${Date.now()}${ext}`  
-                );  
+		return message.reply(text);
+	}
+};
 
-                const response = await axios({  
-                        method: "GET",  
-                        url: attachment.url,  
-                        responseType: "stream"  
-                });  
+const CATBOX_API = "https://catbox.moe/user/api.php";
+const LITTER_API = "https://litterbox.catbox.moe/resources/internals/api.php";
+const TIMEOUT = 120000;
 
-                const writer = fs.createWriteStream(tempPath);  
+const TEMP_TIMES = ["1h", "12h", "24h", "72h"];
 
-                response.data.pipe(writer);  
+const EXT_BY_TYPE = {
+	photo: ".jpg",
+	animated_image: ".gif",
+	video: ".mp4",
+	audio: ".mp3",
+	sticker: ".png"
+};
 
-                await new Promise((resolve, reject) => {  
-                        writer.on("finish", resolve);  
-                        writer.on("error", reject);  
-                });  
+const isLink = text => typeof text === "string" && /^https?:\/\/\S+$/.test(text.trim());
 
-                let finalLink = null;  
+const guessName = (attachment, index) => {
+	let name = attachment.filename || "";
+	if (!path.extname(name)) {
+		let ext = "";
+		try {
+			ext = path.extname(new URL(attachment.url).pathname);
+		}
+		catch (e) {
+			ext = "";
+		}
+		if (!ext) ext = EXT_BY_TYPE[attachment.type] || ".bin";
+		name = `${name || `file_${Date.now()}_${index}`}${ext}`;
+	}
+	return name.replace(/[^\w.\-]/g, "_");
+};
 
-                // ======================  
-                // CATBOX  
-                // ======================  
+const nameFromUrl = (url, index) => {
+	let base = "";
+	try {
+		base = path.basename(new URL(url).pathname);
+	}
+	catch (e) {
+		base = "";
+	}
+	if (!base || !path.extname(base)) base = `file_${Date.now()}_${index}.bin`;
+	return base.replace(/[^\w.\-]/g, "_");
+};
 
-                try {  
-                        const form = new FormData();  
+const readResult = data => {
+	const text = typeof data === "string" ? data.trim() : "";
+	if (isLink(text)) return text;
+	throw new Error(text || "Empty response from server");
+};
 
-                        form.append(  
-                                "reqtype",  
-                                "fileupload"  
-                        );  
+const uploadByUrl = async url => {
+	const form = new FormData();
+	form.append("reqtype", "urlupload");
+	if (CATBOX_USERHASH) form.append("userhash", CATBOX_USERHASH);
+	form.append("url", url);
+	const res = await axios.post(CATBOX_API, form, {
+		headers: form.getHeaders(),
+		timeout: TIMEOUT,
+		maxBodyLength: Infinity,
+		maxContentLength: Infinity
+	});
+	return readResult(res.data);
+};
 
-                        form.append(  
-                                "fileToUpload",  
-                                fs.createReadStream(tempPath)  
-                        );  
+const uploadBuffer = async (url, filename, tempTime) => {
+	const file = await axios.get(url, {
+		responseType: "arraybuffer",
+		timeout: TIMEOUT,
+		maxContentLength: Infinity
+	});
+	const buffer = Buffer.from(file.data);
 
-                        const upload = await axios.post(  
-                                "https://catbox.moe/user/api.php",  
-                                form,  
-                                {  
-                                        headers: form.getHeaders(),  
-                                        maxBodyLength: Infinity,  
-                                        maxContentLength: Infinity  
-                                }  
-                        );  
+	const form = new FormData();
+	form.append("reqtype", "fileupload");
+	if (tempTime) form.append("time", tempTime);
+	else if (CATBOX_USERHASH) form.append("userhash", CATBOX_USERHASH);
+	form.append("fileToUpload", buffer, { filename, knownLength: buffer.length });
 
-                        const link = upload.data  
-                                ?.toString()  
-                                .trim();  
+	const res = await axios.post(tempTime ? LITTER_API : CATBOX_API, form, {
+		headers: form.getHeaders(),
+		timeout: TIMEOUT,
+		maxBodyLength: Infinity,
+		maxContentLength: Infinity
+	});
+	return readResult(res.data);
+};
 
-                        if (  
-                                link &&  
-                                link.startsWith("https://")  
-                        ) {  
-                                finalLink = link;  
-                        }  
-                } catch {}  
-
-                // ======================  
-                // TMPFILES  
-                // ======================  
-
-                if (!finalLink) {  
-                        try {  
-                                const form = new FormData();  
-
-                                form.append(  
-                                        "file",  
-                                        fs.createReadStream(tempPath)  
-                                );  
-
-                                const upload = await axios.post(  
-                                        "https://tmpfiles.org/api/v1/upload",  
-                                        form,  
-                                        {  
-                                                headers: form.getHeaders()  
-                                        }  
-                                );  
-
-                                const raw =  
-                                        upload.data?.data?.url;  
-
-                                if (raw) {  
-                                        finalLink = raw.replace(  
-                                                "https://tmpfiles.org/",  
-                                                "https://tmpfiles.org/dl/"  
-                                        );  
-                                }  
-                        } catch {}  
-                }  
-
-                // ======================  
-                // 0x0.st  
-                // ======================  
-
-                if (!finalLink) {  
-                        const form = new FormData();  
-
-                        form.append(  
-                                "file",  
-                                fs.createReadStream(tempPath)  
-                        );  
-
-                        const upload = await axios.post(  
-                                "https://0x0.st",  
-                                form,  
-                                {  
-                                        headers: form.getHeaders()  
-                                }  
-                        );  
-
-                        finalLink = upload.data  
-                                .toString()  
-                                .trim();  
-                }  
-
-                if (!finalLink) {  
-                        throw new Error(  
-                                "All upload servers failed."  
-                        );  
-                }  
-
-                if (loadingMsg?.messageID) {  
-                        try {  
-                                await api.unsendMessage(  
-                                        loadingMsg.messageID  
-                                );  
-                        } catch {}  
-                }  
-
-                api.setMessageReaction(  
-                        "✅",  
-                        event.messageID,  
-                        () => {},  
-                        true  
-                );  
-
-                return message.reply(  
-                        `✅ Upload Successful\n\n🔗 ${finalLink}`  
-                );  
-
-        } catch (err) {  
-                console.error(err);  
-
-                api.setMessageReaction(  
-                        "❌",  
-                        event.messageID,  
-                        () => {},  
-                        true  
-                );  
-
-                return message.reply(  
-                        `❌ Upload Failed\n\n${err.message}`  
-                );  
-
-        } finally {  
-                try {  
-                        if (  
-                                tempPath &&  
-                                fs.existsSync(tempPath)  
-                        ) {  
-                                fs.unlinkSync(tempPath);  
-                        }  
-                } catch {}  
-        }  
-}
-
+const uploadOne = async (source, tempTime) => {
+	if (!tempTime) {
+		try {
+			return await uploadByUrl(source.url);
+		}
+		catch (e) {
+			return await uploadBuffer(source.url, source.name, null);
+		}
+	}
+	return await uploadBuffer(source.url, source.name, tempTime);
 };
