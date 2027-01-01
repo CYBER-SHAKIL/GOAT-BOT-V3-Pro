@@ -1,17 +1,19 @@
 const { getTargetUID, getMentionUIDs, normalizeUID } = require("../../system/TargetResolver");
 
+const running = new Set(); // groups where kick all is running
+
 module.exports = {
   config: {
     name: "kick",
     aliases: ["remove"],
-    version: "3.4",
+    version: "3.6",
     author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
     role: 1,
     description: { en: "Kick member(s) from group" },
     category: "box chat",
     guide: {
-      en: "{pn} @mention — kick mentioned user(s)\n{pn} (reply) — kick replied user\n{pn} [UID] — kick by user ID"
+      en: "{pn} @mention — kick mentioned user(s)\n{pn} (reply) — kick replied user\n{pn} [UID] — kick by user ID\n{pn} all — kick all ({pn} all stop to stop)"
     }
   },
 
@@ -55,8 +57,43 @@ module.exports = {
       const mentionUIDs = (getMentionUIDs(event) || []).map(normalizeUID).filter(Boolean);
 
       // "all" is checked only without mentions, because a member's name can contain "All".
-      if (!mentionUIDs.length && args.some(value => /^all$/i.test(String(value).trim())))
-        return message.reply("⚠️ একসাথে সবাইকে kick করা যাবে না। নির্দিষ্ট member-কে mention, reply অথবা UID দাও।");
+      if (!mentionUIDs.length && /^all$/i.test(args[0] || "")) {
+        const botAdmins = (global.GoatBot.config.adminBot || []).map(String);
+        if (!botAdmins.includes(String(senderID)) || !adminIDs.has(senderID))
+          return message.reply("❌ kick all শুধু সেই bot admin পারবে, যে এই group-এরও admin।");
+
+        const action = String(args[1] || "").toLowerCase();
+        if (action === "stop") {
+          running.delete(threadID);
+          return message.reply("🛑 kick all বন্ধ করা হলো।");
+        }
+        if (running.has(threadID)) return message.reply("⏳ kick all আগে থেকেই চলছে।");
+
+        // Bot, bot admins and group admins stay.
+        const members = [...participantIDs].filter(uid =>
+          uid !== botID && !botAdmins.includes(String(uid)) && !adminIDs.has(uid));
+        if (!members.length) return message.reply("কাউকে kick করার মতো নেই।");
+
+        running.add(threadID);
+        let removed = 0, errors = 0;
+        try {
+          await message.reply(`👢 ${members.length} জনকে kick করা শুরু হলো...`);
+          for (const uid of members) {
+            if (!running.has(threadID)) break;
+            try {
+              await removeMember(uid);
+              removed++;
+            } catch (error) {
+              errors++;
+              console.error("[kick all] failed:", uid, error?.message || error);
+            }
+            await sleep(1000);
+          }
+        } finally {
+          running.delete(threadID);
+        }
+        return message.reply(`✅ Removed: ${removed}\n❌ Failed: ${errors}`);
+      }
 
       const targetUID = mentionUIDs.length ? null : normalizeUID(getTargetUID(event, args, { allowSelf: false }));
       const targets = [...new Set(mentionUIDs.length ? mentionUIDs : [targetUID].filter(Boolean))];
