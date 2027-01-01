@@ -55,12 +55,14 @@ module.exports = {
     const actorID = String(event.author || logData.actorFbId || logData.removedBy || "").trim();
     const isKicked = Boolean(actorID && actorID !== uid);
     const leaveMessage = [
-      "🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧",
-      "👤 " + userName + "-এর Group",
-      "😏 Journey এখানেই শেষ!",
-      "🎭 ভাই, তোমার drama-র",
-      "⏳ Episode অনেক হলো —",
-      "😂 এবার group-কে একটু শান্তিতে থাকতে দাও!"
+      "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮",
+      "┃ " + userName + "-এর Group",
+      "┃ journey এখানেই শেষ! 😏",
+      "┃ ভাই, তোমার drama-র",
+      "┃ episode অনেক হলো —",
+      "┃ এবার group-কে একটু",
+      "┃ শান্তিতে থাকতে দাও! 😂",
+      "╰━━━━━━━━━━━━━━━━━━━╯"
     ].join("\n");
 
     const cacheDir = path.join(__dirname, "cache");
