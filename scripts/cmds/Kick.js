@@ -1,4 +1,19 @@
-const { getTargetUID, getMentionUIDs, normalizeUID } = require("../../system/TargetResolver");
+const normalizeUID = value => String(value ?? "").trim();
+
+// Used when "@name" is in the text but Messenger sent no mention data.
+function findByName(text, users = []) {
+  const clean = value => String(value || "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+  let rest = clean(text);
+  const found = [];
+  const names = [...new Set(users.map(u => clean(u.name)).filter(Boolean))].sort((a, b) => b.length - a.length);
+  for (const name of names) {
+    if (!rest.includes("@" + name)) continue;
+    const same = users.filter(u => clean(u.name) === name);
+    if (same.length === 1) found.push(String(same[0].id)); // same name twice: do not guess
+    rest = rest.split("@" + name).join(" ");
+  }
+  return found;
+}
 
 const running = new Set(); // groups where kick all is running
 
@@ -6,7 +21,7 @@ module.exports = {
   config: {
     name: "kick",
     aliases: ["remove"],
-    version: "3.6",
+    version: "3.7",
     author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
     role: 1,
@@ -54,7 +69,7 @@ module.exports = {
       if (!adminIDs.has(botID))
         return message.reply("⚠️ Bot-কে আগে এই group-এর admin করতে হবে।");
 
-      const mentionUIDs = (getMentionUIDs(event) || []).map(normalizeUID).filter(Boolean);
+      const mentionUIDs = Object.keys(event.mentions || {}).map(normalizeUID).filter(Boolean);
 
       // "all" is checked only without mentions, because a member's name can contain "All".
       if (!mentionUIDs.length && /^all$/i.test(args[0] || "")) {
@@ -95,8 +110,13 @@ module.exports = {
         return message.reply(`✅ Removed: ${removed}\n❌ Failed: ${errors}`);
       }
 
-      const targetUID = mentionUIDs.length ? null : normalizeUID(getTargetUID(event, args, { allowSelf: false }));
-      const targets = [...new Set(mentionUIDs.length ? mentionUIDs : [targetUID].filter(Boolean))];
+      // Order: mention, reply, "@name" typed in the text, then UID.
+      let targets = mentionUIDs;
+      if (!targets.length && event.messageReply?.senderID) targets = [normalizeUID(event.messageReply.senderID)];
+      if (!targets.length) targets = findByName(args.join(" "), threadInfo.userInfo);
+      if (!targets.length) targets = args.filter(a => /^\d{6,}$/.test(a));
+      targets = [...new Set(targets)];
+      if (!targets.length) console.log("[kick] no target:", event.type, event.mentions, args);
 
       if (!targets.length) {
         const prefix = global.utils.getPrefix(threadID);
