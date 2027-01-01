@@ -115,44 +115,60 @@ module.exports = {
       const canvas = createCanvas(width, height);
       const ctx = canvas.getContext("2d");
 
-      // Premium black-and-purple goodbye card, matching the supplied reference.
+      // Premium neon brick-wall goodbye card, based on the user's reference.
       const bg = ctx.createLinearGradient(0, 0, width, height);
-      bg.addColorStop(0, "#05030d");
-      bg.addColorStop(0.48, "#10051f");
-      bg.addColorStop(1, "#07020d");
+      bg.addColorStop(0, "#030612");
+      bg.addColorStop(0.5, "#090b20");
+      bg.addColorStop(1, "#10051b");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, width, height);
+
+      // Deep blue brick wall texture.
+      for (let row = 0; row < 12; row++) {
+        const y = row * 54;
+        const offset = row % 2 ? -58 : 0;
+        for (let col = -1; col < 9; col++) {
+          const x = col * 150 + offset;
+          ctx.fillStyle = row % 2 ? "rgba(70, 79, 145, 0.12)" : "rgba(35, 47, 105, 0.16)";
+          ctx.fillRect(x + 3, y + 3, 144, 48);
+          ctx.strokeStyle = "rgba(120, 135, 210, 0.10)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 3, y + 3, 144, 48);
+        }
+      }
 
       const glowAt = (x, y, radius, color) => {
         const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
         g.addColorStop(0, color);
-        g.addColorStop(1, "rgba(120,0,255,0)");
+        g.addColorStop(1, "rgba(70, 30, 180, 0)");
         ctx.fillStyle = g;
         ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
       };
-      glowAt(170, 80, 300, "rgba(150,0,255,0.36)");
-      glowAt(1030, 550, 330, "rgba(145,0,255,0.30)");
-      glowAt(600, 260, 270, "rgba(115,0,220,0.20)");
+      glowAt(180, 160, 360, "rgba(50, 40, 210, 0.34)");
+      glowAt(1010, 470, 370, "rgba(145, 30, 230, 0.28)");
+      glowAt(600, 310, 340, "rgba(35, 65, 190, 0.18)");
 
-      // Thin neon rounded frame and corner accents.
+      // Rounded neon frame.
       ctx.save();
-      ctx.shadowColor = "#a52bff";
-      ctx.shadowBlur = 22;
-      ctx.strokeStyle = "#a83cff";
-      ctx.lineWidth = 5;
+      ctx.shadowColor = "#a64dff";
+      ctx.shadowBlur = 30;
+      ctx.strokeStyle = "#b65cff";
+      ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.roundRect(28, 24, width - 56, height - 48, 42);
+      ctx.roundRect(42, 35, width - 84, height - 70, 38);
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.shadowColor = "#f1c8ff";
+      ctx.shadowBlur = 12;
+      ctx.strokeStyle = "rgba(244, 215, 255, 0.72)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(52, 45, width - 104, height - 90, 31);
       ctx.stroke();
       ctx.restore();
 
-      ctx.save();
-      ctx.globalAlpha = 0.22;
-      ctx.fillStyle = "#7b16ff";
-      ctx.beginPath(); ctx.moveTo(30, 25); ctx.lineTo(230, 25); ctx.lineTo(30, 225); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(width - 30, height - 25); ctx.lineTo(width - 230, height - 25); ctx.lineTo(width - 30, height - 225); ctx.closePath(); ctx.fill();
-      ctx.restore();
-
-      // Load and display the actual member profile photo.
+      // Load the leaving/kicked member's profile photo.
       let avatar = null;
       try {
         const avatarBuffer = await getAvatarBuffer(api, uid);
@@ -161,64 +177,81 @@ module.exports = {
         console.warn("[LEAVE] Profile photo unavailable for " + uid + ":", error.message);
       }
 
-      const cx = width / 2, cy = 205, radius = 112;
-      ctx.save();
-      ctx.shadowColor = "#b52cff";
-      ctx.shadowBlur = 34;
-      ctx.strokeStyle = "#d66aff";
-      ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.arc(cx, cy, radius + 12, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
+      // Premium "GOOD bye" neon lettering on the left.
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.font = "500 76px Arial";
+      ctx.letterSpacing = "13px";
+      ctx.shadowColor = "#e8d7ff";
+      ctx.shadowBlur = 24;
+      const goodGrad = ctx.createLinearGradient(95, 0, 560, 0);
+      goodGrad.addColorStop(0, "#fffdf6");
+      goodGrad.addColorStop(0.55, "#e8e1ff");
+      goodGrad.addColorStop(1, "#d8c2ff");
+      ctx.fillStyle = goodGrad;
+      ctx.fillText("GOOD", 100, 205);
+      ctx.letterSpacing = "0px";
+      ctx.font = "italic bold 112px Georgia";
+      ctx.shadowColor = "#d5a8ff";
+      ctx.shadowBlur = 28;
+      const byeGrad = ctx.createLinearGradient(105, 0, 540, 0);
+      byeGrad.addColorStop(0, "#fff0d2");
+      byeGrad.addColorStop(0.45, "#e8c8ff");
+      byeGrad.addColorStop(1, "#bd8cff");
+      ctx.fillStyle = byeGrad;
+      ctx.fillText("bye", 105, 315);
+      ctx.shadowBlur = 0;
 
+      // Small elegant accent stroke.
+      ctx.strokeStyle = "#e8c8ff";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(110, 337);
+      ctx.quadraticCurveTo(290, 360, 475, 330);
+      ctx.stroke();
+
+      // Member portrait on the right, framed by a soft violet/champagne halo.
+      const px = 855, py = 255, pr = 128;
       ctx.save();
-      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.clip();
+      ctx.shadowColor = "#b86bff";
+      ctx.shadowBlur = 34;
+      ctx.strokeStyle = "#d8b6ff";
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(px, py, pr + 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.clip();
       if (avatar) {
-        ctx.drawImage(avatar, cx - radius, cy - radius, radius * 2, radius * 2);
+        ctx.drawImage(avatar, px - pr, py - pr, pr * 2, pr * 2);
       } else {
-        ctx.fillStyle = "#211036";
-        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 100px Arial";
+        ctx.fillStyle = "#211536";
+        ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+        ctx.fillStyle = "#fff8ec";
+        ctx.font = "bold 104px Arial";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(userName.trim().charAt(0).toUpperCase() || "?", cx, cy);
+        ctx.fillText(userName.trim().charAt(0).toUpperCase() || "?", px, py);
       }
       ctx.restore();
 
-      // Goodbye headline in a large italic display face.
+      // Status and farewell line.
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
-      ctx.shadowColor = "rgba(205, 165, 255, 0.85)";
-      ctx.shadowBlur = 26;
-      ctx.font = "italic bold 112px Georgia";
-      const goodbyeGrad = ctx.createLinearGradient(280, 0, 920, 0);
-      goodbyeGrad.addColorStop(0, "#fff8e8");
-      goodbyeGrad.addColorStop(0.28, "#f7f0ff");
-      goodbyeGrad.addColorStop(0.62, "#d8c5ff");
-      goodbyeGrad.addColorStop(0.84, "#f2d9ff");
-      goodbyeGrad.addColorStop(1, "#e8c98b");
-      ctx.fillStyle = goodbyeGrad;
-      ctx.fillText("Goodbye", cx, 430);
-      ctx.shadowBlur = 0;
-
-      // Refined lavender and champagne underline.
-      ctx.strokeStyle = "#d7b6ff";
-      ctx.lineWidth = 6;
-      ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(380, 450); ctx.quadraticCurveTo(cx, 420, 820, 450); ctx.stroke();
-
       const statusText = isKicked ? "You have been kicked from this group." : "You have left this group.";
-      ctx.font = "400 35px Arial";
-      ctx.fillStyle = "#f7f1ff";
-      ctx.fillText(statusText, cx, 510, 1020);
-
+      ctx.font = "400 31px Arial";
+      ctx.fillStyle = "#f7f0ff";
+      ctx.shadowColor = "rgba(173, 125, 255, 0.45)";
+      ctx.shadowBlur = 10;
+      ctx.fillText(statusText, width / 2, 475, 1000);
+      ctx.shadowBlur = 0;
       ctx.font = "italic 25px Arial";
       ctx.fillStyle = "#eadcfb";
-      ctx.fillText("Take care and stay well!!", cx, 558);
+      ctx.fillText("Take care and stay well!!", width / 2, 530);
 
       ctx.font = "bold 19px Arial";
-      ctx.fillStyle = "#f3dfb2";
-      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", cx, 600);
+      ctx.fillStyle = "#f1dfbd";
+      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", width / 2, 590);
 
       await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
       await sendMessage(api, { body: leaveMessage, attachment: fs.createReadStream(cachePath) }, threadID, event.messageID);
