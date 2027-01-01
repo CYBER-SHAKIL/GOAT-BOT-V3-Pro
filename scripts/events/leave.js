@@ -68,7 +68,7 @@ module.exports = {
           "🎭 ভাই, তোমার 𝗱𝗿𝗮𝗺𝗮-র",
           "⏳ 𝗘𝗽𝗶𝘀𝗼𝗱𝗲 অনেক হলো —",
           "😂 এবার group-কে একটু শান্তিতে থাকতে দাও!"
-        ].join("\\n")
+        ].join("\n")
       : [
           "🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘",
           "👤 " + displayName + " চুপিচুপি 𝗴𝗿𝗼𝘂𝗽 ছেড়ে গেল! 😂",
@@ -76,7 +76,7 @@ module.exports = {
           "🤣 আরে ভাই, 𝗲𝘅𝗶𝘁 নিলেও খবর আসে!",
           "🚪 যাও, ঘুরে এসো — দরজা খোলা,",
           "😜 তবে 𝗰𝗼𝗺𝗲𝗯𝗮𝗰𝗸-এ মিষ্টি নিয়ে এসো!"
-        ].join("\\n");
+        ].join("\n");
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
