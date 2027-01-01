@@ -4,12 +4,11 @@ const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs-extra");
 const path = require("path");
 const axios = require("axios");
-const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 module.exports = {
   config: {
     name: "welcome",
-    version: "8.0",
+    version: "8.1",
     author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     category: "events"
   },
@@ -19,7 +18,6 @@ module.exports = {
       defaultWelcomeMessage: "𝗪𝗲𝗹𝗰𝗼𝗺𝗲 {userName} 🎉\n┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n✦ Glad to have you here! Enjoy your stay and make great memories 🌸",
       botAddedMessage:
         "𝐓𝐇𝐀𝐍𝐊𝐒 𝐅𝐎𝐑 𝐀𝐃𝐃𝐈𝐍𝐆 𝐌𝐄 𝐔𝐒𝐄 -𝐇𝐄𝐋𝐏 𝐓𝐎 𝐒𝐄 𝐀𝐋𝐋 𝐂𝐌𝐃 𝐌𝐘 𝐎𝐖𝐍𝐄𝐑 𝐏𝐀𝐑𝐒𝐎𝐍𝐀𝐋 𝐁𝐎𝐓"
-
     }
   },
 
@@ -34,14 +32,18 @@ module.exports = {
     const threadName   = threadData.threadName || "our group";
     const prefix       = global.utils.getPrefix(threadID);
     const inviterID    = event.author;
+    const botID        = api.getCurrentUserID();
 
     for (const user of addedMembers) {
       const userID = user.userFbId;
-      const botID  = api.getCurrentUserID();
 
       if (userID == botID) {
-        if (nickNameBot) await api.changeNickname(nickNameBot, threadID, botID);
-        return message.send(getLang("botAddedMessage", prefix));
+        if (nickNameBot) {
+          try { await api.changeNickname(nickNameBot, threadID, botID); }
+          catch (err) { console.error("Nickname change failed:", err); }
+        }
+        await message.send(getLang("botAddedMessage", prefix));
+        continue;
       }
 
       const userName    = user.fullName;
@@ -50,18 +52,18 @@ module.exports = {
 
       let { welcomeMessage = getLang("defaultWelcomeMessage") } = threadData.data;
       welcomeMessage = welcomeMessage
-        .replace(/\{userName\}/g,    userName)
-        .replace(/\{userTag\}/g,     userName)
-        .replace(/\{threadName\}/g,  threadName)
-        .replace(/\{memberCount\}/g, memberCount)
-        .replace(/\{inviterName\}/g, inviterName);
+        .replace(/\{userName\}/g,    () => userName)
+        .replace(/\{userTag\}/g,     () => userName)
+        .replace(/\{threadName\}/g,  () => threadName)
+        .replace(/\{memberCount\}/g, () => memberCount)
+        .replace(/\{inviterName\}/g, () => inviterName);
 
       let welcomeImagePath = null;
       try {
         welcomeImagePath = await createWelcomeCard({
           userName, threadName, memberCount,
           inviterName, newUserID: userID,
-          inviterID, threadID, api
+          inviterID, threadID, api, usersData
         });
       } catch (err) {
         console.error("Welcome image creation failed:", err);
@@ -72,7 +74,7 @@ module.exports = {
         mentions: [{ tag: userName, id: userID }]
       };
 
-      if (welcomeImagePath && fs.existsSync(welcomeImagePath)) {
+      if (welcomeImagePath) {
         form.attachment = fs.createReadStream(welcomeImagePath);
       } else if (threadData.data.welcomeAttachment) {
         const attachments = threadData.data.welcomeAttachment
@@ -84,36 +86,55 @@ module.exports = {
 
       try {
         await message.send(form);
-      } catch (sendError) {
-        console.error("[WELCOME] Could not send welcome card:", sendError);
-        if (form.attachment) {
-          try { await message.send({ body: welcomeMessage, mentions: form.mentions }); } catch (_) {}
-        }
-      }
-
-      if (welcomeImagePath && fs.existsSync(welcomeImagePath)) {
-        setTimeout(() => { try { fs.unlinkSync(welcomeImagePath); } catch (_) {} }, 5000);
+      } catch (err) {
+        console.error("Welcome message send failed:", err);
+      } finally {
+        if (welcomeImagePath) await fs.remove(welcomeImagePath).catch(() => {});
       }
     }
   }
 };
 
-async function downloadImage(url) {
+const ACCESS_TOKEN = "6628568379%7Cc1e620fa708a1d5696fb991c1bde5662";
+
+async function loadFromUrl(url) {
+  if (!url) return null;
   try {
-    const res = await axios({ method: 'GET', url, responseType: 'arraybuffer', timeout: 10000 });
-    return Buffer.from(res.data, 'binary');
-  } catch { return null; }
+    const res = await axios.get(url, { responseType: 'arraybuffer', timeout: 10000 });
+    return await loadImage(Buffer.from(res.data));
+  } catch (err) {
+    console.log("welcome image source failed:", err.message);
+    return null;
+  }
+}
+
+async function loadProfile(uid, api, usersData) {
+  let img = await loadFromUrl(`https://graph.facebook.com/${uid}/picture?width=500&height=500&access_token=${ACCESS_TOKEN}`);
+  if (img) return img;
+
+  try {
+    img = await loadFromUrl(await usersData.getAvatarUrl(uid));
+    if (img) return img;
+  } catch (err) {
+    console.log("getAvatarUrl failed:", err.message);
+  }
+
+  try {
+    const info = await api.getUserInfo([uid]);
+    return await loadFromUrl(info[uid]?.thumbSrc);
+  } catch (err) {
+    console.log("getUserInfo failed:", err.message);
+    return null;
+  }
 }
 
 async function getGroupImage(threadID, api) {
   try {
     const info = await api.getThreadInfo(threadID);
-    if (info.imageSrc) {
-      const res = await axios({ method: 'GET', url: info.imageSrc, responseType: 'arraybuffer', timeout: 10000 });
-      return Buffer.from(res.data, 'binary');
-    }
-  } catch {}
-  return null;
+    return await loadFromUrl(info.imageSrc);
+  } catch {
+    return null;
+  }
 }
 
 function unicodeToPlain(str) {
@@ -154,8 +175,7 @@ function unicodeToPlain(str) {
     let mapped = false;
     for (const [start, end, base] of ranges) {
       if (cp >= start && cp <= end) {
-        const baseCode = base.codePointAt(0);
-        result += String.fromCodePoint(baseCode + (cp - start));
+        result += String.fromCodePoint(base.codePointAt(0) + (cp - start));
         mapped = true;
         break;
       }
@@ -166,8 +186,12 @@ function unicodeToPlain(str) {
   return result;
 }
 
+// Repairs only broken (mojibake) text. Normal Bengali or fancy text is left as it is.
 function safeStr(str) {
-  return str == null ? '' : String(str);
+  if (!str) return '';
+  if ([...str].some(c => c.codePointAt(0) > 0xFF)) return str;
+  const decoded = Buffer.from(str, 'latin1').toString('utf8');
+  return decoded.includes('\uFFFD') ? str : decoded;
 }
 
 function readableText(str) {
@@ -213,35 +237,25 @@ function fitText(ctx, text, maxPx, maxSize = 34, minSize = 14, bold = true) {
     ctx.font = `${w} ${size}px "Segoe UI", Arial`;
   }
   if (ctx.measureText(t).width > maxPx) {
-    while (ctx.measureText(t + '…').width > maxPx && t.length > 1) t = t.slice(0, -1);
-    t += '…';
+    const chars = Array.from(t);
+    while (chars.length > 1 && ctx.measureText(chars.join('') + '…').width > maxPx) chars.pop();
+    t = chars.join('') + '…';
   }
   return { text: t, size };
 }
 
 async function createWelcomeCard({
   userName, threadName, memberCount,
-  inviterName, newUserID, inviterID, threadID, api
+  inviterName, newUserID, inviterID, threadID, api, usersData
 }) {
   const W = 1200, H = 630;
   const canvas = createCanvas(W, H);
   const ctx    = canvas.getContext('2d');
 
-  async function loadProfile(uid) {
-    if (!uid || !/^[0-9]{6,}$/.test(String(uid))) return null;
-    try {
-      const buffer = await getAvatarBuffer(api, uid);
-      return await loadImage(buffer);
-    } catch (error) {
-      console.warn("[WELCOME] Profile photo unavailable for", uid, error.message);
-      return null;
-    }
-  }
-
   const [newUserImg, inviterImg, groupImg] = await Promise.all([
-    loadProfile(newUserID),
-    loadProfile(inviterID),
-    getGroupImage(threadID, api).then(b => b ? loadImage(b).catch(() => null) : null)
+    loadProfile(newUserID, api, usersData),
+    loadProfile(inviterID, api, usersData),
+    getGroupImage(threadID, api)
   ]);
 
   const safeUser    = readableText(userName);
@@ -260,7 +274,7 @@ async function createWelcomeCard({
   }
 
   const splitX = Math.round(W * 0.385);
-  const PAD    = 44;  
+  const PAD    = 44;
 
   ctx.fillStyle = '#0d0d16';
   ctx.fillRect(0, 0, splitX, H);
@@ -308,7 +322,6 @@ async function createWelcomeCard({
   ctx.textAlign = 'center';
   ctx.font      = '600 17px "Segoe UI", Arial';
   ctx.fillStyle = 'rgba(46,204,113,0.85)';
-  ctx.letterSpacing = '2px';
   ctx.fillText('N E W   M E M B E R', leftCX, 50);
   ctx.restore();
 
@@ -329,8 +342,8 @@ async function createWelcomeCard({
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `bold ${Math.round(avatarR * 0.7)}px Arial`;
-    ctx.fillStyle = 'rgba(255,255,255,0.15)';
-    ctx.fillText('👤', leftCX, avatarY);
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillText('?', leftCX, avatarY);
     ctx.restore();
   }
 
@@ -379,8 +392,7 @@ async function createWelcomeCard({
   }
 
   const rX     = splitX + PAD;
-  const rRight = W - PAD;         
-  const rW     = rRight - rX;     
+  const rRight = W - PAD;
 
   ctx.save();
   ctx.textAlign = 'left';
@@ -400,7 +412,7 @@ async function createWelcomeCard({
   ctx.restore();
 
   const groupSecY = 155;
-  const gAvSize   = 90;   
+  const gAvSize   = 90;
 
   ctx.save();
   ctx.textAlign = 'left'; ctx.font = '500 12px "Segoe UI", Arial';
@@ -425,15 +437,15 @@ async function createWelcomeCard({
     roundRect(ctx, gAx, gAy, gAvSize, gAvSize, 16); ctx.fill();
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '44px Arial'; ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    ctx.fillText('🏠', gAx + gAvSize / 2, gAy + gAvSize / 2);
+    ctx.font = '44px Arial'; ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillText('G', gAx + gAvSize / 2, gAy + gAvSize / 2);
     ctx.restore();
   }
 
   {
     const gTx  = gAx + gAvSize + 20;
-    const gTw  = rRight - gTx;          
-    const gTcY = gAy + gAvSize / 2;     
+    const gTw  = rRight - gTx;
+    const gTcY = gAy + gAvSize / 2;
 
     ctx.save();
     ctx.textAlign = 'left';
@@ -456,7 +468,7 @@ async function createWelcomeCard({
   }
 
   const invSecY  = gAy + gAvSize + 40;
-  const invAvR   = 52;  
+  const invAvR   = 52;
 
   ctx.save();
   ctx.textAlign = 'left'; ctx.font = '500 12px "Segoe UI", Arial';
@@ -480,8 +492,8 @@ async function createWelcomeCard({
     ctx.beginPath(); ctx.arc(invCX, invCY, invAvR, 0, Math.PI * 2); ctx.fill();
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '34px Arial'; ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    ctx.fillText('👤', invCX, invCY);
+    ctx.font = '34px Arial'; ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillText('?', invCX, invCY);
     ctx.restore();
   }
 
@@ -500,7 +512,7 @@ async function createWelcomeCard({
 
   {
     const blockY = invAy + invAvR * 2 + 32;
-    const blockH = H - blockY - 44;  
+    const blockH = H - blockY - 44;
 
     {
       const g = ctx.createLinearGradient(rX, 0, rRight, 0);
@@ -535,17 +547,17 @@ async function createWelcomeCard({
     pGrad.addColorStop(1, 'rgba(46,204,113,1)');
     ctx.fillStyle = pGrad;
     ctx.shadowColor = 'rgba(100,200,255,0.55)'; ctx.shadowBlur = 16;
-    ctx.fillText('Powered By 𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡', cx, cy + 8);
+    ctx.fillText('Powered By MD SHAKIL HOSSEN', cx, cy + 8);
     ctx.restore();
   }
 
   ctx.save();
   ctx.textAlign = 'right'; ctx.font = '400 14px "Segoe UI", Arial';
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
-  ctx.fillText('Enjoy your stay ✨', W - 28, H - 20);
+  ctx.fillText('Enjoy your stay', W - 28, H - 20);
   ctx.restore();
 
-  const tempPath = path.join(__dirname, `temp_welcome_${Date.now()}.png`);
+  const tempPath = path.join(__dirname, `temp_welcome_${newUserID}_${Date.now()}.png`);
   await fs.writeFile(tempPath, canvas.toBuffer('image/png'));
   return tempPath;
-  }
+}
