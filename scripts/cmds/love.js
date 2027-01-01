@@ -1,196 +1,178 @@
-const axios = require("axios");                                                
-const { createCanvas, loadImage } = require("canvas");                                                
-const fs = require("fs");                                                
+const axios = require("axios");
+const { createCanvas, loadImage } = require("canvas");
+const fs = require("fs");
 const path = require("path");
-const { getTargetUID } = require("../../system/TargetResolver");                                                
-                                                
-module.exports = {                                                
-config: {                                                
-name: "love",                                                
-aliases: ["bf","gf"],                                                
-author: "MD_SHAKIL",                                                
-version: "1.0.0",                                                
-role: 0,                                                
-category: "love",                                                
-shortDescription: "🎀 Find your perfect gf/bf!",                                                
-longDescription: "Premium soulmate match card",                                                
-guide: "{p}{n} @mention"                                                
-},                                                
-                                                
-onStart: async function ({ api, event, usersData }) {                                                
-try {                                                
-                                                
-const senderData = await usersData.get(event.senderID);                                                
-let senderName = (senderData && senderData.name) ? senderData.name : "MD_SHAKIL";                                                   
-const threadData = await api.getThreadInfo(event.threadID);                                                
-const users = threadData.userInfo;                                                
-                                                
-const mentionID = getTargetUID(event);
-if (!mentionID) {
-  return api.sendMessage("⚠️ একজনকে mention করুন অথবা কোনো মেসেজে reply দিন!", event.threadID, event.messageID);
-}                                                
-const selectedMatch = users.find(u => u.id == mentionID);                                                
-                                                
-if (!selectedMatch) {                                                
-  return api.sendMessage("❌ user পাওয়া যায়নি!", event.threadID, event.messageID);                                                
-}                                                
-                                                
-let matchName = (selectedMatch && selectedMatch.name) ? selectedMatch.name : "Unknown";                                                   
-const width = 1200;                                                
-const height = 750;                                                
-const canvas = createCanvas(width, height);                                                
-const ctx = canvas.getContext("2d");                                                
-                                                
-// 🌌 background                                                
-const gradient = ctx.createLinearGradient(0, 0, width, height);                                                
-gradient.addColorStop(0, "#0f172a");                                                
-gradient.addColorStop(0.5, "#1e293b");                                                
-gradient.addColorStop(1, "#020617");                                                
-ctx.fillStyle = gradient;                                                
-ctx.fillRect(0, 0, width, height);                                                
-                                                
-function drawFlower(x, y, r) {                
-  ctx.fillStyle = "rgba(255,192,203,0.25)";                
-  for (let i = 0; i < 5; i++) {                
-    const angle = (Math.PI * 2 / 5) * i;                
-    ctx.beginPath();                
-    ctx.arc(x + Math.cos(angle) * r, y + Math.sin(angle) * r, r/3, 0, Math.PI*2);                
-    ctx.fill();                
-  }                
-  ctx.beginPath();                
-  ctx.arc(x, y, r/3, 0, Math.PI*2);                
-  ctx.fillStyle = "rgba(255,215,0,0.3)";                
-  ctx.fill();                
-}                
-                
-for (let i = 0; i < 18; i++) {                
-  drawFlower(Math.random()*width, Math.random()*height, 18);                
-}                
-                                                
-for (let i = 0; i < 6; i++) {                                                
-  ctx.beginPath();                                                
-  ctx.arc(Math.random()*width, Math.random()*height, 150, 0, Math.PI*2);                                                
-  ctx.fillStyle = "rgba(255,215,0,0.05)";                                                
-  ctx.fill();                                                
-}                                                
-                                                
-ctx.font = "bold 60px Arial";                                                
-ctx.fillStyle = "#ffffff";                                                
-ctx.fillText("✦ SOULMATES ✦", width/2 - 280, 70);                                                
-                                                
-const senderAvatar = await loadImage(                                                
-  `https://graph.facebook.com/${event.senderID}/picture?width=720&height=720&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`                                                
-);                                                
-                                                
-const partnerAvatar = await loadImage(                                                
-  `https://graph.facebook.com/${selectedMatch.id}/picture?width=720&height=720&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`                                                
-);                                                
-                                                
-function drawLuxuryCircle(img, x, y, size) {                                                
-  ctx.save();                                                
-  ctx.shadowColor = "#ffd700";                                                
-  ctx.shadowBlur = 25;                                                
-                                                
-  ctx.beginPath();                                                
-  ctx.arc(x + size/2, y + size/2, size/2 + 6, 0, Math.PI*2);                                                
-  ctx.strokeStyle = "#ffd700";                                                
-  ctx.lineWidth = 4;                                                
-  ctx.stroke();                                                
-                                                
-  ctx.beginPath();                                                
-  ctx.arc(x + size/2, y + size/2, size/2 + 2, 0, Math.PI*2);                                                
-  ctx.strokeStyle = "#ffffff";                                                
-  ctx.lineWidth = 2;                                                
-  ctx.stroke();                                                
-                                                
-  ctx.restore();                                                
-                                                
-  ctx.save();                                                
-  ctx.beginPath();                                                
-  ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI*2);                                                
-  ctx.clip();                                                
-  ctx.drawImage(img, x, y, size, size);                                                
-  ctx.restore();                                                
-}                                                
-                                                
-drawLuxuryCircle(senderAvatar, 150, 180, 240);                                                
-drawLuxuryCircle(partnerAvatar, width - 390, 180, 240);                                                
-                                                
-function sparkle(x, y) {                
-  ctx.fillStyle = "#ffffff";                
-  ctx.beginPath();                
-  ctx.arc(x, y, 4, 0, Math.PI*2);                
-  ctx.fill();                
-                
-  ctx.fillStyle = "#ffd700";                
-  ctx.beginPath();                
-  ctx.arc(x + 6, y + 6, 2, 0, Math.PI*2);                
-  ctx.fill();                
-}                
-                                                
-function drawNameBox(name, x, y) {                                                
-  const boxWidth = 280;                                                
-  const boxHeight = 60;                                                
-                                                
-  ctx.fillStyle = "rgba(0,0,0,0.6)";                                                
-  ctx.beginPath();                                                
-  ctx.roundRect(x, y, boxWidth, boxHeight, 20);                                                
-  ctx.fill();                                                
-                                                
-  ctx.strokeStyle = "#ffd700";                                                
-  ctx.lineWidth = 2;                                                
-  ctx.stroke();                                                
-                                                
-  sparkle(x, y);                
-  sparkle(x + boxWidth, y);                
-  sparkle(x, y + boxHeight);                
-  sparkle(x + boxWidth, y + boxHeight);                
-                                                
-  ctx.font = "bold 26px Arial";                                                
-  ctx.fillStyle = "#ffffff";                                                
-  let textWidth = ctx.measureText(name).width;                                                
-  ctx.fillText(name, x + (boxWidth - textWidth)/2, y + 38);                                                
-}                                                
-                                                
-drawNameBox(senderName, 130, 450);                                                
-drawNameBox(matchName, width - 410, 450);                                                
-                                                
-ctx.font = "bold 160px Arial";                                                
-ctx.fillStyle = "#ff4d6d";                                                
-ctx.shadowColor = "#ff4d6d";                                                
-ctx.shadowBlur = 40;                                                
-ctx.fillText("💘", width/2 - 80, 330);                                                
-ctx.shadowBlur = 0;                                                
-                                                
-const lovePercent = Math.floor(Math.random() * 31) + 70;                                                
-                                                
-ctx.font = "bold 40px Arial";                                                
-ctx.fillStyle = "#ffd700";                                                
-ctx.shadowColor = "#ffffff";                                                
-ctx.shadowBlur = 15;                                                
-ctx.fillText(`♡ ${lovePercent}% MATCH ♡`, width/2 - 180, 580);                                                
-ctx.shadowBlur = 0;                                                
-                                                
-const outputPath = path.join(__dirname, "gf_card.png");                                                
-const out = fs.createWriteStream(outputPath);                                                
-const stream = canvas.createPNGStream();                                                
-stream.pipe(out);                                                
-                                                
-out.on("finish", () => {                                                
-  api.sendMessage(                                                
-    { 
-      body: `💖 ʟᴏᴠᴇ ᴍᴀᴛᴄʜ ʀᴇꜱᴜʟᴛ 💖\n\n👤→${senderName} 💞 ${matchName}\n✨→ᴍᴀᴛᴄʜ> (${lovePercent}%)`,
-      attachment: fs.createReadStream(outputPath) 
-    },                                                
-    event.threadID,                                                
-    () => fs.unlinkSync(outputPath),                                                
-    event.messageID                                                
-  );                                                
-});                                                
-                                                
-} catch (error) {                                                
-  api.sendMessage("❌ Error:\n" + error.message, event.threadID, event.messageID);                                                
-}                                                
-                                                
-},                                                
+
+// Reply > mention > UID
+function findTarget(event, args) {
+  if (event.type === "message_reply" && event.messageReply) {
+    return event.messageReply.senderID;
+  }
+  const mentioned = Object.keys(event.mentions || {});
+  if (mentioned.length) return mentioned[0];
+  return args.find(a => /^\d{6,}$/.test(a)) || null;
+}
+
+async function getAvatar(api, usersData, uid) {
+  const sources = [
+    () => usersData.getAvatarUrl(uid),
+    async () => (await api.getUserInfo(uid))[uid].thumbSrc
+  ];
+  for (const getUrl of sources) {
+    try {
+      const url = await getUrl();
+      if (!url) continue;
+      const res = await axios.get(url, { responseType: "arraybuffer", timeout: 15000 });
+      return await loadImage(Buffer.from(res.data));
+    } catch (e) {
+      console.error("[love] avatar failed:", uid, e.message);
+    }
+  }
+  return null;
+}
+
+function drawFlower(ctx, x, y, r) {
+  ctx.fillStyle = "rgba(255,192,203,0.25)";
+  for (let i = 0; i < 5; i++) {
+    const a = (Math.PI * 2 / 5) * i;
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r / 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, r / 3, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,215,0,0.3)";
+  ctx.fill();
+}
+
+function drawAvatar(ctx, img, x, y, r, name) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.clip();
+  if (img) {
+    ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+  } else {
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = "#f472b6";
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 38px sans-serif";
+  ctx.fillText(name, x, y + r + 70, 420);
+}
+
+function drawHeart(ctx, x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.9);
+  ctx.bezierCurveTo(x - s * 1.6, y - s * 0.1, x - s * 0.8, y - s * 1.2, x, y - s * 0.4);
+  ctx.bezierCurveTo(x + s * 0.8, y - s * 1.2, x + s * 1.6, y - s * 0.1, x, y + s * 0.9);
+  ctx.fillStyle = "#e11d48";
+  ctx.fill();
+}
+
+module.exports = {
+  config: {
+    name: "love",
+    aliases: ["bf", "gf"],
+    author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
+    version: "1.2.0",
+    role: 0,
+    countDown: 5,
+    category: "love",
+    shortDescription: "🎀 Find your perfect gf/bf!",
+    longDescription: "Premium soulmate match card",
+    guide: "{p}{n} @mention | reply | UID"
+  },
+
+  onStart: async function ({ api, event, usersData, args }) {
+    const { threadID, messageID, senderID } = event;
+    let filePath;
+
+    try {
+      const targetID = findTarget(event, args);
+      if (!targetID) {
+        return api.sendMessage("⚠️ একজনকে mention করুন অথবা কোনো মেসেজে reply দিন!", threadID, messageID);
+      }
+      if (targetID == senderID) {
+        return api.sendMessage("😅 নিজেকে বাদে অন্য কাউকে mention করুন!", threadID, messageID);
+      }
+
+      const senderName = (await usersData.getName(senderID)) || "Unknown";
+      const matchName = (await usersData.getName(targetID)) || "Unknown";
+      const [senderImg, matchImg] = await Promise.all([
+        getAvatar(api, usersData, senderID),
+        getAvatar(api, usersData, targetID)
+      ]);
+
+      const width = 1200;
+      const height = 750;
+      const canvas = createCanvas(width, height);
+      const ctx = canvas.getContext("2d");
+
+      const gradient = ctx.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, "#0f172a");
+      gradient.addColorStop(0.5, "#1e293b");
+      gradient.addColorStop(1, "#020617");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+
+      for (let i = 0; i < 18; i++) {
+        drawFlower(ctx, Math.random() * width, Math.random() * height, 18);
+      }
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.arc(Math.random() * width, Math.random() * height, 150, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,215,0,0.05)";
+        ctx.fill();
+      }
+
+      const percent = Math.floor(Math.random() * 51) + 50; // 50-100
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fbcfe8";
+      ctx.font = "bold 60px sans-serif";
+      ctx.fillText("SOULMATE MATCH", width / 2, 110);
+
+      drawAvatar(ctx, senderImg, 280, 380, 170, senderName);
+      drawAvatar(ctx, matchImg, 920, 380, 170, matchName);
+      drawHeart(ctx, width / 2, 360, 90);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 70px sans-serif";
+      ctx.fillText(`${percent}%`, width / 2, 550);
+
+      const cacheDir = path.join(__dirname, "cache");
+      fs.mkdirSync(cacheDir, { recursive: true });
+      filePath = path.join(cacheDir, `love_${messageID.replace(/\W/g, "")}.png`);
+      fs.writeFileSync(filePath, canvas.toBuffer("image/png"));
+
+      const cleanup = () => fs.unlink(filePath, () => {});
+
+      return api.sendMessage(
+        {
+          body: `💞 ${senderName} ❤️ ${matchName}\n💘 Love Match: ${percent}%`,
+          mentions: [
+            { tag: senderName, id: senderID },
+            { tag: matchName, id: targetID }
+          ],
+          attachment: fs.createReadStream(filePath)
+        },
+        threadID,
+        cleanup,
+        messageID
+      );
+    } catch (err) {
+      console.error("[love]", err);
+      if (filePath) fs.unlink(filePath, () => {});
+      return api.sendMessage(`❌ Error: ${err.message}`, threadID, messageID);
+    }
+  }
 };
