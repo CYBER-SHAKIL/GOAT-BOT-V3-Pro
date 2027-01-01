@@ -54,27 +54,29 @@ module.exports = {
 
     const actorID = String(event.author || logData.actorFbId || logData.removedBy || "").trim();
     const isKicked = Boolean(actorID && actorID !== uid);
-    const shortName = userName.length > 13 ? userName.slice(0, 12) + "…" : userName;
+    const boldName = value => String(value).replace(/[A-Za-z0-9]/g, ch => {
+      const normal = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      const bold = "𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵";
+      return bold[normal.indexOf(ch)] || ch;
+    });
+    const displayName = boldName(userName);
     const leaveMessage = isKicked
       ? [
-          "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮",
-          "┃ " + shortName + "-এর Group",
-          "┃ journey এখানেই শেষ! 😏",
-          "┃ ভাই, তোমার drama-র",
-          "┃ episode অনেক হলো —",
-          "┃ এবার group-কে একটু",
-          "┃ শান্তিতে থাকতে দাও! 😂",
-          "╰━━━━━━━━━━━━━━━━━━━╯"
-        ].join("\n")
+          "🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧",
+          "👤 " + displayName + "-এর 𝗚𝗿𝗼𝘂𝗽",
+          "😏 𝗝𝗼𝘂𝗿𝗻𝗲𝘆 এখানেই শেষ!",
+          "🎭 ভাই, তোমার 𝗱𝗿𝗮𝗺𝗮-র",
+          "⏳ 𝗘𝗽𝗶𝘀𝗼𝗱𝗲 অনেক হলো —",
+          "😂 এবার group-কে একটু শান্তিতে থাকতে দাও!"
+        ].join("\\n")
       : [
-          "╭━━〔 🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘 〕━━╮",
-          "┃ " + shortName + " চুপিচুপি group ছেড়ে গেল! 😂",
-          "┃ ভাবছিলে কেউ notice করবে না?",
-          "┃ আরে ভাই, exit নিলেও খবর আসে! 🤣",
-          "┃ যাও, ঘুরে এসো — দরজা খোলা,",
-          "┃ তবে comeback-এ মিষ্টি নিয়ে এসো! 😜",
-          "╰━━━━━━━━━━━━━━━━━━━━╯"
-        ].join("\n");
+          "🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘",
+          "👤 " + displayName + " চুপিচুপি 𝗴𝗿𝗼𝘂𝗽 ছেড়ে গেল! 😂",
+          "👀 ভাবছিলে কেউ 𝗻𝗼𝘁𝗶𝗰𝗲 করবে না?",
+          "🤣 আরে ভাই, 𝗲𝘅𝗶𝘁 নিলেও খবর আসে!",
+          "🚪 যাও, ঘুরে এসো — দরজা খোলা,",
+          "😜 তবে 𝗰𝗼𝗺𝗲𝗯𝗮𝗰𝗸-এ মিষ্টি নিয়ে এসো!"
+        ].join("\\n");
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
