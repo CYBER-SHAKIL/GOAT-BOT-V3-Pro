@@ -56,20 +56,27 @@ module.exports = {
     const isKicked = Boolean(actorID && actorID !== uid);
     const toBold = value => {
       const normal = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-      const bold = "𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵";
+      const bold = Array.from("𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵");
       return Array.from(String(value)).map(ch => {
         const index = normal.indexOf(ch);
-        return index < 0 ? ch : Array.from(bold)[index];
+        return index < 0 ? ch : bold[index];
       }).join("");
     };
-    const nameLine = toBold(userName) + "-এর Group";
-    const wrapLine = (value, max = 29) => {
-      const words = value.split(/\\s+/);
+    const centerLine = value => {
+      const text = String(value);
+      const width = 37;
+      const length = Array.from(text).length;
+      if (length >= width) return text;
+      const left = Math.floor((width - length) / 2);
+      return " ".repeat(left) + text;
+    };
+    const wrapName = value => {
+      const words = String(value).split(/\\s+/);
       const lines = [];
       let line = "";
       for (const word of words) {
         const next = line ? line + " " + word : word;
-        if (Array.from(next).length > max && line) {
+        if (Array.from(next).length > 25 && line) {
           lines.push(line);
           line = word;
         } else line = next;
@@ -77,15 +84,27 @@ module.exports = {
       if (line) lines.push(line);
       return lines;
     };
-    const nameLines = wrapLine(nameLine);
+    const title = isKicked ? "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮" : "╭━━〔 🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘 〕━━╮";
+    const nameLines = wrapName(toBold(userName));
+    const noteLines = isKicked
+      ? [
+          ...nameLines.map(line => line + "-এর Group"),
+          "journey এখানেই শেষ! 😏",
+          "ভাই, তোমার drama-র",
+          "episode অনেক হলো —",
+          "এবার group-কে একটু",
+          "শান্তিতে থাকতে দাও! 😂"
+        ]
+      : [
+          ...nameLines.map(line => line + " চুপিচুপি group ছেড়ে গেল! 😂"),
+          "ভাবছিলে কেউ notice করবে না?",
+          "আরে ভাই, exit নিলেও খবর আসে! 🤣",
+          "যাও, ঘুরে এসো — দরজা খোলা,",
+          "তবে comeback-এ মিষ্টি নিয়ে এসো! 😜"
+        ];
     const leaveMessage = [
-      "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮",
-      ...nameLines.map(line => "┃ " + line),
-      "┃ journey এখানেই শেষ! 😏",
-      "┃ ভাই, তোমার drama-র",
-      "┃ episode অনেক হলো —",
-      "┃ এবার group-কে একটু",
-      "┃ শান্তিতে থাকতে দাও! 😂",
+      title,
+      ...noteLines.map(centerLine),
       "╰━━━━━━━━━━━━━━━━━━━╯"
     ].join("\\n");
 
