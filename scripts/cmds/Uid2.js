@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const path = require("path");
-const axios = require("axios");
-const { createCanvas, loadImage, registerFont } = require("canvas");
+const { createCanvas, loadImage } = require("canvas");
+const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 
 module.exports = {
@@ -26,7 +26,8 @@ en: "{pn} [mention | reply | leave blank]"
 
 onStart: async function ({ api, event, args, usersData }) {
 const { threadID, messageID, senderID, type, messageReply, mentions } = event;
-const cachePath = path.join(__dirname, "cache", "uid_card.png");
+const cacheDir = path.join(__dirname, "cache");
+const cachePath = path.join(cacheDir, `uid_card_${Date.now()}.png`);
 
 
 // 1. Find Target User ID
@@ -54,6 +55,8 @@ const userData = await usersData.get(targetID);
 const name = userData.name || "Unknown User";
 const username = name.toUpperCase();
 
+
+await fs.ensureDir(cacheDir);
 
 // 3. Setup Canvas (1200x500 - High Quality Banner)
 const width = 1200;
@@ -110,22 +113,8 @@ ctx.lineTo(width, height - 50);
 ctx.fill();
 
 
-// --- AVATAR HANDLING (Fixes "Profile picture dekhay na") ---
-// We use a high-res public graph token URL or fallback
-const avatarUrl = `https://graph.facebook.com/${targetID}/picture?width=512&height=512&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
-
-// Download Buffer using Axios (Most reliable method)
-let avatarBuffer;
-try {
-const response = await axios.get(avatarUrl, { responseType: "arraybuffer" });
-avatarBuffer = response.data;
-} catch (e) {
-// Fallback if HD fails
-const fallbackUrl = `https://graph.facebook.com/${targetID}/picture?type=large`;
-const response = await axios.get(fallbackUrl, { responseType: "arraybuffer" });
-avatarBuffer = response.data;
-}
-
+// --- AVATAR HANDLING ---
+const avatarBuffer = await getAvatarBuffer(api, targetID);
 const avatarImg = await loadImage(avatarBuffer);
 
 
@@ -203,7 +192,7 @@ api.unsendMessage(processMsg.messageID);
 return api.sendMessage({
 body: ` UID: ${targetID}`,
 attachment: fs.createReadStream(cachePath)
-}, threadID, () => fs.unlinkSync(cachePath), messageID);
+}, threadID, () => fs.remove(cachePath).catch(() => {}), messageID);
 
 
 } catch (error) {
