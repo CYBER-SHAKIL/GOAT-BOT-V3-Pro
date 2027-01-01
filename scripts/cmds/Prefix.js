@@ -16,8 +16,13 @@ const gifs = [
   "T4nc1dC", "wtS2oC0", "ZplnzRl", "Kj9cK5G", "lbaSgl2"
 ].map(id => `https://i.imgur.com/${id}.gif`);
 
+const handled = new Set(); // message IDs already answered
+
 async function sendPrefix({ event, message }) {
-  const { threadID } = event;
+  const { threadID, messageID } = event;
+  if (handled.has(messageID)) return;
+  handled.add(messageID);
+  setTimeout(() => handled.delete(messageID), 60000).unref();
   const systemPrefix = global.GoatBot.config.prefix;
   const boxPrefix = global.utils.getPrefix(threadID);
   const body =
@@ -53,7 +58,6 @@ async function sendPrefix({ event, message }) {
     await message.reply(hasGif ? { body, attachment: fs.createReadStream(gifPath) } : body);
   } catch (error) {
     console.error("[PREFIX] Send failed:", error);
-    await message.reply(body);
   } finally {
     await fs.remove(gifPath).catch(() => {});
   }
@@ -62,7 +66,7 @@ async function sendPrefix({ event, message }) {
 module.exports = {
   config: {
     name: "prefix",
-    version: "1.2.0",
+    version: "1.3.0",
     author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     countDown: 5,
     role: 0,
