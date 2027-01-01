@@ -63,7 +63,7 @@ module.exports = {
       }).join("");
     };
     const wrapName = value => {
-      const words = String(value).trim().split(/\\s+/);
+      const words = String(value).trim().split(/\s+/);
       const lines = [];
       let line = "";
       for (const word of words) {
@@ -104,7 +104,7 @@ module.exports = {
       title,
       ...noteLines.map(centerLine),
       "╰━━━━━━━━━━━━━━━━━━━╯"
-    ].join("\\n");
+    ].join("\n");
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
