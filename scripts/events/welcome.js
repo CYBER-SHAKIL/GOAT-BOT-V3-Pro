@@ -228,7 +228,7 @@ async function createWelcomeCard({
   const ctx    = canvas.getContext('2d');
 
   async function loadProfile(uid) {
-    if (!uid || !/^\\d{6,}$/.test(String(uid))) return null;
+    if (!uid || !/^[0-9]{6,}$/.test(String(uid))) return null;
     try {
       const buffer = await getAvatarBuffer(api, uid);
       return await loadImage(buffer);
