@@ -167,8 +167,7 @@ function unicodeToPlain(str) {
 }
 
 function safeStr(str) {
-  if (!str) return '';
-  try { return Buffer.from(str, 'latin1').toString('utf8'); } catch { return str; }
+  return str == null ? '' : String(str);
 }
 
 function readableText(str) {
