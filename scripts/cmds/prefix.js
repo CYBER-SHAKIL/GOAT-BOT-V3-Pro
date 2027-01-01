@@ -1,185 +1,83 @@
 const fs = require("fs-extra");
 const path = require("path");
-const request = require("request");
+const axios = require("axios");
 
-module.exports.config = {
-  name: "prefix",
-  version: "1.1.0",
-  hasPermssion: 0,
-  credits: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
-  description: "Display the bot's prefix",
-  commandCategory: "Information",
-  usages: "",
-  cooldowns: 5
-};
-
-// Direct link din (.gif .jpg .png .mp4) — video/image o ekhane add korte paren
-const MEDIA_LINKS = [
-  "https://i.imgur.com/GZsIMDD.gif",
-  "https://i.imgur.com/TeCvnYx.gif",
-  "https://i.imgur.com/61hTdN3.gif",
-  "https://i.imgur.com/oYpzLg0.gif",
-  "https://i.imgur.com/MOuHXRh.gif",
-  "https://i.imgur.com/NWrwi30.gif",
-  "https://i.imgur.com/QklhKzM.gif",
-  "https://i.imgur.com/YUKbZeN.gif",
-  "https://i.imgur.com/GPd6rdT.gif",
-  "https://i.imgur.com/DT4rWmV.gif",
-  "https://i.imgur.com/L8C6OKO.gif",
-  "https://i.imgur.com/EJC0nN5.gif",
-  "https://i.imgur.com/1TT7J4s.gif",
-  "https://i.imgur.com/aHExnbz.gif",
-  "https://i.imgur.com/T4nc1dC.gif",
-  "https://i.imgur.com/wtS2oC0.gif",
-  "https://i.imgur.com/ZplnzRl.gif",
-  "https://i.imgur.com/Kj9cK5G.gif",
-  "https://i.imgur.com/lbaSgl2.gif"
-];
-
-const TRIGGERS = new Set([
+const triggerWords = [
   "prefix", "mprefix", "mpre", "bot prefix", "what is the prefix", "bot name",
   "how to use bot", "bot not working", "bot is offline", "prefx", "prfix",
   "perfix", "bot not talking", "where is bot", "bot dead", "bots dead",
   "dấu lệnh", "daulenh", "what prefix", "freefix", "what is bot", "what prefix bot",
   "how use bot", "where are the bots", "where prefix"
-]);
+];
 
-const CACHE_DIR = path.join(__dirname, "cache");
-const LOCAL_DIR = path.join(CACHE_DIR, "prefix_media"); // nijer file ekhane rakhte paren
-const STATE_FILE = path.join(CACHE_DIR, "prefix_state.json");
-const EXT = /\.(gif|jpe?g|png|mp4)$/i;
+const gifs = [
+  "GZsIMDD", "TeCvnYx", "61hTdN3", "oYpzLg0", "MOuHXRh", "NWrwi30", "QklhKzM",
+  "YUKbZeN", "GPd6rdT", "DT4rWmV", "L8C6OKO", "EJC0nN5", "1TT7J4s", "aHExnbz",
+  "T4nc1dC", "wtS2oC0", "ZplnzRl", "Kj9cK5G", "lbaSgl2"
+].map(id => `https://i.imgur.com/${id}.gif`);
 
-let state = null;
-
-function loadState() {
-  if (state) return state;
-  try {
-    state = fs.readJsonSync(STATE_FILE);
-  } catch (e) {
-    state = {};
-  }
-  return state;
-}
-
-function getPool() {
-  fs.ensureDirSync(LOCAL_DIR);
-  const local = fs.readdirSync(LOCAL_DIR)
-    .filter(f => EXT.test(f))
-    .map(f => path.join(LOCAL_DIR, f));
-  return [...new Set([...MEDIA_LINKS, ...local])];
-}
-
-function shuffle(list) {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return list;
-}
-
-// Sob media ekbar kore na jawa porjonto kono ta repeat hobe na
-function nextMedia(threadID) {
-  const all = loadState();
-  const pool = getPool();
-  const info = all[threadID] || { queue: [], last: null };
-  let queue = info.queue.filter(item => pool.includes(item));
-
-  if (!queue.length) {
-    queue = shuffle([...pool]);
-    if (queue.length > 1 && queue[0] === info.last) queue.push(queue.shift());
-  }
-
-  const item = queue.shift();
-  all[threadID] = { queue, last: item };
-  try {
-    fs.outputJsonSync(STATE_FILE, all);
-  } catch (e) {
-    console.log("[prefix] state save error:", e.message);
-  }
-  return item;
-}
-
-function download(url, filePath) {
-  return new Promise((resolve, reject) => {
-    const fail = err => fs.remove(filePath, () => reject(err));
-    const req = request({ url, timeout: 20000, headers: { "User-Agent": "Mozilla/5.0" } });
-
-    req.on("error", fail);
-    req.on("response", res => {
-      const type = res.headers["content-type"] || "";
-      const removed = req.uri.pathname.includes("removed");
-      if (res.statusCode !== 200 || !/^(image|video)\//.test(type) || removed) {
-        req.abort();
-        return fail(new Error("Bad link: " + url));
-      }
-      const file = fs.createWriteStream(filePath);
-      file.on("error", fail);
-      file.on("finish", () => resolve(filePath));
-      res.on("error", fail);
-      res.on("aborted", () => fail(new Error("Download incomplete: " + url)));
-      req.pipe(file);
-    });
-  });
-}
-
-async function sendPrefix(api, event) {
-  const { threadID, messageID } = event;
-  const threadData = global.data.threadData;
-  const setting = threadData.get(String(threadID)) || threadData.get(parseInt(threadID)) || {};
-  const systemPrefix = global.config.PREFIX;
-  const boxPrefix = setting.PREFIX || systemPrefix;
-
+async function sendPrefix({ event, message }) {
+  const { threadID } = event;
+  const systemPrefix = global.GoatBot.config.prefix;
+  const boxPrefix = global.utils.getPrefix(threadID);
   const body =
     `🌐 𝗦𝘆𝘀𝘁𝗲𝗺 𝗽𝗿𝗲𝗳𝗶𝘅: ${systemPrefix}\n` +
     `🛸 𝗬𝗼𝘂𝗿 𝗯𝗼𝘅 𝗰𝗵𝗮𝘁 𝗽𝗿𝗲𝗳𝗶𝘅: ${boxPrefix}`;
 
-  // Kono link noshto hole porer ta try korbe
-  for (let i = 0; i < 3; i++) {
-    const item = nextMedia(threadID);
-    if (!item) break;
+  const cacheDir = path.join(__dirname, "cache");
+  const gifPath = path.join(cacheDir, `prefix_${threadID}_${Date.now()}.gif`);
 
-    let filePath = item;
-    let isTemp = false;
+  // Tries up to 5 different GIFs, because some links can be dead or blocked.
+  const picks = [...gifs].sort(() => Math.random() - 0.5).slice(0, 5);
+  let hasGif = false;
+
+  for (const url of picks) {
     try {
-      if (item.startsWith("http")) {
-        const ext = (item.split("?")[0].match(EXT) || [".gif"])[0];
-        filePath = path.join(CACHE_DIR, `prefix_${Date.now()}_${Math.floor(Math.random() * 1e6)}${ext}`);
-        await download(item, filePath);
-        isTemp = true;
-      }
-
-      return api.sendMessage(
-        { body, attachment: fs.createReadStream(filePath) },
-        threadID,
-        err => {
-          if (err) {
-            console.log("[prefix] send error:", err);
-            api.sendMessage(body, threadID);
-          }
-          if (isTemp) fs.remove(filePath, () => {});
-        },
-        messageID
-      );
-    } catch (e) {
-      console.log("[prefix]", e.message);
+      const res = await axios.get(url, {
+        responseType: "arraybuffer",
+        timeout: 10000,
+        headers: { "User-Agent": "Mozilla/5.0" }
+      });
+      const data = Buffer.from(res.data);
+      if (data.toString("ascii", 0, 3) !== "GIF") throw new Error("not a GIF file");
+      await fs.ensureDir(cacheDir);
+      await fs.writeFile(gifPath, data);
+      hasGif = true;
+      break;
+    } catch (error) {
+      console.error(`[PREFIX] GIF failed (${url}):`, error.message);
     }
   }
 
-  // Media na pawa gele shudhu text
-  return api.sendMessage(body, threadID, messageID);
+  try {
+    await message.reply(hasGif ? { body, attachment: fs.createReadStream(gifPath) } : body);
+  } catch (error) {
+    console.error("[PREFIX] Send failed:", error);
+    await message.reply(body);
+  } finally {
+    await fs.remove(gifPath).catch(() => {});
+  }
 }
 
-module.exports.handleEvent = async ({ event, api }) => {
-  if (!event.body) return;
+module.exports = {
+  config: {
+    name: "prefix",
+    version: "1.2.0",
+    author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
+    countDown: 5,
+    role: 0,
+    shortDescription: { en: "Display the bot's prefix" },
+    category: "info",
+    guide: { en: "{pn}" }
+  },
 
-  const text = event.body.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
-  if (!TRIGGERS.has(text)) return;
+  onStart: async function ({ event, message }) {
+    return sendPrefix({ event, message });
+  },
 
-  try {
-    await sendPrefix(api, event);
-  } catch (e) {
-    console.log("[prefix]", e);
+  onChat: async function ({ event, message }) {
+    const text = (event.body || "").trim().toLowerCase();
+    if (!triggerWords.includes(text)) return;
+    return sendPrefix({ event, message });
   }
 };
-
-module.exports.run = async ({ event, api }) => sendPrefix(api, event);
