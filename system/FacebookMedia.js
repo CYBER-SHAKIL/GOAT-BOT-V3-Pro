@@ -1,37 +1,62 @@
 'use strict';
+
 const axios = require('axios');
-function collectUser(info, id) {
+const { Jimp } = require('jimp');
+
+function getUserRecord(info, id) {
   if (!info) return null;
   if (Array.isArray(info)) return info.find(item => String(item?.id || item?.userID || item?.uid || '') === id) || info[0] || null;
-  return info[id] || info[Number(id)] || info.user || info;
+  return info[id] || info[Number(id)] || info.user || null;
 }
+
+function addImageUrl(urls, value) {
+  if (typeof value === 'string' && /^https?:\/\//i.test(value.trim())) urls.push(value.trim());
+}
+
 async function getAvatarBuffer(api, uid) {
   const id = String(uid || '').trim();
   if (!/^[0-9]{6,}$/.test(id)) throw new Error('Invalid Facebook user ID');
+
   const urls = [];
   if (api && typeof api.getUserInfo === 'function') {
-    for (const arg of [[id], id]) {
-      try {
-        const user = collectUser(await api.getUserInfo(arg), id);
-        for (const value of [user?.thumbSrc, user?.profileUrl, user?.photoUrl, user?.profilePic, user?.avatar]) {
-          if (typeof value === 'string' && value.startsWith('http')) urls.push(value);
-        }
-        if (urls.length) break;
-      } catch (_) {}
+    try {
+      const user = getUserRecord(await api.getUserInfo([id]), id);
+      addImageUrl(urls, user?.thumbSrc);
+      addImageUrl(urls, user?.profileUrl);
+      addImageUrl(urls, user?.photoUrl);
+      addImageUrl(urls, user?.profilePic);
+      addImageUrl(urls, user?.avatar);
+    } catch (error) {
+      console.warn('[FacebookMedia] getUserInfo failed:', error.message);
     }
   }
-  urls.push('https://graph.facebook.com/' + id + '/picture?width=720&height=720', 'https://graph.facebook.com/' + id + '/picture?type=large');
+
+  urls.push(
+    'https://graph.facebook.com/' + id + '/picture?width=720&height=720',
+    'https://graph.facebook.com/' + id + '/picture?type=large'
+  );
+
   let lastError;
   for (const url of [...new Set(urls)]) {
     try {
-      const response = await axios.get(url, { responseType: 'arraybuffer', timeout: 15000, maxRedirects: 5, headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*,*/*;q=0.8' } });
-      const buffer = Buffer.from(response.data || []);
-      const type = String(response.headers?.['content-type'] || '').toLowerCase();
-      const signatureOK = buffer.length > 1000 && ((buffer[0] === 255 && buffer[1] === 216) || (buffer[0] === 137 && buffer[1] === 80 && buffer[2] === 78 && buffer[3] === 71) || (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') || buffer.toString('ascii', 0, 3) === 'GIF');
-      if (signatureOK && (!type || type.startsWith('image/'))) return buffer;
-      throw new Error('Response was not a supported image');
-    } catch (error) { lastError = error; }
+      const response = await axios.get(url, {
+        responseType: 'arraybuffer',
+        timeout: 15000,
+        maxRedirects: 8,
+        headers: { 'User-Agent': 'Mozilla/5.0' }
+      });
+      const source = Buffer.from(response.data || []);
+      if (source.length < 1000) throw new Error('Image response is empty or too small');
+      const image = await Jimp.read(source);
+      const png = await image.getBuffer('image/png');
+      if (!png || png.length < 1000) throw new Error('Could not convert profile photo to PNG');
+      return png;
+    } catch (error) {
+      lastError = error;
+      console.warn('[FacebookMedia] Avatar source failed:', error.message);
+    }
   }
-  throw new Error('Could not load Facebook profile photo: ' + (lastError?.message || 'No image URL available'));
+  throw new Error('Could not load profile photo for UID ' + id + ': ' + (lastError?.message || 'No usable photo URL'));
 }
+
 module.exports = { getAvatarBuffer };
