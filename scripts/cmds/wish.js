@@ -5,6 +5,21 @@ const { loadImage, createCanvas } = require("canvas");
 
 const ACCESS_TOKEN = "6628568379%7Cc1e620fa708a1d5696fb991c1bde5662";
 
+// Used when "@name" is in the text but Messenger sent no mention data.
+function findByName(text, users = []) {
+  const clean = value => String(value || "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+  let rest = clean(text);
+  const found = [];
+  const names = [...new Set(users.map(u => clean(u.name)).filter(Boolean))].sort((a, b) => b.length - a.length);
+  for (const name of names) {
+    if (!rest.includes("@" + name)) continue;
+    const same = users.filter(u => clean(u.name) === name);
+    if (same.length === 1) found.push(String(same[0].id)); // same name twice: do not guess
+    rest = rest.split("@" + name).join(" ");
+  }
+  return found;
+}
+
 async function fetchImage(url) {
   const res = await axios.get(url, { responseType: "arraybuffer", timeout: 15000 });
   return loadImage(Buffer.from(res.data));
@@ -144,7 +159,7 @@ function drawCard(avatar, name, sender) {
 module.exports = {
   config: {
     name: "wish",
-    version: "3.0",
+    version: "3.1",
     author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     role: 0,
     shortDescription: "Beautiful happy birthday wish",
@@ -164,9 +179,17 @@ module.exports = {
     try {
       // Reply comes first, then mention, then UID, otherwise the sender.
       let targetID = senderID;
-      if (type === "message_reply" && messageReply) targetID = messageReply.senderID;
-      else if (Object.keys(mentions).length) targetID = Object.keys(mentions)[0];
-      else if (/^\d{6,}$/.test(args[0] || "")) targetID = args[0];
+      const text = args.join(" ");
+      if (Object.keys(mentions).length) targetID = Object.keys(mentions)[0];
+      else if (messageReply?.senderID) targetID = messageReply.senderID;
+      else if (text.includes("@")) {
+        const info = await api.getThreadInfo(threadID);
+        targetID = findByName(text, info.userInfo)[0];
+        if (!targetID) {
+          console.log("[wish] mention not found:", type, mentions, args);
+          return api.sendMessage("⚠️ Mention ta dhora jay ni. Tar message e reply diye wish likhun.", threadID, messageID);
+        }
+      } else if (/^\d{6,}$/.test(args[0] || "")) targetID = args[0];
 
       const targetName = (await usersData.getName(targetID)) || "Friend";
       const senderName = (await usersData.getName(senderID)) || "Friend";
