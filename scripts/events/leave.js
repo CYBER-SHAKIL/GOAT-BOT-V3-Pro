@@ -1,7 +1,10 @@
 const fs = require("fs-extra");
 const path = require("path");
+const axios = require("axios");
 const { createCanvas, loadImage } = require("canvas");
 const { getAvatarBuffer } = require("../../system/FacebookMedia");
+
+const ACCESS_TOKEN = "6628568379%7Cc1e620fa708a1d5696fb991c1bde5662";
 
 function sendMessage(api, payload, threadID, messageID) {
   return new Promise((resolve, reject) => {
@@ -9,10 +12,43 @@ function sendMessage(api, payload, threadID, messageID) {
   });
 }
 
+async function download(url) {
+  const res = await axios.get(url, { responseType: "arraybuffer", timeout: 10000 });
+  return Buffer.from(res.data);
+}
+
+// Tries each source in turn; the default silhouette from Graph is skipped.
+async function loadAvatar(api, uid, usersData) {
+  const graph = `https://graph.facebook.com/${uid}/picture?width=512&height=512&access_token=${ACCESS_TOKEN}`;
+  const sources = [
+    ["graph", async () => {
+      const res = await axios.get(graph + "&redirect=false", { timeout: 10000 });
+      const data = res.data && res.data.data;
+      if (!data || data.is_silhouette || !data.url) throw new Error("no real photo");
+      return download(data.url);
+    }],
+    ["userInfo", async () => {
+      const info = await api.getUserInfo([uid]);
+      return download(info[uid].thumbSrc);
+    }],
+    ["usersData", async () => download(await usersData.getAvatarUrl(uid))],
+    ["FacebookMedia", async () => getAvatarBuffer(api, uid)]
+  ];
+
+  for (const [name, getBuffer] of sources) {
+    try {
+      return await loadImage(await getBuffer());
+    } catch (error) {
+      console.warn(`[LEAVE] Avatar source ${name} failed for ${uid}:`, error.message);
+    }
+  }
+  return null;
+}
+
 module.exports = {
   config: {
     name: "leave",
-    version: "3.2",
+    version: "3.3",
     author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     category: "events"
   },
@@ -62,50 +98,34 @@ module.exports = {
         return index < 0 ? ch : bold[index];
       }).join("");
     };
-    const wrapName = value => {
-      const words = String(value).trim().split(/\s+/);
-      const lines = [];
-      let line = "";
-      for (const word of words) {
-        const next = line ? line + " " + word : word;
-        if (Array.from(next).length > 25 && line) {
-          lines.push(line);
-          line = word;
-        } else line = next;
-      }
-      if (line) lines.push(line);
-      return lines;
-    };
-    const centerLine = value => {
-      const text = String(value);
-      const width = 27;
-      const length = Array.from(text).length;
-      return length >= width ? text : " ".repeat(Math.floor((width - length) / 2)) + text;
-    };
-    const title = isKicked ? "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮" : "╭━━〔 🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘 〕━━╮";
-    const nameLines = wrapName(toBold(userName));
+
+    const name = toBold(userName);
     const noteLines = isKicked
       ? [
-          ...nameLines.map(line => line + "-এর Group"),
-          "journey এখানেই শেষ! 😏",
+          name + "-এর",
+          "Group journey এখানেই শেষ! 😏",
           "ভাই, তোমার drama-র",
           "episode অনেক হলো —",
           "এবার group-কে একটু",
           "শান্তিতে থাকতে দাও! 😂"
         ]
       : [
-          ...nameLines.map(line => line + " চুপিচুপি group ছেড়ে গেল! 😂"),
+          name,
+          "চুপিচুপি group ছেড়ে গেল! 😂",
           "ভাবছিলে কেউ notice করবে না?",
-          "আরে ভাই, exit নিলেও খবর আসে! 🤣",
+          "আরে ভাই, exit নিলেও",
+          "খবর আসে! 🤣",
           "যাও, ঘুরে এসো — দরজা খোলা,",
-          "তবে comeback-এ মিষ্টি নিয়ে এসো! 😜"
+          "comeback-এ মিষ্টি এনো! 😜"
         ];
+
+    // Short borders, so they stay on one line on a phone screen.
     const leaveMessage = [
-      "╭━━━〔 ✦ 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 ✦ 〕━━━╮",
-      "━━━━━━━━━━━━━━",
-      ...noteLines.map(centerLine),
-      "━━━━━━━━━━━━━━",
-      "╰━━━━━━━━━━━━━━━━━━╯"
+      "╭━〔 ✦ 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 ✦ 〕━╮",
+      "",
+      ...noteLines,
+      "",
+      "╰━━━━━━━━━╯"
     ].join("\n");
 
     const cacheDir = path.join(__dirname, "cache");
@@ -171,13 +191,7 @@ module.exports = {
       ctx.restore();
 
       // Load the leaving/kicked member's profile photo.
-      let avatar = null;
-      try {
-        const avatarBuffer = await getAvatarBuffer(api, uid);
-        avatar = await loadImage(avatarBuffer);
-      } catch (error) {
-        console.warn("[LEAVE] Profile photo unavailable for " + uid + ":", error.message);
-      }
+      const avatar = await loadAvatar(api, uid, usersData);
 
       // Premium "GOOD bye" neon lettering on the left.
       ctx.textAlign = "left";
@@ -233,7 +247,7 @@ module.exports = {
         ctx.font = "bold 104px Arial";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(userName.trim().charAt(0).toUpperCase() || "?", px, py);
+        ctx.fillText(Array.from(userName)[0].toUpperCase(), px, py);
       }
       ctx.restore();
 
@@ -249,14 +263,14 @@ module.exports = {
       ctx.shadowBlur = 0;
       ctx.font = "italic 25px Arial";
       ctx.fillStyle = "#eadcfb";
-      ctx.fillText("Take care and stay well!!", width / 2, 530);
+      ctx.fillText("Take care and stay well!!", width / 2, 525);
 
       // Keep the powered-by credit comfortably above the lower neon frame.
       ctx.font = "bold 18px Arial";
       ctx.fillStyle = "#f5e6c8";
       ctx.shadowColor = "rgba(220, 190, 255, 0.55)";
       ctx.shadowBlur = 8;
-      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", width / 2, 565);
+      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", width / 2, 562);
       ctx.shadowBlur = 0;
 
       await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
