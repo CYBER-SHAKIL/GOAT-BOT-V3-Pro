@@ -188,34 +188,36 @@ module.exports = {
       // Goodbye headline in a large italic display face.
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
-      ctx.shadowColor = "#a72bff";
-      ctx.shadowBlur = 20;
+      ctx.shadowColor = "rgba(205, 165, 255, 0.85)";
+      ctx.shadowBlur = 26;
       ctx.font = "italic bold 112px Georgia";
-      const goodbyeGrad = ctx.createLinearGradient(300, 0, 900, 0);
-      goodbyeGrad.addColorStop(0, "#ffffff");
-      goodbyeGrad.addColorStop(0.52, "#ffffff");
-      goodbyeGrad.addColorStop(1, "#bd35ff");
+      const goodbyeGrad = ctx.createLinearGradient(280, 0, 920, 0);
+      goodbyeGrad.addColorStop(0, "#fff8e8");
+      goodbyeGrad.addColorStop(0.28, "#f7f0ff");
+      goodbyeGrad.addColorStop(0.62, "#d8c5ff");
+      goodbyeGrad.addColorStop(0.84, "#f2d9ff");
+      goodbyeGrad.addColorStop(1, "#e8c98b");
       ctx.fillStyle = goodbyeGrad;
       ctx.fillText("Goodbye", cx, 430);
       ctx.shadowBlur = 0;
 
-      // Neon underline.
-      ctx.strokeStyle = "#a82cff";
+      // Refined lavender and champagne underline.
+      ctx.strokeStyle = "#d7b6ff";
       ctx.lineWidth = 6;
       ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(380, 450); ctx.quadraticCurveTo(cx, 420, 820, 450); ctx.stroke();
 
       const statusText = isKicked ? "You have been kicked from this group." : "You have left this group.";
       ctx.font = "400 35px Arial";
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#f7f1ff";
       ctx.fillText(statusText, cx, 510, 1020);
 
       ctx.font = "italic 25px Arial";
-      ctx.fillStyle = "#e8d7ff";
+      ctx.fillStyle = "#eadcfb";
       ctx.fillText("Take care and stay well!!", cx, 558);
 
       ctx.font = "bold 19px Arial";
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#f3dfb2";
       ctx.fillText("POWERED BY MD SHAKIL HOSSEN", cx, 600);
 
       await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
