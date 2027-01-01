@@ -6,6 +6,14 @@ const { getAvatarBuffer } = require("../../system/FacebookMedia");
 
 const ACCESS_TOKEN = "6628568379%7Cc1e620fa708a1d5696fb991c1bde5662";
 
+const READD_DELAY = 2 * 1000;
+
+function addUser(api, uid, threadID) {
+  return new Promise((resolve, reject) => {
+    api.addUserToGroup(uid, threadID, error => error ? reject(error) : resolve());
+  });
+}
+
 function sendMessage(api, payload, threadID, messageID) {
   return new Promise((resolve, reject) => {
     api.sendMessage(payload, threadID, error => error ? reject(error) : resolve(), messageID);
@@ -48,7 +56,7 @@ async function loadAvatar(api, uid, usersData) {
 module.exports = {
   config: {
     name: "leave",
-    version: "3.3",
+    version: "3.4",
     author: "𝗠𝗗 𝗦𝗛𝗔𝗞𝗜𝗟 𝗛𝗢𝗦𝗦𝗘𝗡",
     category: "events"
   },
@@ -100,33 +108,51 @@ module.exports = {
     };
 
     const name = toBold(userName);
+    const willReadd = !isKicked; // re-add every time someone leaves on their own
+
     const noteLines = isKicked
       ? [
-          name + "-এর",
-          "Group journey এখানেই শেষ! 😏",
+          "👤 " + name,
+          "",
+          "❝ Group journey এখানেই শেষ! 😏",
           "ভাই, তোমার drama-র",
-          "episode অনেক হলো —",
+          "episode অনেক হলো,",
           "এবার group-কে একটু",
-          "শান্তিতে থাকতে দাও! 😂"
+          "শান্তিতে থাকতে দাও! ❞ 😂"
         ]
       : [
-          name,
-          "চুপিচুপি group ছেড়ে গেল! 😂",
-          "ভাবছিলে কেউ notice করবে না?",
+          "👤 " + name,
+          "",
+          "❝ চুপিচুপি চলে যাচ্ছিলে? 😜",
           "আরে ভাই, exit নিলেও",
-          "খবর আসে! 🤣",
-          "যাও, ঘুরে এসো — দরজা খোলা,",
-          "comeback-এ মিষ্টি এনো! 😜"
+          "খবর আসে! ❞ 🤣",
+          "",
+          willReadd
+            ? "⏳ একটু পরেই আবার add করছি!"
+            : "👋 ভালো থেকো, আবার এসো!"
         ];
 
-    // Short borders, so they stay on one line on a phone screen.
+    // Top and bottom lines are the same width.
     const leaveMessage = [
-      "╭━〔 ✦ 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 ✦ 〕━╮",
+      "╭───── ✦ ─────╮",
+      isKicked ? "    🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧" : "    🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘",
+      "╰───── ✦ ─────╯",
       "",
       ...noteLines,
       "",
-      "╰━━━━━━━━━╯"
+      "╰───── ✦ ─────╯"
     ].join("\n");
+
+    if (willReadd) {
+      setTimeout(async () => {
+        try {
+          await addUser(api, uid, threadID);
+        } catch (error) {
+          console.error("[LEAVE] Re-add failed:", error);
+          api.sendMessage("⚠️ " + userName + "-কে আবার add করা গেল না।", threadID);
+        }
+      }, READD_DELAY);
+    }
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, "leave_" + uid + "_" + Date.now() + ".png");
@@ -251,6 +277,19 @@ module.exports = {
       }
       ctx.restore();
 
+      // Member name under the photo. NFKC turns fancy letters into normal ones.
+      const cardName = userName.normalize("NFKC");
+      let nameSize = 38;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.font = `bold ${nameSize}px Arial`;
+      while (ctx.measureText(cardName).width > 500 && nameSize > 24) {
+        nameSize -= 2;
+        ctx.font = `bold ${nameSize}px Arial`;
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(cardName, px, 438, 500);
+
       // Status and farewell line.
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
@@ -259,11 +298,11 @@ module.exports = {
       ctx.fillStyle = "#f7f0ff";
       ctx.shadowColor = "rgba(173, 125, 255, 0.45)";
       ctx.shadowBlur = 10;
-      ctx.fillText(statusText, width / 2, 475, 1000);
+      ctx.fillText(statusText, width / 2, 490, 1000);
       ctx.shadowBlur = 0;
       ctx.font = "italic 25px Arial";
       ctx.fillStyle = "#eadcfb";
-      ctx.fillText("Take care and stay well!!", width / 2, 525);
+      ctx.fillText("Take care and stay well!!", width / 2, 528);
 
       // Keep the powered-by credit comfortably above the lower neon frame.
       ctx.font = "bold 18px Arial";
