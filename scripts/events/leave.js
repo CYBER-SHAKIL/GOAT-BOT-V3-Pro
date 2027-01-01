@@ -62,14 +62,6 @@ module.exports = {
         return index < 0 ? ch : bold[index];
       }).join("");
     };
-    const centerLine = value => {
-      const text = String(value);
-      const width = 37;
-      const length = Array.from(text).length;
-      if (length >= width) return text;
-      const left = Math.floor((width - length) / 2);
-      return " ".repeat(left) + text;
-    };
     const wrapName = value => {
       const words = String(value).trim().split(/\\s+/);
       const lines = [];
@@ -83,6 +75,12 @@ module.exports = {
       }
       if (line) lines.push(line);
       return lines;
+    };
+    const centerLine = value => {
+      const text = String(value);
+      const width = 37;
+      const length = Array.from(text).length;
+      return length >= width ? text : " ".repeat(Math.floor((width - length) / 2)) + text;
     };
     const title = isKicked ? "╭━━〔 🚫 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 〕━━╮" : "╭━━〔 🚪 𝗟𝗘𝗔𝗩𝗘 𝗡𝗢𝗧𝗘 〕━━╮";
     const nameLines = wrapName(toBold(userName));
@@ -116,47 +114,109 @@ module.exports = {
       const width = 1200, height = 630;
       const canvas = createCanvas(width, height);
       const ctx = canvas.getContext("2d");
+
+      // Premium black-and-purple goodbye card, matching the supplied reference.
       const bg = ctx.createLinearGradient(0, 0, width, height);
-      bg.addColorStop(0, "#090b1d"); bg.addColorStop(0.5, "#35145c"); bg.addColorStop(1, "#a51c70");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, width, height);
-      const glow = ctx.createRadialGradient(270, 300, 10, 270, 300, 380);
-      glow.addColorStop(0, "rgba(255,255,255,0.20)"); glow.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
-      let avatar = null;
-      try { avatar = await loadImage(await getAvatarBuffer(api, uid)); }
-      catch (error) { console.warn("[LEAVE] Avatar unavailable:", error.message); }
-      const cx = 285, cy = 315, radius = 150;
-      ctx.save(); ctx.shadowColor = "#ff6aab"; ctx.shadowBlur = 32; ctx.strokeStyle = "#ff8bc2"; ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.arc(cx, cy, radius + 12, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.clip();
-      if (avatar) ctx.drawImage(avatar, cx - radius, cy - radius, radius * 2, radius * 2);
-      else { ctx.fillStyle = "#24243a"; ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2); ctx.fillStyle = "#fff"; ctx.font = "bold 110px Arial"; ctx.textAlign = "center"; ctx.fillText(userName.trim().charAt(0).toUpperCase() || "?", cx, cy + 38); }
+      bg.addColorStop(0, "#05030d");
+      bg.addColorStop(0.48, "#10051f");
+      bg.addColorStop(1, "#07020d");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      const glowAt = (x, y, radius, color) => {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        g.addColorStop(0, color);
+        g.addColorStop(1, "rgba(120,0,255,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      };
+      glowAt(170, 80, 300, "rgba(150,0,255,0.36)");
+      glowAt(1030, 550, 330, "rgba(145,0,255,0.30)");
+      glowAt(600, 260, 270, "rgba(115,0,220,0.20)");
+
+      // Thin neon rounded frame and corner accents.
+      ctx.save();
+      ctx.shadowColor = "#a52bff";
+      ctx.shadowBlur = 22;
+      ctx.strokeStyle = "#a83cff";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(28, 24, width - 56, height - 48, 42);
+      ctx.stroke();
       ctx.restore();
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(255,255,255,0.25)";
-      ctx.shadowBlur = 18;
-      ctx.font = "bold 76px Arial";
-      ctx.fillText("GOOD BYE", 535, 155, 590);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#ff9acb";
-      ctx.fillRect(540, 185, 220, 5);
 
-      const cardStatus = isKicked ? "was removed from the group" : "left the group";
-      let nameSize = 48;
-      ctx.font = nameSize + "px Arial";
-      while (ctx.measureText(userName + " " + cardStatus).width > 590 && nameSize > 25) {
-        nameSize -= 1;
-        ctx.font = nameSize + "px Arial";
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = "#7b16ff";
+      ctx.beginPath(); ctx.moveTo(30, 25); ctx.lineTo(230, 25); ctx.lineTo(30, 225); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(width - 30, height - 25); ctx.lineTo(width - 230, height - 25); ctx.lineTo(width - 30, height - 225); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // Load and display the actual member profile photo.
+      let avatar = null;
+      try {
+        const avatarBuffer = await getAvatarBuffer(api, uid);
+        avatar = await loadImage(avatarBuffer);
+      } catch (error) {
+        console.warn("[LEAVE] Profile photo unavailable for " + uid + ":", error.message);
       }
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(userName + " " + cardStatus, 535, 315, 590);
 
-      ctx.font = "bold 27px Arial";
-      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      const cx = width / 2, cy = 205, radius = 112;
+      ctx.save();
+      ctx.shadowColor = "#b52cff";
+      ctx.shadowBlur = 34;
+      ctx.strokeStyle = "#d66aff";
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(cx, cy, radius + 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.clip();
+      if (avatar) {
+        ctx.drawImage(avatar, cx - radius, cy - radius, radius * 2, radius * 2);
+      } else {
+        ctx.fillStyle = "#211036";
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 100px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(userName.trim().charAt(0).toUpperCase() || "?", cx, cy);
+      }
+      ctx.restore();
+
+      // Goodbye headline in a large italic display face.
       ctx.textAlign = "center";
-      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", 600, 570);
+      ctx.textBaseline = "alphabetic";
+      ctx.shadowColor = "#a72bff";
+      ctx.shadowBlur = 20;
+      ctx.font = "italic bold 112px Georgia";
+      const goodbyeGrad = ctx.createLinearGradient(300, 0, 900, 0);
+      goodbyeGrad.addColorStop(0, "#ffffff");
+      goodbyeGrad.addColorStop(0.52, "#ffffff");
+      goodbyeGrad.addColorStop(1, "#bd35ff");
+      ctx.fillStyle = goodbyeGrad;
+      ctx.fillText("Goodbye", cx, 430);
+      ctx.shadowBlur = 0;
 
+      // Neon underline.
+      ctx.strokeStyle = "#a82cff";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(380, 450); ctx.quadraticCurveTo(cx, 420, 820, 450); ctx.stroke();
+
+      const statusText = isKicked ? "You have been kicked from this group." : "You have left this group.";
+      ctx.font = "400 35px Arial";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(statusText, cx, 510, 1020);
+
+      ctx.font = "italic 25px Arial";
+      ctx.fillStyle = "#e8d7ff";
+      ctx.fillText("Take care and stay well!!", cx, 558);
+
+      ctx.font = "bold 19px Arial";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", cx, 600);
 
       await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
       await sendMessage(api, { body: leaveMessage, attachment: fs.createReadStream(cachePath) }, threadID, event.messageID);
