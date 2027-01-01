@@ -101,9 +101,11 @@ module.exports = {
           "তবে comeback-এ মিষ্টি নিয়ে এসো! 😜"
         ];
     const leaveMessage = [
-      title,
+      "╭━━━〔 ✦ 𝗚𝗥𝗢𝗨𝗣 𝗘𝗫𝗜𝗧 ✦ 〕━━━╮",
+      "━━━━━━━━━━━━━━━━━━━━━━━━",
       ...noteLines.map(centerLine),
-      "╰━━━━━━━━━━━━━━━━━━━╯"
+      "━━━━━━━━━━━━━━━━━━━━━━━━",
+      "╰━━━━━━━━━━━━━━━━━━━━━━╯"
     ].join("\n");
 
     const cacheDir = path.join(__dirname, "cache");
@@ -249,9 +251,13 @@ module.exports = {
       ctx.fillStyle = "#eadcfb";
       ctx.fillText("Take care and stay well!!", width / 2, 530);
 
-      ctx.font = "bold 19px Arial";
-      ctx.fillStyle = "#f1dfbd";
-      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", width / 2, 590);
+      // Keep the powered-by credit comfortably above the lower neon frame.
+      ctx.font = "bold 18px Arial";
+      ctx.fillStyle = "#f5e6c8";
+      ctx.shadowColor = "rgba(220, 190, 255, 0.55)";
+      ctx.shadowBlur = 8;
+      ctx.fillText("POWERED BY MD SHAKIL HOSSEN", width / 2, 565);
+      ctx.shadowBlur = 0;
 
       await fs.writeFile(cachePath, canvas.toBuffer("image/png"));
       await sendMessage(api, { body: leaveMessage, attachment: fs.createReadStream(cachePath) }, threadID, event.messageID);
