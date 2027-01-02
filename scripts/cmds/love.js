@@ -14,16 +14,55 @@ try {
 // "𝐒𝐇𝐀𝐊𝐈𝐋" -> "SHAKIL", so fancy letters do not turn into boxes
 const clean = name => String(name || "").normalize("NFKC").trim();
 
-// Mention > "@name" in text > bot resolver > reply > UID
+// Match the text after "@" with member names and group nicknames
+function matchByName(body, members) {
+  const text = clean(body).toLowerCase();
+  const at = text.indexOf("@");
+  if (at < 0) return null;
+  const typed = text.slice(at + 1).trim();
+  if (!typed) return null;
+
+  const names = [];
+  for (const u of members) {
+    for (const raw of [u.name, u.nickname]) {
+      const name = clean(raw).toLowerCase();
+      if (name) names.push({ id: u.id, name });
+    }
+  }
+  const full = names
+    .filter(n => typed.startsWith(n.name))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+  if (full) return full.id;
+
+  // partial name, only when exactly one person fits
+  const ids = [...new Set(names.filter(n => n.name.includes(typed)).map(n => n.id))];
+  return ids.length === 1 ? ids[0] : null;
+}
+
+async function getMembers(api, threadID) {
+  try {
+    const info = await api.getThreadInfo(threadID);
+    let users = info.userInfo || [];
+    if (!users.length && info.participantIDs) {
+      const found = await api.getUserInfo(info.participantIDs);
+      users = Object.entries(found).map(([id, u]) => ({ id, name: u.name }));
+    }
+    return users.map(u => ({ ...u, nickname: info.nicknames?.[u.id] }));
+  } catch (e) {
+    console.error("[love] thread info:", e.message);
+    return [];
+  }
+}
+
+// Mention > reply > "@name" in text > bot resolver > UID
 async function findTarget(event, args = [], members = []) {
-  const mentioned = Object.keys(event.mentions || {});
+  const m = event.mentions || {};
+  const mentioned = Array.isArray(m) ? m.map(x => x.id) : Object.keys(m);
   if (mentioned.length) return mentioned[0];
 
-  const body = clean(event.body).toLowerCase();
-  const byName = members
-    .filter(u => u.name && body.includes("@" + clean(u.name).toLowerCase()))
-    .sort((a, b) => b.name.length - a.name.length)[0];
-  if (byName) return byName.id;
+  const byName = matchByName(event.body, members);
+  if (byName) return byName;
+  if (event.messageReply) return event.messageReply.senderID;
 
   try {
     const uid = getTargetUID && await getTargetUID(event, args);
@@ -31,7 +70,6 @@ async function findTarget(event, args = [], members = []) {
   } catch (e) {
     console.error("[love] resolver:", e.message);
   }
-  if (event.messageReply) return event.messageReply.senderID;
   return args.find(a => /^\d{6,}$/.test(a)) || null;
 }
 
@@ -272,12 +310,7 @@ module.exports = {
     let filePath;
 
     try {
-      let members = [];
-      try {
-        members = (await api.getThreadInfo(threadID)).userInfo || [];
-      } catch (e) {
-        console.error("[love] thread info:", e.message);
-      }
+      const members = await getMembers(api, threadID);
 
       const targetID = await findTarget(event, args, members);
       if (!targetID) {
